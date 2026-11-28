@@ -74,6 +74,10 @@ button:hover,.btn-link:hover{background:var(--sf2)}
 .beker-status{display:inline-block;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:700;background:var(--sf);border:1px solid var(--ln);color:var(--mut);align-self:flex-start}
 .beker-status.toegekend{background:rgba(31,122,77,0.15);border-color:rgba(31,122,77,0.35);color:var(--ok)}
 
+.beker-lijst{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.beker-pill{display:inline-flex;align-items:center;gap:5px;background:var(--soft);color:var(--ink);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700}
+.beker-pill button{min-height:22px;height:22px;padding:0 5px;border-radius:6px;font-size:12px;line-height:1}
+
 label{display:block;font-weight:600;font-size:14px;margin-bottom:3px;color:var(--mut)}
 input,select{font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:7px 10px;width:100%;margin-bottom:9px;min-height:40px}
 input:focus,select:focus{outline:none;border-color:var(--ac)}
@@ -178,6 +182,32 @@ tbody tr:hover{background:var(--soft)}
 <script>
 var db = null;
 var KLASSEN_OPTIES = ["Jeugd", "Open", "Veteranen", "Stamboomloos", "Specials"];
+var BREVET_OPTIES = (window.NNFCRekenen && Array.isArray(window.NNFCRekenen.BREVET_VOLGORDE))
+  ? window.NNFCRekenen.BREVET_VOLGORDE.slice()
+  : ["Geen", "Brevet A", "Brevet B", "Brevet C", "Brevet D", "Brevet E", "Brevet F"];
+var BREVET_KEUZE_OPTIES = BREVET_OPTIES.filter(function(b) { return b !== "Geen"; });
+
+function normBrevet(val) {
+  if (window.NNFCRekenen && typeof window.NNFCRekenen.normaliseerBrevet === 'function') {
+    return window.NNFCRekenen.normaliseerBrevet(val);
+  }
+  return String(val || 'Geen').trim() || 'Geen';
+}
+
+function cmpBrevet(a, b) {
+  if (window.NNFCRekenen && typeof window.NNFCRekenen.vergelijkBrevet === 'function') {
+    return window.NNFCRekenen.vergelijkBrevet(a, b);
+  }
+  return String(a || '').localeCompare(String(b || ''), 'nl');
+}
+
+function volgendeBrevet(val) {
+  if (window.NNFCRekenen && typeof window.NNFCRekenen.volgendBrevetNa === 'function') {
+    return window.NNFCRekenen.volgendBrevetNa(val);
+  }
+  return 'Brevet A';
+}
+
 var KCM_OPTIES = ["GEEN", "BOB", "CAC", "Res. CAC", "U1", "U2", "U3", "U4", "U", "ZG", "G", "M", "S"];
 
 var BEKERS_DEF = [
@@ -331,10 +361,47 @@ function zetJaarLabels(yStr) {
 }
 zetJaarLabels(jaar);
 
+function haalBekersLijst(bron) {
+  if (window.NNFCRekenen && typeof window.NNFCRekenen.normaliseerBekers === 'function') {
+    return window.NNFCRekenen.normaliseerBekers(bron);
+  }
+  if (Array.isArray(bron)) return bron.slice();
+  if (typeof bron === 'string' && bron.trim()) return [bron.trim()];
+  return [];
+}
+
+function heeftBeker(hond, bekerNaam) {
+  var id = hond && hond.id;
+  var lijst = (id && Array.isArray(bekerToekenningen[id]))
+    ? bekerToekenningen[id]
+    : haalBekersLijst(hond && hond.bekers).concat(haalBekersLijst(hond && hond.beker));
+  return lijst.indexOf(bekerNaam) !== -1;
+}
+
+function synchroniseerBekersOpDeelnemers() {
+  deelnemers.forEach(function(h) {
+    var uitMap = Array.isArray(bekerToekenningen[h.id]) ? bekerToekenningen[h.id] : [];
+    var uitHond = haalBekersLijst(h.bekers).concat(haalBekersLijst(h.beker));
+    var samen = [];
+    uitMap.concat(uitHond).forEach(function(b) {
+      if (b && samen.indexOf(b) === -1) samen.push(b);
+    });
+    h.bekers = samen;
+    h.beker = samen.join(', ');
+    if (samen.length > 0) {
+      bekerToekenningen[h.id] = samen;
+    } else {
+      delete bekerToekenningen[h.id];
+    }
+  });
+}
+
 var actieveStap = 1;
 var zoekTekst = '';
 var baanFilter = 'ALLE';
 var bekerFilter = 'ALLE';
+var brevetSortOrder = 'VOLGORDE';
+var brevetFilter = 'ALLE';
 var deelnemers = [];
 var baanIndeling = {
   banen: { "1": ["Open"], "2": ["Jeugd"], "3": ["Veteranen"], "4": ["Stamboomloos"], "5": ["Specials"] },
@@ -361,6 +428,9 @@ function renderSlotBadge() {
 function normaliseerDeelnemer(h, fallbackId) {
   if (!h || typeof h !== 'object') return null;
   var nr = parseInt(h.startnummer != null ? h.startnummer : h.nr, 10);
+  var lijst = haalBekersLijst(h.bekers).concat(haalBekersLijst(h.beker));
+  var uniek = [];
+  lijst.forEach(function(b) { if (uniek.indexOf(b) === -1) uniek.push(b); });
   return {
     id: String(h.id || fallbackId || ('h_' + Math.random().toString(36).slice(2, 7))),
     startnummer: !isNaN(nr) ? nr : null,
@@ -371,14 +441,15 @@ function normaliseerDeelnemer(h, fallbackId) {
     lidnr: String(h.lidnr || '—'),
     geslacht: String(h.geslacht || 'Reu'),
     klasse: String(h.klasse || 'Open'),
-    huidigBrevet: String(h.huidigBrevet || 'Geen'),
-    opvolgendBrevet: String(h.opvolgendBrevet || 'Brevet A'),
+    huidigBrevet: normBrevet(h.huidigBrevet),
+    opvolgendBrevet: normBrevet(h.opvolgendBrevet),
     kcm: String(h.kcm || 'GEEN'),
     buitenMededinging: !!h.buitenMededinging,
     baan: String(h.baan || '1'),
     aanwezig: !!h.aanwezig,
     betaald: h.betaald !== false,
-    beker: String(h.beker || '')
+    bekers: uniek,
+    beker: uniek.join(', ')
   };
 }
 
@@ -414,16 +485,16 @@ function laadLokaal() {
 
   try {
     var bt = JSON.parse(localStorage.getItem('nnfc_beker_toekenningen_' + jaar)) || {};
-    bekerToekenningen = (bt && typeof bt === 'object') ? bt : {};
+    bekerToekenningen = {};
+    if (bt && typeof bt === 'object') {
+      Object.keys(bt).forEach(function(id) {
+        var lijst = haalBekersLijst(bt[id]);
+        if (lijst.length > 0) bekerToekenningen[id] = lijst;
+      });
+    }
   } catch (e) { bekerToekenningen = {}; }
 
-  deelnemers.forEach(function(h) {
-    if (bekerToekenningen[h.id]) {
-      h.beker = bekerToekenningen[h.id];
-    } else if (h.beker) {
-      bekerToekenningen[h.id] = h.beker;
-    }
-  });
+  synchroniseerBekersOpDeelnemers();
 
   try {
     var s = JSON.parse(localStorage.getItem('nnfc_slot_' + jaar));
@@ -455,6 +526,7 @@ function haalBekerVoorstellen(berekening) {
 }
 
 function bewaarAlles(toastMsg) {
+  synchroniseerBekersOpDeelnemers();
   localStorage.setItem('nnfc_deelnemers_' + jaar, JSON.stringify(deelnemers));
   localStorage.setItem('nnfc_tafel_' + jaar, JSON.stringify(tafelData));
   localStorage.setItem('nnfc_uitslagen_' + jaar, JSON.stringify(uitslagen));
@@ -513,12 +585,10 @@ function startFirebaseListeners() {
       var lijst = Array.isArray(val)
         ? val.map(function(x, i) { return normaliseerDeelnemer(x, 'fb_' + i); })
         : Object.keys(val).map(function(k) { return normaliseerDeelnemer(val[k], k); });
-      var schoon = lijst.filter(Boolean).map(function(h) {
-        if (bekerToekenningen[h.id]) h.beker = bekerToekenningen[h.id];
-        return h;
-      });
+      var schoon = lijst.filter(Boolean);
       if (JSON.stringify(schoon) !== JSON.stringify(deelnemers)) {
         deelnemers = schoon;
+        synchroniseerBekersOpDeelnemers();
         localStorage.setItem('nnfc_deelnemers_' + jaar, JSON.stringify(deelnemers));
         render();
       }
@@ -592,12 +662,15 @@ function startFirebaseListeners() {
       updateFbBadge(true);
       var bt = snap.val();
       if (bt && typeof bt === 'object') {
-        if (JSON.stringify(bt) !== JSON.stringify(bekerToekenningen)) {
-          bekerToekenningen = bt;
+        var nieuwMap = {};
+        Object.keys(bt).forEach(function(id) {
+          var lijst = haalBekersLijst(bt[id]);
+          if (lijst.length > 0) nieuwMap[id] = lijst;
+        });
+        if (JSON.stringify(nieuwMap) !== JSON.stringify(bekerToekenningen)) {
+          bekerToekenningen = nieuwMap;
+          synchroniseerBekersOpDeelnemers();
           localStorage.setItem('nnfc_beker_toekenningen_' + jaar, JSON.stringify(bekerToekenningen));
-          deelnemers.forEach(function(h) {
-            h.beker = bekerToekenningen[h.id] || '';
-          });
           render();
         }
       }
@@ -673,6 +746,18 @@ function wijzigStartnr(id, waarde) {
   bewaarAlles('Startnummer bijgewerkt');
 }
 
+function wijzigBrevetVeld(id, veld, waarde) {
+  if (isVergrendeld()) return;
+  var h = deelnemers.find(function(x) { return x.id === id; });
+  if (!h) return;
+  var genorm = normBrevet(waarde);
+  h[veld] = genorm;
+  if (veld === 'huidigBrevet') {
+    h.opvolgendBrevet = volgendeBrevet(genorm);
+  }
+  bewaarAlles('Brevet bijgewerkt');
+}
+
 function wijzigKcm(id, waarde) {
   if (isVergrendeld()) return;
   var h = deelnemers.find(function(x) { return x.id === id; });
@@ -684,7 +769,7 @@ function wijzigKcm(id, waarde) {
 function wijzigTafelTijd(id, veldOef, waarde) {
   if (isVergrendeld()) return;
   if (!tafelData[id] || typeof tafelData[id] !== 'object') {
-    tafelData[id] = { basisPunten: '', basisStatus: 'Open', tijdA: null, tijdB: null, tijdC: null, brevetUitslag: 'Nog niet gezwommen', brevetOpmerking: '', rtKandidaat: false, rtRang: '', beker: '' };
+    tafelData[id] = { basisPunten: '', basisStatus: 'Open', tijdA: null, tijdB: null, tijdC: null, brevetUitslag: 'Nog niet gezwommen', brevetOpmerking: '', rtKandidaat: false, rtRang: '', bekers: [] };
   }
   var cs = (window.NNFCRekenen && typeof window.NNFCRekenen.parseTijdNaarCs === 'function')
     ? window.NNFCRekenen.parseTijdNaarCs(waarde)
@@ -709,28 +794,40 @@ function wijzigUitslag(id, veld, waarde) {
   bewaarAlles('Opgeslagen');
 }
 
-function wijzigBekerToekenning(id, bekerNaam) {
+function voegBekerToe(id, bekerNaam) {
   if (isVergrendeld()) return;
   var h = deelnemers.find(function(x) { return x.id === id; });
-  if (!h) return;
   var schoon = String(bekerNaam || '').trim();
-  if (schoon) {
-    bekerToekenningen[id] = schoon;
-    h.beker = schoon;
-    bewaarAlles(schoon + ' toegekend aan ' + h.roepnaam);
+  if (!h || !schoon) return;
+  var huidige = Array.isArray(bekerToekenningen[id]) ? bekerToekenningen[id].slice() : haalBekersLijst(h.bekers);
+  if (huidige.indexOf(schoon) === -1) {
+    huidige.push(schoon);
+    bekerToekenningen[id] = huidige;
+    bewaarAlles(schoon + ' toegevoegd aan ' + h.roepnaam);
+  }
+}
+
+function verwijderBeker(id, bekerNaam) {
+  if (isVergrendeld()) return;
+  var h = deelnemers.find(function(x) { return x.id === id; });
+  var schoon = String(bekerNaam || '').trim();
+  if (!h || !schoon) return;
+  var huidige = Array.isArray(bekerToekenningen[id]) ? bekerToekenningen[id].slice() : haalBekersLijst(h.bekers);
+  var gefilterd = huidige.filter(function(b) { return b !== schoon; });
+  if (gefilterd.length > 0) {
+    bekerToekenningen[id] = gefilterd;
   } else {
     delete bekerToekenningen[id];
-    h.beker = '';
-    bewaarAlles('Beker verwijderd bij ' + h.roepnaam);
   }
+  bewaarAlles(schoon + ' verwijderd bij ' + h.roepnaam);
 }
 
 function matchFilter(h) {
   if (baanFilter !== 'ALLE' && String(h.baan) !== baanFilter) return false;
   if (!zoekTekst) return true;
   var woorden = zoekTekst.toLowerCase().trim().split(/\s+/);
-  var bekerNaam = bekerToekenningen[h.id] || h.beker || '';
-  var hay = [h.startnummer, '#' + h.startnummer, h.roepnaam, h.stamboom, h.eigenaar, h.klasse, h.geslacht, bekerNaam, 'baan ' + h.baan].join(' ').toLowerCase();
+  var bekersTekst = (Array.isArray(bekerToekenningen[h.id]) ? bekerToekenningen[h.id] : haalBekersLijst(h.bekers)).join(' ');
+  var hay = [h.startnummer, '#' + h.startnummer, h.roepnaam, h.stamboom, h.eigenaar, h.klasse, h.geslacht, bekersTekst, 'baan ' + h.baan].join(' ').toLowerCase();
   return woorden.every(function(w) { return hay.indexOf(w) !== -1; });
 }
 
@@ -812,22 +909,62 @@ function renderStap2(berekening) {
 
 /* STAP 3: Brevetten */
 function renderStap3() {
-  var lijst = gesorteerdeLijst();
+  var lijst = deelnemers
+    .filter(function(h) {
+      if (!matchFilter(h)) return false;
+      var opv = normBrevet(h.opvolgendBrevet);
+      if (brevetFilter !== 'ALLE' && opv !== brevetFilter) return false;
+      return true;
+    })
+    .sort(function(a, b) {
+      if (brevetSortOrder === 'VOLGORDE') {
+        var cOpv = cmpBrevet(a.opvolgendBrevet, b.opvolgendBrevet);
+        if (cOpv !== 0) return cOpv;
+        var cHud = cmpBrevet(a.huidigBrevet, b.huidigBrevet);
+        if (cHud !== 0) return cHud;
+      }
+      return (a.startnummer || 999999) - (b.startnummer || 999999);
+    });
+
   var rows = lijst.map(function(h) {
     var u = uitslagen[h.id] || {};
+    var hud = normBrevet(h.huidigBrevet);
+    var opv = normBrevet(h.opvolgendBrevet);
     return '<tr>' +
       '<td><span class="chip">' + (h.startnummer != null ? ('#' + esc(h.startnummer)) : '—') + '</span></td>' +
       '<td><div class="hond-main">' + esc(h.roepnaam) + '</div><div class="hond-sub">' + esc(h.klasse) + ' · ' + esc(h.eigenaar) + '</div></td>' +
-      '<td>' + esc(h.huidigBrevet) + '</td>' +
-      '<td><b>' + esc(h.opvolgendBrevet) + '</b></td>' +
+      '<td><select style="width:auto;min-width:130px;margin:0;min-height:34px" onchange="wijzigBrevetVeld(\'' + esc(h.id) + '\',\'huidigBrevet\',this.value)">' +
+        BREVET_OPTIES.map(function(b) {
+          return '<option value="' + esc(b) + '" ' + (hud === b ? 'selected' : '') + '>' + esc(b) + '</option>';
+        }).join('') +
+      '</select></td>' +
+      '<td><select style="width:auto;min-width:140px;margin:0;min-height:34px;font-weight:700" onchange="wijzigBrevetVeld(\'' + esc(h.id) + '\',\'opvolgendBrevet\',this.value)">' +
+        BREVET_KEUZE_OPTIES.map(function(b) {
+          return '<option value="' + esc(b) + '" ' + (opv === b ? 'selected' : '') + '>' + esc(b) + '</option>';
+        }).join('') +
+      '</select></td>' +
       '<td><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" ' + (u.geslaagd ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="wijzigUitslag(\'' + esc(h.id) + '\',\'geslaagd\',this.checked)"> Geslaagd</label></td>' +
     '</tr>';
   }).join('');
 
   return '<div class="box">' +
-    '<div class="box-head"><div><h2>3. Brevetten (' + esc(jaar) + ')</h2><div class="sub">Overzicht opvolgende brevetten en geslaagde combinaties</div></div></div>' +
+    '<div class="box-head">' +
+      '<div><h2>3. Brevetten (' + esc(jaar) + ')</h2><div class="sub">Vaste brevetvolgorde (Geen → Brevet A t/m Brevet F) en geslaagde combinaties</div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<select style="width:auto;margin:0;min-height:36px" onchange="brevetFilter=this.value;render()">' +
+          '<option value="ALLE" ' + (brevetFilter === 'ALLE' ? 'selected' : '') + '>Alle opvolgende brevetten</option>' +
+          BREVET_KEUZE_OPTIES.map(function(b) {
+            return '<option value="' + esc(b) + '" ' + (brevetFilter === b ? 'selected' : '') + '>' + esc(b) + '</option>';
+          }).join('') +
+        '</select>' +
+        '<select style="width:auto;margin:0;min-height:36px" onchange="brevetSortOrder=this.value;render()">' +
+          '<option value="VOLGORDE" ' + (brevetSortOrder === 'VOLGORDE' ? 'selected' : '') + '>Sorteer op brevetvolgorde</option>' +
+          '<option value="STARTNR" ' + (brevetSortOrder === 'STARTNR' ? 'selected' : '') + '>Sorteer op startnummer</option>' +
+        '</select>' +
+      '</div>' +
+    '</div>' +
     zoekFilterBalk() +
-    '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Huidig</th><th>Opvolgend brevet</th><th>Resultaat</th></tr></thead><tbody>' +
+    '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Huidig brevet</th><th>Opvolgend brevet</th><th>Resultaat</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="5" class="sub" style="padding:14px">Geen deelnemers gevonden.</td></tr>') +
     '</tbody></table></div></div>';
 }
@@ -886,22 +1023,17 @@ function renderStap5(berekening) {
     '</tbody></table></div></div>';
 }
 
-/* STAP 6: 7 Bekers & Deelnemerslijst met bekerkeuze */
+/* STAP 6: 7 Bekers & Deelnemerslijst met meerdere bekers per hond */
 function renderStap6(berekening) {
   var voorstellen = haalBekerVoorstellen(berekening);
-  var toegekendeNamen = new Set();
-  deelnemers.forEach(function(h) {
-    var bNaam = bekerToekenningen[h.id] || h.beker || '';
-    if (bNaam) toegekendeNamen.add(bNaam);
-  });
 
   var bekerKaartenHtml = BEKERS_DEF.map(function(bk) {
-    var isToegekend = toegekendeNamen.has(bk.naam);
     var winnaars = deelnemers.filter(function(h) {
-      return (bekerToekenningen[h.id] || h.beker || '') === bk.naam;
+      return heeftBeker(h, bk.naam);
     }).map(function(h) {
       return (h.startnummer != null ? ('#' + h.startnummer + ' ') : '') + h.roepnaam;
     });
+    var isToegekend = winnaars.length > 0;
     var voorstelHond = voorstellen[bk.id] || null;
     var voorstelTekst = voorstelHond
       ? ((voorstelHond.startnummer != null ? ('#' + voorstelHond.startnummer + ' ') : '') + voorstelHond.roepnaam)
@@ -925,14 +1057,11 @@ function renderStap6(berekening) {
 
   var lijst = deelnemers
     .filter(function(h) {
-      if (bekerFilter === 'TOEGEKEND') {
-        var bNaam = bekerToekenningen[h.id] || h.beker || '';
-        if (!bNaam) return false;
-      }
+      var bekersHond = Array.isArray(bekerToekenningen[h.id]) ? bekerToekenningen[h.id] : haalBekersLijst(h.bekers);
+      if (bekerFilter === 'TOEGEKEND' && bekersHond.length === 0) return false;
       if (!zoekTekst) return true;
       var woorden = zoekTekst.toLowerCase().trim().split(/\s+/);
-      var bNaamZoek = bekerToekenningen[h.id] || h.beker || '';
-      var hay = [h.startnummer, '#' + h.startnummer, h.roepnaam, h.stamboom, h.eigenaar, h.klasse, h.geslacht, bNaamZoek].join(' ').toLowerCase();
+      var hay = [h.startnummer, '#' + h.startnummer, h.roepnaam, h.stamboom, h.eigenaar, h.klasse, h.geslacht, bekersHond.join(' ')].join(' ').toLowerCase();
       return woorden.every(function(w) { return hay.indexOf(w) !== -1; });
     })
     .sort(function(a, b) { return (a.startnummer || 999999) - (b.startnummer || 999999); });
@@ -940,7 +1069,7 @@ function renderStap6(berekening) {
   var rows = lijst.map(function(h) {
     var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
     var u = uitslagen[h.id] || {};
-    var huidigeBeker = bekerToekenningen[h.id] || h.beker || '';
+    var huidigeBekers = Array.isArray(bekerToekenningen[h.id]) ? bekerToekenningen[h.id] : haalBekersLijst(h.bekers);
     var puntenTekst = r.berekendePunten != null
       ? String(r.berekendePunten)
       : ((u.punten != null && String(u.punten).trim() !== '') ? String(u.punten).trim() : '—');
@@ -948,18 +1077,31 @@ function renderStap6(berekening) {
       ? ' <span class="chip-slot">' + esc(h.kcm) + '</span>'
       : ' <span class="chip">GEEN</span>';
 
+    var beschikbareBekers = BEKERS_DEF.filter(function(bk) {
+      return huidigeBekers.indexOf(bk.naam) === -1;
+    });
+
+    var pillsHtml = huidigeBekers.length
+      ? huidigeBekers.map(function(bNaam) {
+          return '<span class="beker-pill">' + esc(bNaam) + ' <button type="button" title="Verwijder beker" onclick="verwijderBeker(\'' + esc(h.id) + '\',\'' + esc(bNaam) + '\')">×</button></span>';
+        }).join('')
+      : '<span class="sub">Geen bekers</span>';
+
     return '<tr>' +
       '<td><span class="chip">' + (h.startnummer != null ? ('#' + esc(h.startnummer)) : '—') + '</span></td>' +
       '<td><div class="hond-main">' + esc(h.roepnaam) + ' (' + esc(h.geslacht) + ')</div><div class="hond-sub">' + esc(h.eigenaar) + '</div></td>' +
       '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
       '<td>' + esc(r.totaalTekst || u.tijd || '—') + '</td>' +
       '<td><b>' + esc(puntenTekst) + '</b> /' + kcmBadge + '</td>' +
-      '<td><select style="min-width:170px;margin:0;min-height:34px" onchange="wijzigBekerToekenning(\'' + esc(h.id) + '\',this.value)">' +
-        '<option value="" ' + (!huidigeBeker ? 'selected' : '') + '>— Geen beker —</option>' +
-        BEKERS_DEF.map(function(bk) {
-          return '<option value="' + esc(bk.naam) + '" ' + (huidigeBeker === bk.naam ? 'selected' : '') + '>' + esc(bk.naam) + '</option>';
-        }).join('') +
-      '</select></td>' +
+      '<td>' +
+        '<div class="beker-lijst" style="margin-bottom:6px">' + pillsHtml + '</div>' +
+        '<select style="min-width:175px;margin:0;min-height:34px" onchange="if(this.value){voegBekerToe(\'' + esc(h.id) + '\',this.value);this.value='';}">' +
+          '<option value="">+ Beker toevoegen...</option>' +
+          beschikbareBekers.map(function(bk) {
+            return '<option value="' + esc(bk.naam) + '">' + esc(bk.naam) + '</option>';
+          }).join('') +
+        '</select>' +
+      '</td>' +
     '</tr>';
   }).join('');
 
@@ -967,7 +1109,7 @@ function renderStap6(berekening) {
     '<div class="box-head">' +
       '<div>' +
         '<h2>6. Bekers</h2>' +
-        '<div class="sub">Overzicht per beker (waarvoor het is, hoe de uitslag is opgebouwd &amp; voorstel) en toekenning per deelnemer</div>' +
+        '<div class="sub">Overzicht per beker (waarvoor het is, hoe de uitslag is opgebouwd &amp; voorstel) en toekenning per deelnemer (meerdere bekers per hond mogelijk)</div>' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button type="button" class="sm ' + (bekerFilter === 'ALLE' ? 'pri' : '') + '" onclick="bekerFilter=\'ALLE\';render()">Alle deelnemers (' + deelnemers.length + ')</button>' +
@@ -982,7 +1124,7 @@ function renderStap6(berekening) {
       '</div>' +
     '</div>' +
     '<div class="table-wrap"><table><thead><tr>' +
-      '<th>Nr</th><th>Hond &amp; Eigenaar</th><th>Klasse</th><th>Eindtijd</th><th>Trials / KCM</th><th>Beker</th>' +
+      '<th>Nr</th><th>Hond &amp; Eigenaar</th><th>Klasse</th><th>Eindtijd</th><th>Trials / KCM</th><th>Bekers</th>' +
     '</tr></thead><tbody>' +
     (rows || '<tr><td colspan="6" class="sub" style="padding:14px">Geen deelnemers gevonden voor dit filter.</td></tr>') +
     '</tbody></table></div>' +
