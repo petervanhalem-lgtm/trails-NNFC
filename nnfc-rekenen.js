@@ -1,6 +1,53 @@
 (function (global) {
   'use strict';
 
+  var BREVET_VOLGORDE = [
+    'Geen',
+    'Brevet A',
+    'Brevet B',
+    'Brevet C',
+    'Brevet D',
+    'Brevet E',
+    'Brevet F'
+  ];
+
+  function normaliseerBrevet(waarde) {
+    if (waarde == null) return 'Geen';
+    var s = String(waarde).trim();
+    if (!s || /^geen$/i.test(s) || s === '—' || s === '-') return 'Geen';
+
+    var match = s.match(/^(?:brevet\s*)?([a-f])$/i);
+    if (match) {
+      return 'Brevet ' + match[1].toUpperCase();
+    }
+
+    var exact = BREVET_VOLGORDE.find(function (b) {
+      return b.toLowerCase() === s.toLowerCase();
+    });
+    return exact || s;
+  }
+
+  function brevetIndex(waarde) {
+    var norm = normaliseerBrevet(waarde);
+    var idx = BREVET_VOLGORDE.indexOf(norm);
+    return idx === -1 ? 999 : idx;
+  }
+
+  function vergelijkBrevet(a, b) {
+    var ia = brevetIndex(a);
+    var ib = brevetIndex(b);
+    if (ia !== ib) return ia - ib;
+    return normaliseerBrevet(a).localeCompare(normaliseerBrevet(b), 'nl');
+  }
+
+  function volgendBrevetNa(huidigBrevet) {
+    var norm = normaliseerBrevet(huidigBrevet);
+    var idx = BREVET_VOLGORDE.indexOf(norm);
+    if (idx === -1) return 'Brevet A';
+    if (idx + 1 < BREVET_VOLGORDE.length) return BREVET_VOLGORDE[idx + 1];
+    return BREVET_VOLGORDE[BREVET_VOLGORDE.length - 1];
+  }
+
   function parseTijdNaarCs(val) {
     if (val == null || val === '') return null;
     if (typeof val === 'number') {
@@ -55,6 +102,22 @@
     return m > 0 ? (m + ':' + sPad + ',' + hPad) : (sec + ',' + hPad);
   }
 
+  function normaliseerBekers(waarde) {
+    var lijst = [];
+    if (Array.isArray(waarde)) {
+      waarde.forEach(function (item) {
+        var s = String(item == null ? '' : item).trim();
+        if (s && lijst.indexOf(s) === -1) lijst.push(s);
+      });
+    } else if (typeof waarde === 'string') {
+      waarde.split(',').forEach(function (deel) {
+        var s = String(deel || '').trim();
+        if (s && lijst.indexOf(s) === -1) lijst.push(s);
+      });
+    }
+    return lijst;
+  }
+
   function leesRegistratiesVoorJaar(jaar, storage) {
     var st = storage || (global.localStorage || null);
     var items = [];
@@ -105,7 +168,7 @@
           brevetOpmerking: '',
           rtKandidaat: false,
           rtRang: '',
-          beker: ''
+          bekers: []
         };
       }
 
@@ -264,8 +327,14 @@
   }
 
   global.NNFCRekenen = {
+    BREVET_VOLGORDE: BREVET_VOLGORDE,
+    normaliseerBrevet: normaliseerBrevet,
+    brevetIndex: brevetIndex,
+    vergelijkBrevet: vergelijkBrevet,
+    volgendBrevetNa: volgendBrevetNa,
     parseTijdNaarCs: parseTijdNaarCs,
     formatCs: formatCs,
+    normaliseerBekers: normaliseerBekers,
     leesRegistratiesVoorJaar: leesRegistratiesVoorJaar,
     pasKlokkerRegistratiesToeOpTafel: pasKlokkerRegistratiesToeOpTafel,
     groepsSleutelVoorKlasse: groepsSleutelVoorKlasse,
@@ -273,4 +342,3 @@
     maakBekerVoorstellen: maakBekerVoorstellen
   };
 })(typeof window !== 'undefined' ? window : this);
-```[cite: 6, 9, 10]
