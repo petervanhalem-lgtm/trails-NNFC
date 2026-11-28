@@ -1,1 +1,276 @@
+(function (global) {
+  'use strict';
 
+  function parseTijdNaarCs(val) {
+    if (val == null || val === '') return null;
+    if (typeof val === 'number') {
+      return isFinite(val) && val > 0 ? Math.round(val) : null;
+    }
+    if (typeof val === 'object') {
+      if (val.weigering) return 60000;
+      if (typeof val.cs === 'number' && isFinite(val.cs) && val.cs > 0) {
+        return Math.round(val.cs);
+      }
+      if (val.tekst) return parseTijdNaarCs(val.tekst);
+      return null;
+    }
+    var s = String(val).trim();
+    if (!s || s === '—' || s === '-') return null;
+    if (/weigering/i.test(s)) return 60000;
+
+    var mmSsCc = s.match(/^(\d+):(\d{1,2})[,.](\d{1,2})$/);
+    if (mmSsCc) {
+      var min = parseInt(mmSsCc[1], 10);
+      var sec = parseInt(mmSsCc[2], 10);
+      var honderd = parseInt(mmSsCc[3].padEnd(2, '0').slice(0, 2), 10);
+      if (sec > 59) return null;
+      return min * 6000 + sec * 100 + honderd;
+    }
+
+    var ssCc = s.match(/^(\d+)[,.](\d{1,2})$/);
+    if (ssCc) {
+      var secOnly = parseInt(ssCc[1], 10);
+      var honderdOnly = parseInt(ssCc[2].padEnd(2, '0').slice(0, 2), 10);
+      return secOnly * 100 + honderdOnly;
+    }
+
+    var cijfers = s.replace(/\D/g, '');
+    if (!cijfers) return null;
+    var padded = ('0000' + cijfers).slice(-Math.max(4, cijfers.length));
+    var c = parseInt(padded.slice(-2), 10);
+    var sec2 = parseInt(padded.slice(-4, -2), 10);
+    var min2 = parseInt(padded.slice(0, -4), 10) || 0;
+    if (sec2 > 59) return null;
+    return min2 * 6000 + sec2 * 100 + c;
+  }
+
+  function formatCs(cs) {
+    if (cs == null || !isFinite(cs) || cs < 0) return '—';
+    var totaalCs = Math.round(cs);
+    var m = Math.floor(totaalCs / 6000);
+    var sec = Math.floor((totaalCs % 6000) / 100);
+    var h = totaalCs % 100;
+    var sPad = sec < 10 ? '0' + sec : String(sec);
+    var hPad = h < 10 ? '0' + h : String(h);
+    return m > 0 ? (m + ':' + sPad + ',' + hPad) : (sec + ',' + hPad);
+  }
+
+  function leesRegistratiesVoorJaar(jaar, storage) {
+    var st = storage || (global.localStorage || null);
+    var items = [];
+    if (!st) return items;
+    for (var b = 1; b <= 5; b++) {
+      var outboxKey = 'nnfc_klokker_outbox_' + jaar + '_' + b;
+      try {
+        var raw = JSON.parse(st.getItem(outboxKey)) || [];
+        if (Array.isArray(raw)) {
+          raw.forEach(function (entry) {
+            if (entry && entry.pad === 'registraties' && entry.data) {
+              items.push(entry.data);
+            }
+          });
+        }
+      } catch (e) {}
+    }
+    return items;
+  }
+
+  function pasKlokkerRegistratiesToeOpTafel(deelnemers, tafelData, registraties) {
+    var outTafel = {};
+    Object.keys(tafelData || {}).forEach(function (id) {
+      outTafel[id] = Object.assign({}, tafelData[id]);
+    });
+
+    var lijst = Array.isArray(registraties) ? registraties.slice() : [];
+    lijst.sort(function (a, b) {
+      return String((a && a.timestamp) || '').localeCompare(String((b && b.timestamp) || ''));
+    });
+
+    lijst.forEach(function (reg) {
+      if (!reg) return;
+      var hond = (deelnemers || []).find(function (d) {
+        return String(d.startnummer) === String(reg.startnummer);
+      });
+      if (!hond) return;
+
+      if (!outTafel[hond.id]) {
+        outTafel[hond.id] = {
+          basisPunten: '',
+          basisStatus: 'Open',
+          tijdA: null,
+          tijdB: null,
+          tijdC: null,
+          totaalTijdCs: null,
+          brevetUitslag: 'Nog niet gezwommen',
+          brevetOpmerking: '',
+          rtKandidaat: false,
+          rtRang: '',
+          beker: ''
+        };
+      }
+
+      var td = outTafel[hond.id];
+      var oef = String(reg.oefening || '').toUpperCase();
+      var cs = reg.type === 'WEIGERING'
+        ? 60000
+        : parseTijdNaarCs(reg.tijdCs != null ? reg.tijdCs : reg.tijdTekst);
+
+      var tijdObj = (cs != null) ? {
+        cs: cs,
+        tekst: reg.tijdTekst || formatCs(cs),
+        weigering: reg.type === 'WEIGERING',
+        bronId: reg.id || ''
+      } : null;
+
+      if (oef === 'A') td.tijdA = tijdObj;
+      else if (oef === 'B') td.tijdB = tijdObj;
+      else if (oef === 'C') td.tijdC = tijdObj;
+      else if (oef === 'BREVET') {
+        td.brevetUitslag = reg.type === 'BREVET_OK' ? 'Geslaagd' : 'Niet geslaagd';
+      }
+    });
+
+    return outTafel;
+  }
+
+  function groepsSleutelVoorKlasse(deelnemer) {
+    var klasse = String((deelnemer && deelnemer.klasse) || 'Open');
+    if (klasse === 'Open') {
+      var geslacht = String((deelnemer && deelnemer.geslacht) || '').trim();
+      return geslacht ? ('Open · ' + geslacht) : 'Open';
+    }
+    return klasse;
+  }
+
+  function berekenTijdenEnPunten(deelnemers, tafelData, registraties) {
+    var gecombineerdeTafel = pasKlokkerRegistratiesToeOpTafel(deelnemers, tafelData, registraties);
+    var rijen = (deelnemers || []).map(function (h) {
+      var td = gecombineerdeTafel[h.id] || {};
+      var aCs = parseTijdNaarCs(td.tijdA);
+      var bCs = parseTijdNaarCs(td.tijdB);
+      var cCs = parseTijdNaarCs(td.tijdC);
+      var compleet = (aCs != null && bCs != null && cCs != null);
+      var totaalCs = compleet ? (aCs + bCs + cCs) : null;
+      var heeftWeigering = !!(
+        (td.tijdA && td.tijdA.weigering) ||
+        (td.tijdB && td.tijdB.weigering) ||
+        (td.tijdC && td.tijdC.weigering) ||
+        aCs === 60000 || bCs === 60000 || cCs === 60000
+      );
+
+      var voorafPunten = (td.basisPunten !== '' && td.basisPunten != null && !isNaN(Number(td.basisPunten)))
+        ? Number(td.basisPunten)
+        : null;
+
+      return {
+        deelnemer: h,
+        tafel: td,
+        aCs: aCs,
+        bCs: bCs,
+        cCs: cCs,
+        compleet: compleet,
+        totaalCs: totaalCs,
+        totaalTekst: compleet ? formatCs(totaalCs) : '—',
+        heeftWeigering: heeftWeigering,
+        berekendePunten: compleet ? voorafPunten : null,
+        rangInGroep: null
+      };
+    });
+
+    var groepen = {};
+    rijen.forEach(function (rij) {
+      if (!rij.compleet || rij.deelnemer.buitenMededinging) return;
+      var sleutel = groepsSleutelVoorKlasse(rij.deelnemer);
+      if (!groepen[sleutel]) groepen[sleutel] = [];
+      groepen[sleutel].push(rij);
+    });
+
+    Object.keys(groepen).forEach(function (sleutel) {
+      var groep = groepen[sleutel].slice().sort(function (x, y) {
+        if (x.totaalCs !== y.totaalCs) return x.totaalCs - y.totaalCs;
+        return (Number(x.deelnemer.startnummer) || 999999) - (Number(y.deelnemer.startnummer) || 999999);
+      });
+
+      groep.forEach(function (rij, index) {
+        rij.rangInGroep = index + 1;
+        rij.berekendePunten = Math.max(0, 250 - index * 5);
+      });
+    });
+
+    var perId = {};
+    rijen.forEach(function (rij) {
+      perId[rij.deelnemer.id] = rij;
+    });
+
+    return {
+      rijen: rijen,
+      perId: perId,
+      tafel: gecombineerdeTafel
+    };
+  }
+
+  function maakBekerVoorstellen(berekening) {
+    var rijen = (berekening && berekening.rijen) ? berekening.rijen : [];
+    var geklasseerd = rijen.filter(function (r) {
+      return r.compleet && !r.deelnemer.buitenMededinging && typeof r.totaalCs === 'number';
+    });
+
+    function snelste(filterFn) {
+      var kandidaten = geklasseerd.filter(filterFn).sort(function (a, b) {
+        return a.totaalCs - b.totaalCs;
+      });
+      return kandidaten.length ? kandidaten[0] : null;
+    }
+
+    var snelsteOpenReu = snelste(function (r) {
+      return r.deelnemer.klasse === 'Open' && r.deelnemer.geslacht === 'Reu';
+    });
+    var snelsteOpenTeef = snelste(function (r) {
+      return r.deelnemer.klasse === 'Open' && r.deelnemer.geslacht === 'Teef';
+    });
+    var neptunusKandidaat = (snelsteOpenReu && snelsteOpenTeef)
+      ? (snelsteOpenReu.totaalCs <= snelsteOpenTeef.totaalCs ? snelsteOpenReu : snelsteOpenTeef)
+      : (snelsteOpenReu || snelsteOpenTeef);
+
+    var ceasarKandidaat = snelste(function (r) {
+      return r.deelnemer.klasse === 'Veteranen' && !r.heeftWeigering;
+    });
+
+    var juniorSpetterKandidaat = snelste(function (r) {
+      return r.deelnemer.klasse === 'Jeugd';
+    });
+
+    var spetterKandidaat = snelste(function (r) {
+      return r.deelnemer.klasse === 'Open';
+    });
+
+    var specialKandidaat = snelste(function (r) {
+      return r.deelnemer.klasse === 'Specials';
+    });
+
+    var jongsteKandidaat = snelste(function (r) {
+      return r.deelnemer.klasse === 'Jeugd';
+    });
+
+    return {
+      neptunus: neptunusKandidaat ? neptunusKandidaat.deelnemer : null,
+      ceasar: ceasarKandidaat ? ceasarKandidaat.deelnemer : null,
+      junior_spetter: juniorSpetterKandidaat ? juniorSpetterKandidaat.deelnemer : null,
+      spetter: spetterKandidaat ? spetterKandidaat.deelnemer : null,
+      oldest_colony: null,
+      special_wissel: specialKandidaat ? specialKandidaat.deelnemer : null,
+      jongste_honden: jongsteKandidaat ? jongsteKandidaat.deelnemer : null
+    };
+  }
+
+  global.NNFCRekenen = {
+    parseTijdNaarCs: parseTijdNaarCs,
+    formatCs: formatCs,
+    leesRegistratiesVoorJaar: leesRegistratiesVoorJaar,
+    pasKlokkerRegistratiesToeOpTafel: pasKlokkerRegistratiesToeOpTafel,
+    groepsSleutelVoorKlasse: groepsSleutelVoorKlasse,
+    berekenTijdenEnPunten: berekenTijdenEnPunten,
+    maakBekerVoorstellen: maakBekerVoorstellen
+  };
+})(typeof window !== 'undefined' ? window : this);
+```[cite: 6, 9, 10]
