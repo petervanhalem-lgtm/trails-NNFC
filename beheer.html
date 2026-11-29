@@ -164,14 +164,36 @@ tbody tr:hover{background:var(--soft)}
 
 <div id="toast" class="toast">Opgeslagen</div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script>
 var db = null;
 var KLASSEN_OPTIES = ["Jeugd", "Open", "Veteranen", "Stamboomloos", "Specials"];
 var DISTRICTEN_OPTIES = ["Betuwe", "Bollenstreek", "Den Haag", "Limburg", "Noord", "Rotterdam"];
-var BREVETTEN_OPTIES = ["Geen", "Jeugdbrevet", "Brevet A", "Brevet B", "Brevet C", "Trialsbrevet"];
+var DISTRICT_MAPPING = {
+  "betuwe": "Betuwe",
+  "bollenstreek": "Bollenstreek",
+  "den haag": "Den Haag",
+  "limburg": "Limburg",
+  "baywatch limburg": "Limburg",
+  "noord": "Noord",
+  "noord-nederland": "Noord",
+  "regio noord": "Noord",
+  "rotterdam": "Rotterdam"
+};
+
+function normaliseerDistrict(val) {
+  var s = String(val == null ? '' : val).trim();
+  if (!s) return '';
+  var exact = DISTRICTEN_OPTIES.find(function(d) { return d.toLowerCase() === s.toLowerCase(); });
+  if (exact) return exact;
+  var mapped = DISTRICT_MAPPING[s.toLowerCase()];
+  if (mapped) return mapped;
+  return '';
+}
+
+var BREVETTEN_OPTIES = (window.NNFCRekenen && Array.isArray(window.NNFCRekenen.BREVET_VOLGORDE))
+  ? window.NNFCRekenen.BREVET_VOLGORDE.slice()
+  : ["Geen", "Jeugdbrevet", "Brevet A", "Brevet B", "Brevet C", "Brevet D", "Brevet E", "Seaman Brevet"];
 
 var KLASSE_RANGES = {
   "Jeugd": { start: 1, end: 25, bufferStart: 26, bufferEnd: 30 },
@@ -347,13 +369,16 @@ function renderSlotBadge() {
 }
 
 function bepaalMinimaalVolgendBrevet(huidig, klasse) {
-  var volgorde = ["Geen", "Jeugdbrevet", "Brevet A", "Brevet B", "Brevet C", "Trialsbrevet"];
+  if (window.NNFCRekenen && typeof window.NNFCRekenen.volgendBrevetNa === "function") {
+    return window.NNFCRekenen.volgendBrevetNa(huidig, klasse);
+  }
+  var volgorde = BREVETTEN_OPTIES;
   var idx = volgorde.indexOf(huidig);
-  var kandidaat = (idx >= 0 && idx < volgorde.length - 1) ? volgorde[idx + 1] : "Brevet A";
   if (klasse === "Jeugd" && (huidig === "Geen" || !huidig)) {
     return "Jeugdbrevet";
   }
-  return kandidaat;
+  if (!huidig || huidig === "Geen") return "Brevet A";
+  return (idx >= 0 && idx < volgorde.length - 1) ? volgorde[idx + 1] : "Brevet A";
 }
 
 function volgendeStartnummer(klasse) {
@@ -384,7 +409,7 @@ function normaliseerDeelnemer(h, fallbackId) {
     roepnaam: String(h.roepnaam || h.naam || 'Onbekend'),
     stamboom: String(h.stamboom || h.roepnaam || ''),
     eigenaar: String(h.eigenaar || '—'),
-    district: String(h.district || ''),
+    district: normaliseerDistrict(h.district),
     lidnr: String(h.lidnr || '—'),
     geslacht: String(h.geslacht || 'Reu'),
     klasse: String(h.klasse || 'Open'),
@@ -618,7 +643,7 @@ function inschrijvenToevoegen(ev) {
     roepnaam: naam,
     stamboom: String(formState.stamboom || naam).trim(),
     eigenaar: String(formState.eigenaar || '—').trim(),
-    district: String(formState.district || '').trim(),
+    district: normaliseerDistrict(formState.district),
     lidnr: String(formState.lidnr || '—').trim(),
     geslacht: formState.geslacht || 'Reu',
     klasse: formState.klasse || 'Open',
@@ -710,12 +735,18 @@ function verwerkCsvTekst(tekst, modus) {
     var roepnaam = cols[0] || 'Onbekend';
     var stamboom = cols[1] || roepnaam;
     var eigenaar = cols[2] || '—';
-    var district = cols[3] || '';
+    var district = normaliseerDistrict(cols[3] || '');
     var lidnr = cols[4] || '—';
     var geslacht = (cols[5] && cols[5].toLowerCase().indexOf('teef') !== -1) ? 'Teef' : 'Reu';
     var klasseRaw = cols[6] || 'Open';
     var klasse = KLASSEN_OPTIES.find(function(k) { return k.toLowerCase() === klasseRaw.toLowerCase(); }) || 'Open';
-    var huidigBrevet = cols[7] || 'Geen';
+    var rawHuidig = String(cols[7] || 'Geen').trim();
+    if (/^(trialsbrevet|brevet\s*f)$/i.test(rawHuidig)) {
+      alert('Let op (regel ' + (i + 1) + '): "' + rawHuidig + '" is een verouderde brevetnaam. Controleer of dit Seaman Brevet moet zijn.');
+    }
+    var huidigBrevet = (window.NNFCRekenen && typeof window.NNFCRekenen.normaliseerBrevet === 'function')
+      ? window.NNFCRekenen.normaliseerBrevet(rawHuidig)
+      : rawHuidig;
     var opvolgendBrevet = cols[8] || bepaalMinimaalVolgendBrevet(huidigBrevet, klasse);
     var baan = ['1','2','3','4','5'].indexOf(String(cols[9] || '').trim()) !== -1 ? String(cols[9]).trim() : '1';
     var nr = parseInt(cols[10], 10);
