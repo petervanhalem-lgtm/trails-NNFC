@@ -82,6 +82,9 @@ input:focus,select:focus{outline:none;border-color:var(--ac)}
 .table-wrap{overflow-x:auto;max-height:66vh;border:1.5px solid var(--ln);border-radius:12px}
 table{width:100%;border-collapse:collapse}
 thead th{position:sticky;top:0;z-index:2;background:var(--sf2);color:var(--mut);font-weight:700;font-size:14px;text-align:left;padding:9px 10px;border-bottom:2px solid var(--ln);white-space:nowrap}
+thead th.th-sort{cursor:pointer;user-select:none}
+thead th.th-sort:hover{background:var(--soft);color:var(--ink)}
+thead th.th-sort.sorted{color:var(--ac)}
 tbody td{padding:8px 10px;border-bottom:1px solid var(--ln);font-size:15px;vertical-align:middle}
 tbody tr:nth-child(even){background:var(--sf2)}
 tbody tr:hover{background:var(--soft)}
@@ -238,8 +241,10 @@ tbody tr:hover{background:var(--soft)}
   var baanFilter = "ALLE";
   var bekerFilter = "ALLE";
   var brevetSortOrder = "VOLGORDE";
+  var stap2SortOrder = "STARTNR";
+  var klasseFilter = "ALLE";
   var brevetFilter = "ALLE";
-  var besteKlasseFilter = "OPEN_REU_TEEF";
+  var besteKlasseFilter = "ALLE";
   var deelnemers = [];
   var baanIndeling = {
     banen: { "1": ["Open"], "2": ["Jeugd"], "3": ["Veteranen"], "4": ["Stamboomloos"], "5": ["Specials"] },
@@ -788,9 +793,175 @@ tbody tr:hover{background:var(--soft)}
       '</tbody></table></div></div>';
   }
 
+  function stap2PuntenWaarde(h, berekening) {
+    var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+    var u = uitslagen[h.id] || {};
+    if (typeof r.berekendePunten === "number" && !isNaN(r.berekendePunten)) return r.berekendePunten;
+    var pNum = parseFloat(String(u.punten == null ? "" : u.punten).replace(",", "."));
+    return !isNaN(pNum) ? pNum : null;
+  }
+
+  function stap2TotaalCsWaarde(h, berekening) {
+    var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+    if (typeof r.totaalCs === "number" && !isNaN(r.totaalCs)) return r.totaalCs;
+    return null;
+  }
+
+  function stap2OefCsWaarde(h, berekening, oefKey, csProp) {
+    var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+    if (typeof r[csProp] === "number" && !isNaN(r[csProp])) return r[csProp];
+    var td = r.tafel || tafelData[h.id] || {};
+    if (td[oefKey] && typeof td[oefKey].cs === "number" && !isNaN(td[oefKey].cs)) return td[oefKey].cs;
+    return null;
+  }
+
+  function stap2KolomWaarde(h, berekening, colKey) {
+    if (colKey === "STARTNR") return h.startnummer != null ? h.startnummer : 999999;
+    if (colKey === "HOND") return String(h.roepnaam || "").toLowerCase();
+    if (colKey === "TIJD_A") return stap2OefCsWaarde(h, berekening, "tijdA", "aCs");
+    if (colKey === "TIJD_B") return stap2OefCsWaarde(h, berekening, "tijdB", "bCs");
+    if (colKey === "TIJD_C") return stap2OefCsWaarde(h, berekening, "tijdC", "cCs");
+    if (colKey === "TOTAAL") return stap2TotaalCsWaarde(h, berekening);
+    if (colKey === "PUNTEN") return stap2PuntenWaarde(h, berekening);
+    return null;
+  }
+
+  function wisselStap2KolomSort(colKey) {
+    if (colKey === "STARTNR") {
+      stap2SortOrder = (stap2SortOrder === "STARTNR") ? "STARTNR_DESC" : "STARTNR";
+      render();
+      return;
+    }
+
+    var ascKey = colKey + "_ASC";
+    var descKey = colKey + "_DESC";
+    if (colKey === "HOND") {
+      stap2SortOrder = (stap2SortOrder === ascKey) ? descKey : ascKey;
+    } else if (colKey === "PUNTEN") {
+      if (stap2SortOrder === "PUNTEN_DESC") stap2SortOrder = "PUNTEN_ASC";
+      else if (stap2SortOrder === "PUNTEN_ASC") stap2SortOrder = "STARTNR";
+      else stap2SortOrder = "PUNTEN_DESC";
+    } else {
+      if (stap2SortOrder === ascKey) stap2SortOrder = descKey;
+      else if (stap2SortOrder === descKey) stap2SortOrder = "STARTNR";
+      else stap2SortOrder = ascKey;
+    }
+    render();
+  }
+
+  function stap2GefilterdeLijst(berekening) {
+    var basis = deelnemers.filter(function(h) {
+      if (klasseFilter !== "ALLE" && String(h.klasse || "") !== klasseFilter) return false;
+      return matchFilter(h);
+    });
+
+    return basis.sort(function(a, b) {
+      var nrA = a.startnummer != null ? a.startnummer : 999999;
+      var nrB = b.startnummer != null ? b.startnummer : 999999;
+
+      if (stap2SortOrder === "STARTNR_DESC") {
+        return nrB - nrA;
+      }
+
+      if (stap2SortOrder === "PUNTEN_DESC") {
+        var pA = stap2PuntenWaarde(a, berekening);
+        var pB = stap2PuntenWaarde(b, berekening);
+        if (pA != null && pB != null && pA !== pB) return pB - pA;
+        if (pA != null && pB == null) return -1;
+        if (pA == null && pB != null) return 1;
+        var tA = stap2TotaalCsWaarde(a, berekening);
+        var tB = stap2TotaalCsWaarde(b, berekening);
+        if (tA != null && tB != null && tA !== tB) return tA - tB;
+        return nrA - nrB;
+      }
+
+      if (stap2SortOrder === "PUNTEN_ASC") {
+        var paA = stap2PuntenWaarde(a, berekening);
+        var paB = stap2PuntenWaarde(b, berekening);
+        if (paA != null && paB != null && paA !== paB) return paA - paB;
+        if (paA != null && paB == null) return -1;
+        if (paA == null && paB != null) return 1;
+        return nrA - nrB;
+      }
+
+      if (stap2SortOrder === "HOND_ASC" || stap2SortOrder === "HOND_DESC") {
+        var hA = String(a.roepnaam || "").toLowerCase();
+        var hB = String(b.roepnaam || "").toLowerCase();
+        var cmp = hA.localeCompare(hB, "nl");
+        if (cmp !== 0) return stap2SortOrder === "HOND_ASC" ? cmp : -cmp;
+        return nrA - nrB;
+      }
+
+      var match = stap2SortOrder.match(/^(TIJD_A|TIJD_B|TIJD_C|TOTAAL)_(ASC|DESC)$/);
+      if (match) {
+        var col = match[1];
+        var dir = match[2];
+        var vA = stap2KolomWaarde(a, berekening, col);
+        var vB = stap2KolomWaarde(b, berekening, col);
+        if (vA != null && vB != null && vA !== vB) {
+          return dir === "ASC" ? (vA - vB) : (vB - vA);
+        }
+        if (vA != null && vB == null) return -1;
+        if (vA == null && vB != null) return 1;
+        return nrA - nrB;
+      }
+
+      return nrA - nrB;
+    });
+  }
+
+  function renderStap2Th(label, colKey, activeSortOrder) {
+    var ascKey = colKey + "_ASC";
+    var descKey = colKey + "_DESC";
+    var isActive = false;
+    var indicator = "";
+
+    if (colKey === "STARTNR") {
+      isActive = (activeSortOrder === "STARTNR" || activeSortOrder === "STARTNR_DESC");
+      indicator = activeSortOrder === "STARTNR_DESC" ? " ↓" : " ↑";
+    } else if (colKey === "PUNTEN") {
+      isActive = (activeSortOrder === "PUNTEN_DESC" || activeSortOrder === "PUNTEN_ASC");
+      indicator = activeSortOrder === "PUNTEN_ASC" ? " ↑" : (isActive ? " ↓" : " ↕");
+    } else {
+      isActive = (activeSortOrder === ascKey || activeSortOrder === descKey);
+      indicator = activeSortOrder === ascKey ? " ↑" : (activeSortOrder === descKey ? " ↓" : " ↕");
+    }
+
+    return '<th class="th-sort' + (isActive ? " sorted" : "") + '" data-col="' + esc(colKey) + '" title="Klik om te sorteren op ' + esc(label) + '">' +
+      esc(label) + '<span style="opacity:.75">' + esc(indicator) + '</span></th>';
+  }
+
   function renderStap2(berekening) {
-    var lijst = gesorteerdeLijst();
-    var rows = lijst.map(function(h) {
+    var lijst = stap2GefilterdeLijst(berekening);
+    var klassenSet = {};
+    deelnemers.forEach(function(h) { if (h.klasse) klassenSet[h.klasse] = true; });
+    ["Jeugd", "Open", "Veteranen", "Stamboomloos", "Specials"].forEach(function(k) { klassenSet[k] = true; });
+    var klassenOpties = ['<option value="ALLE"' + (klasseFilter === "ALLE" ? " selected" : "") + '>Alle klassen</option>']
+      .concat(Object.keys(klassenSet).map(function(k) {
+        return '<option value="' + esc(k) + '"' + (klasseFilter === k ? " selected" : "") + '>' + esc(k) + '</option>';
+      }));
+
+    var isNietStartnr = stap2SortOrder !== "STARTNR";
+
+    var extraFilterBalk = '<div class="toolbar" style="margin-top:-2px">' +
+      '<select class="js-stap2-klasse" style="width:auto;margin:0;min-height:36px">' + klassenOpties.join("") + '</select>' +
+      '<select class="js-stap2-sort" style="width:auto;margin:0;min-height:36px">' +
+        '<option value="STARTNR"' + (stap2SortOrder === "STARTNR" ? " selected" : "") + '>Startnummer (basis)</option>' +
+        '<option value="STARTNR_DESC"' + (stap2SortOrder === "STARTNR_DESC" ? " selected" : "") + '>Startnummer (hoog → laag)</option>' +
+        '<option value="PUNTEN_DESC"' + (stap2SortOrder === "PUNTEN_DESC" ? " selected" : "") + '>Winnaar bovenaan (Punten)</option>' +
+        '<option value="TOTAAL_ASC"' + (stap2SortOrder === "TOTAAL_ASC" ? " selected" : "") + '>Snelste totaaltijd</option>' +
+        '<option value="TIJD_A_ASC"' + (stap2SortOrder === "TIJD_A_ASC" ? " selected" : "") + '>Tijd A (snelste eerst)</option>' +
+        '<option value="TIJD_B_ASC"' + (stap2SortOrder === "TIJD_B_ASC" ? " selected" : "") + '>Tijd B (snelste eerst)</option>' +
+        '<option value="TIJD_C_ASC"' + (stap2SortOrder === "TIJD_C_ASC" ? " selected" : "") + '>Tijd C (snelste eerst)</option>' +
+        '<option value="HOND_ASC"' + (stap2SortOrder === "HOND_ASC" ? " selected" : "") + '>Hond (A → Z)</option>' +
+      '</select>' +
+      (isNietStartnr
+        ? '<button type="button" class="sm js-reset-startnr" title="Terug naar basisvolgorde op startnummer">↺ Startnummer</button>'
+        : '') +
+      '<span class="sub">Getoond: <b>' + lijst.length + '</b> / ' + deelnemers.length + '</span>' +
+    '</div>';
+
+    var rows = lijst.map(function(h, idx) {
       var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
       var td = r.tafel || {};
       var u = uitslagen[h.id] || {};
@@ -798,23 +969,38 @@ tbody tr:hover{background:var(--soft)}
       var bTxt = formatTijdVeilig(r.bCs, td.tijdB);
       var cTxt = formatTijdVeilig(r.cCs, td.tijdC);
       var puntenWeergave = r.berekendePunten != null ? String(r.berekendePunten) : (u.punten || "—");
+      var rangBadge = isNietStartnr && stap2SortOrder !== "STARTNR_DESC"
+        ? ' <span class="chip">#' + (idx + 1) + '</span>'
+        : '';
 
       return '<tr data-id="' + esc(h.id) + '">' +
-        '<td><span class="chip">' + (h.startnummer != null ? ("#" + esc(h.startnummer)) : "—") + '</span></td>' +
+        '<td><span class="chip">' + (h.startnummer != null ? ("#" + esc(h.startnummer)) : "—") + '</span>' + rangBadge + '</td>' +
         '<td><div class="hond-main">' + esc(h.roepnaam) + '</div><div class="hond-sub">' + esc(h.klasse) + ' · ' + esc(h.geslacht) + ' · Baan ' + esc(h.baan) + '</div></td>' +
-        '<td><input type="text" class="js-tijd" data-oef="tijdA" value="' + esc(aTxt) + '" placeholder="A" style="width:76px;margin:0;min-height:34px"></td>' +
-        '<td><input type="text" class="js-tijd" data-oef="tijdB" value="' + esc(bTxt) + '" placeholder="B" style="width:76px;margin:0;min-height:34px"></td>' +
-        '<td><input type="text" class="js-tijd" data-oef="tijdC" value="' + esc(cTxt) + '" placeholder="C" style="width:76px;margin:0;min-height:34px"></td>' +
+        '<td><input type="text" class="js-tijd" data-oef="tijdA" value="' + esc(aTxt) + '" placeholder="A" style="width:78px;margin:0;min-height:34px"></td>' +
+        '<td><input type="text" class="js-tijd" data-oef="tijdB" value="' + esc(bTxt) + '" placeholder="B" style="width:78px;margin:0;min-height:34px"></td>' +
+        '<td><input type="text" class="js-tijd" data-oef="tijdC" value="' + esc(cTxt) + '" placeholder="C" style="width:78px;margin:0;min-height:34px"></td>' +
         '<td><b>' + esc(r.totaalTekst || "—") + '</b></td>' +
         '<td><b>' + esc(puntenWeergave) + '</b></td>' +
         '<td><input type="text" class="js-opmerking" value="' + esc(u.opmerking || "") + '" placeholder="Opmerking..." style="min-width:140px;margin:0;min-height:34px"></td>' +
       '</tr>';
     }).join("");
 
+    var theadHtml = '<tr>' +
+      renderStap2Th("Startnr", "STARTNR", stap2SortOrder) +
+      renderStap2Th("Hond", "HOND", stap2SortOrder) +
+      renderStap2Th("Tijd A", "TIJD_A", stap2SortOrder) +
+      renderStap2Th("Tijd B", "TIJD_B", stap2SortOrder) +
+      renderStap2Th("Tijd C", "TIJD_C", stap2SortOrder) +
+      renderStap2Th("Totaal", "TOTAAL", stap2SortOrder) +
+      renderStap2Th("Punten", "PUNTEN", stap2SortOrder) +
+      '<th>Opmerking</th>' +
+    '</tr>';
+
     return '<div class="box">' +
-      '<div class="box-head"><div><h2>2. Basis oefeningen &amp; Tijden (' + esc(jaar) + ')</h2><div class="sub">Tijden A, B en C worden opgeteld; punten worden berekend zodra alle drie tijden aanwezig zijn</div></div></div>' +
+      '<div class="box-head"><div><h2>2. Basis oefeningen &amp; Tijden (' + esc(jaar) + ')</h2><div class="sub">Tijden A, B en C worden opgeteld; punten worden berekend zodra alle drie tijden aanwezig zijn · Klik op een kolomkop om te sorteren</div></div></div>' +
       zoekFilterBalk() +
-      '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Tijd A</th><th>Tijd B</th><th>Tijd C</th><th>Totaal</th><th>Punten</th><th>Opmerking</th></tr></thead><tbody>' +
+      extraFilterBalk +
+      '<div class="table-wrap"><table><thead>' + theadHtml + '</thead><tbody>' +
       (rows || '<tr><td colspan="8" class="sub" style="padding:14px">Geen deelnemers gevonden.</td></tr>') +
       '</tbody></table></div></div>';
   }
@@ -902,23 +1088,13 @@ tbody tr:hover{background:var(--soft)}
         return (a.startnummer || 999999) - (b.startnummer || 999999);
       });
 
-    var openKandidaten = deelnemers
-      .filter(function(h) {
-        var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
-        return h.klasse === "Open" && !h.buitenMededinging && typeof r.totaalCs === "number";
-      })
-      .sort(function(a, b) {
-        var ra = (berekening && berekening.perId && berekening.perId[a.id]) || {};
-        var rb = (berekening && berekening.perId && berekening.perId[b.id]) || {};
-        if (ra.totaalCs !== rb.totaalCs) return ra.totaalCs - rb.totaalCs;
-        return (a.startnummer || 999999) - (b.startnummer || 999999);
-      });
-
-    var besteReu = openKandidaten.find(function(h) {
-      return h.geslacht === "Reu";
+    var besteReu = basisLijst.find(function(h) {
+      var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+      return h.geslacht === "Reu" && !h.buitenMededinging && typeof r.totaalCs === "number";
     });
-    var besteTeef = openKandidaten.find(function(h) {
-      return h.geslacht === "Teef";
+    var besteTeef = basisLijst.find(function(h) {
+      var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+      return h.geslacht === "Teef" && !h.buitenMededinging && typeof r.totaalCs === "number";
     });
 
     var rows = basisLijst.map(function(h) {
@@ -955,14 +1131,14 @@ tbody tr:hover{background:var(--soft)}
 
     return '<div class="box">' +
       '<div class="box-head">' +
-        '<div><h2>4. Beste Reu &amp; Beste Teef (' + esc(jaar) + ')</h2><div class="sub">Alleen honden in de klasse Open komen in aanmerking voor Beste Reu en Beste Teef</div></div>' +
+        '<div><h2>4. Beste Reu &amp; Beste Teef (' + esc(jaar) + ')</h2><div class="sub">Standaard gefilterd op klasse Open (Reuen &amp; Teven); omschakelbaar naar alle klassen</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<select class="js-beste-klasse" style="width:auto;margin:0;min-height:36px">' + klOpts + '</select>' +
         '</div>' +
       '</div>' +
       '<div class="grid2" style="margin-bottom:12px">' +
-        '<div class="kaart"><div class="sub">Beste Reu (Open)</div><div class="hond-main">' + reuTekst + '</div></div>' +
-        '<div class="kaart"><div class="sub">Beste Teef (Open)</div><div class="hond-main">' + teefTekst + '</div></div>' +
+        '<div class="kaart"><div class="sub">Beste Reu</div><div class="hond-main">' + reuTekst + '</div></div>' +
+        '<div class="kaart"><div class="sub">Beste Teef</div><div class="hond-main">' + teefTekst + '</div></div>' +
       '</div>' +
       zoekFilterBalk() +
       '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Geslacht</th><th>Klasse</th><th>Totaaltijd</th><th>Rang</th><th>KCM</th></tr></thead><tbody>' +
@@ -1239,6 +1415,34 @@ tbody tr:hover{background:var(--soft)}
       sel.addEventListener("change", function() {
         brevetSortOrder = this.value;
         render();
+      });
+    });
+
+    content.querySelectorAll(".js-stap2-klasse").forEach(function(sel) {
+      sel.addEventListener("change", function() {
+        klasseFilter = this.value;
+        render();
+      });
+    });
+
+    content.querySelectorAll(".js-stap2-sort").forEach(function(sel) {
+      sel.addEventListener("change", function() {
+        stap2SortOrder = this.value;
+        render();
+      });
+    });
+
+    content.querySelectorAll(".js-reset-startnr").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        stap2SortOrder = "STARTNR";
+        render();
+      });
+    });
+
+    content.querySelectorAll("thead th.th-sort").forEach(function(th) {
+      th.addEventListener("click", function() {
+        var col = this.getAttribute("data-col");
+        if (col) wisselStap2KolomSort(col);
       });
     });
 
