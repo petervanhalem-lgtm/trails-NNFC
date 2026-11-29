@@ -239,7 +239,7 @@ tbody tr:hover{background:var(--soft)}
   var bekerFilter = "ALLE";
   var brevetSortOrder = "VOLGORDE";
   var brevetFilter = "ALLE";
-  var besteKlasseFilter = "ALLE";
+  var besteKlasseFilter = "OPEN_REU_TEEF";
   var deelnemers = [];
   var baanIndeling = {
     banen: { "1": ["Open"], "2": ["Jeugd"], "3": ["Veteranen"], "4": ["Stamboomloos"], "5": ["Specials"] },
@@ -902,13 +902,23 @@ tbody tr:hover{background:var(--soft)}
         return (a.startnummer || 999999) - (b.startnummer || 999999);
       });
 
-    var besteReu = basisLijst.find(function(h) {
-      var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
-      return h.geslacht === "Reu" && !h.buitenMededinging && typeof r.totaalCs === "number";
+    var openKandidaten = deelnemers
+      .filter(function(h) {
+        var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+        return h.klasse === "Open" && !h.buitenMededinging && typeof r.totaalCs === "number";
+      })
+      .sort(function(a, b) {
+        var ra = (berekening && berekening.perId && berekening.perId[a.id]) || {};
+        var rb = (berekening && berekening.perId && berekening.perId[b.id]) || {};
+        if (ra.totaalCs !== rb.totaalCs) return ra.totaalCs - rb.totaalCs;
+        return (a.startnummer || 999999) - (b.startnummer || 999999);
+      });
+
+    var besteReu = openKandidaten.find(function(h) {
+      return h.geslacht === "Reu";
     });
-    var besteTeef = basisLijst.find(function(h) {
-      var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
-      return h.geslacht === "Teef" && !h.buitenMededinging && typeof r.totaalCs === "number";
+    var besteTeef = openKandidaten.find(function(h) {
+      return h.geslacht === "Teef";
     });
 
     var rows = basisLijst.map(function(h) {
@@ -945,14 +955,14 @@ tbody tr:hover{background:var(--soft)}
 
     return '<div class="box">' +
       '<div class="box-head">' +
-        '<div><h2>4. Beste Reu &amp; Beste Teef (' + esc(jaar) + ')</h2><div class="sub">Standaard gefilterd op klasse Open (Reuen &amp; Teven); omschakelbaar naar alle klassen</div></div>' +
+        '<div><h2>4. Beste Reu &amp; Beste Teef (' + esc(jaar) + ')</h2><div class="sub">Alleen honden in de klasse Open komen in aanmerking voor Beste Reu en Beste Teef</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<select class="js-beste-klasse" style="width:auto;margin:0;min-height:36px">' + klOpts + '</select>' +
         '</div>' +
       '</div>' +
       '<div class="grid2" style="margin-bottom:12px">' +
-        '<div class="kaart"><div class="sub">Beste Reu</div><div class="hond-main">' + reuTekst + '</div></div>' +
-        '<div class="kaart"><div class="sub">Beste Teef</div><div class="hond-main">' + teefTekst + '</div></div>' +
+        '<div class="kaart"><div class="sub">Beste Reu (Open)</div><div class="hond-main">' + reuTekst + '</div></div>' +
+        '<div class="kaart"><div class="sub">Beste Teef (Open)</div><div class="hond-main">' + teefTekst + '</div></div>' +
       '</div>' +
       zoekFilterBalk() +
       '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Geslacht</th><th>Klasse</th><th>Totaaltijd</th><th>Rang</th><th>KCM</th></tr></thead><tbody>' +
