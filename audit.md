@@ -1,54 +1,67 @@
-# NNFC Trials / Waterwerk – Audit Update
+# NNFC Trails — Technisch Auditrapport
 
-## 1. Repository & Bestandenstructuur (`trails-NNFC`)
-Overzicht van de hoofdonderdelen en bestandsrollen in het project[cite: 1]:
-* **`index.html`** — Startscherm met beschikbare jaren & datastatus, klokkerslinks per baan (B1–B5) en hoofdnavigatie naar *Banen / Klokkers*, *Wedstrijdtafel* en *Beheer / Admin*[cite: 1, 4].
-* **`beheer.html`** — Inschrijven van combinaties, startnummer- en brevetlogica, baanindeling (banen 1–5), 3 reglementsbijlagen, deelnemerslijst en jaarvergrendeling[cite: 1].
-* **`wedstrijdtafel.html`** — Wedstrijdtafel met 6-stappenworkflow, aanwezigheid, punten/brevetten, 7-bekersysteem en live synchronisatie[cite: 1].
-* **`banen.html`** — Baanoverzicht voor alle 5 banen, subweergaven per baan, klokkaart/oefeningen, 3 bijlagen en klokkerslink/pincode-generator[cite: 1, 5].
-* **`klokker.html`** — Klokkersscherm per baan en wedstrijdjaar[cite: 1].
-* **`config.js` & `nnfc-jaar-nav.js`** — Firebase-configuratie en gedeelde jaar-/navigatiehulpfuncties[cite: 1].
-* **`audit.md` & `README.md`** — Documentatie en auditvastlegging[cite: 1].
+* **Repository:** `trails-NNFC` (`main`)
+* **Laatste mijlpaal:** `test-rekenen.js` toegevoegd aan de hoofdmap naast `nnfc-rekenen.js`
+* **Doel van dit auditdocument:** Vastleggen van de huidige technische status, gemaakte afspraken en resterende aandachtspunten voor de schermen en dataflow.
 
 ---
 
-## 2. Recente Wijzigingen & Huidige Status
+## 1. Overzicht van de repository-onderdelen
 
-### A. Uniforme Bovenste Balk (Alle Hoofdpagina's)
-* Alle hoofdpagina's gebruiken een uniforme topbalk met links het NNFC-logo, titel met actueel jaar (`<span id="lblJaar">`) en subtekst, en rechts een vaste knop- en selectievolgorde zonder navigatiepijltjes[cite: 3, 4]:
-  1. Jaar-dropdown (`2026`–`2040`)[cite: 3, 4]
-  2. `Beheer / Admin`[cite: 3, 4]
-  3. `Startscherm`[cite: 3, 4]
-  4. `Wedstrijdtafel`[cite: 3, 4]
-  5. `Banen / Klokkers`[cite: 3, 4]
-  6. Korte scheidingsruimte (`.top-sep`)[cite: 3, 4]
-  7. `Ververs`[cite: 3, 4]
-* De actieve pagina is gemarkeerd met `.active` en `aria-current="page"`[cite: 3, 4].
-* Op `index.html` is de volledige inhoud onder de bovenbalk hersteld (beschikbare jaren & datastatus, B1–B5 klokkersknoppen en de 3 hoofdkaarten)[cite: 4].
-* Op `banen.html` is uitsluitend de bovenbalk aangepast met behoud van de volledige bestaande functionaliteit en navigatie.
-
-### B. Inschrijven, Districten & Brevetlogica (`beheer.html`)
-* **Districten-pulldown** bevat exact de 6 vastgestelde districten:
-  * `Betuwe`
-  * `Bollenstreek`
-  * `Den Haag`
-  * `Limburg`
-  * `Noord`
-  * `Rotterdam`
-* **Klasse- en brevetlogica**: bij het kiezen van een klasse (en huidig brevet) wordt automatisch het minimale volgende brevet bepaald (`bepaalMinimaalVolgendBrevet`), met ondersteuning voor de klassen `Jeugd`, `Open`, `Veteranen`, `Stamboomloos` en `Specials` en brevetten `Geen`, `Jeugdbrevet`, `Brevet A`, `Brevet B`, `Brevet C` en `Trialsbrevet`.
-* **Startnummerlogica**: stelt binnen de ingestelde klasse- en bufferranges (`KLASSE_RANGES`) het eerstvolgende beschikbare startnummer voor.
-
-### C. Jaarvergrendeling met Dubbele Bevestiging & Ontkoppeling (`beheer.html`)
-* De jaarvergrendeling is verplaatst van de bovenste statusstrip naar een aparte **Admin jaarvergrendeling**-sectie onderaan `beheer.html` met waarschuwingskader (`--warn`).
-* Knoptekst voor vergrendelen is **`Vergrendel <jaar>`** (bijv. `Vergrendel 2027`).
-* **Dubbele veiligheidscheck bij vergrendelen**:
-  1. Eerste bevestiging: `"Weet je het zeker want als je hiermee doorgaat kan je geen data meer aanpassen/veranderen"`
-  2. Tweede bevestiging: `"Je weet het zeker"`
-  * Pas na akkoord op beide stappen wordt het jaar vergrendeld (`vergrendeld: true`) opgeslagen in `localStorage` (`nnfc_slot_<jaar>`) en Firebase (`wedstrijd/slot_<jaar>`).
-* **Escape / ontkoppeling**: in de admin-sectie is een aparte knop **`Ontkoppel <jaar>`** aanwezig (met bevestigingsvraag) om de vergrendeling weer op te heffen indien admin-correcties nodig zijn.
+* **Kernlogica & configuratie:**
+  * `config.js` — Firebase-configuratie en gecontroleerde eenmalige scriptlading.
+  * `nnfc-rekenen.js` — Centrale rekenmodule voor tijden (`cs`), brevetten, punten, klassementsrang en bekervoorstellen.
+  * `nnfc-jaar-nav.js` — Jaar- en navigatielogica over de schermen.
+  * `referentie2026.js` — Referentiegegevens.
+* **Test- & voorbeelddata:**
+  * `test-rekenen.js` — Unit- en randgevaltests voor de rekenmodule.
+  * `testdata_2027_nnfc.json` en `testdata_2027_nnfc-v2` — Testdatasets (let op de zes officiële districten: `Betuwe`, `Bollenstreek`, `Den Haag`, `Limburg`, `Noord`, `Rotterdam`).
+* **Gebruikersschermen:**
+  * `index.html` — Start- / overzichtspagina.
+  * `wedstrijdtafel.html` — Wedstrijdtafel, tijden, punten, rangschikking en bekers.
+  * `klokker.html` — Tijdwaarneming en registraties per baan/oefening.
+  * `beheer.html` — Deelnemersbeheer, brevetten, klassen en data-invoer.
+  * `banen.html` — Baanoverzicht en indeling.
+* **Documentatie:**
+  * `README.md` en `audit.md`.
 
 ---
 
-## 3. Aandachtspunten & Openstaande Punten voor Later
-* **Jaarwijziging beperken tot Admin/Beheer (nog te bespreken/uit te werken):** tzt evalueren of het aanpassen van het wedstrijdjaar in alle tabbladen moet blijven staan of alleen in Beheer / Admin mag plaatsvinden om onbedoeld verstellen van het jaar te voorkomen.
-* **End-to-end praktijktest per tabblad:** verdere controle van live synchronisatie en weergave tussen `index.html`, `beheer.html`, `wedstrijdtafel.html`, `banen.html` en `klokker.html` over meerdere jaren (`2026`–`2040`).
+## 2. Vastgestelde reken- en dataregels
+
+1. **Tijdinvoer in totale honderdsten (`cs`):**
+   * Cijferinvoer zonder scheidingsteken wordt altijd als **totale honderdsten (`cs`)** geïnterpreteerd (bijv. `8345` → `8345` cs / `1:23,45`; `12345` → `12345` cs / `2:03,45`).
+   * Invoer met scheidingstekens (`MM:SS,cc` of `SS,cc`) blijft ondersteund, evenals weigering / DNF (`W`, `Weigering`, `DNF` → `60000` cs).
+2. **Brevetvolgorde en verouderde namen:**
+   * Vaste volgorde: `Geen` → `Jeugdbrevet` → `Brevet A` → `Brevet B` → `Brevet C` → `Brevet D` → `Brevet E` → `Seaman Brevet`.
+   * Bij `Geen` wordt het volgende brevet bepaald op basis van de klasse (`Jeugd` → `Jeugdbrevet`; overige klassen → `Brevet A`).
+   * Verouderde benamingen zoals `Trialsbrevet` en `Brevet F` worden **niet** stilletjes omgezet naar `Seaman Brevet`, maar expliciet herkend als ongeldig/verouderd (`null` bij normalisatie).
+3. **Punten, rang en bekers:**
+   * Punten en klassering worden berekend op basis van volledige series (`A + B + C`) binnen de geldende groep (`Open · Reu`, `Open · Teef`, `Jeugd`, `Veteranen`, `Stamboomloos`, `Specials`).
+   * Deelnemers `buitenMededinging` krijgen wel een totaaltijd, maar tellen niet mee voor de klassementsrang of bekervoorstellen.
+   * Bij gelijke totaaltijd beslist het laagste startnummer.
+
+---
+
+## 3. Auditbevindingen & prioriteiten
+
+### Prioriteit 1 — Invoervalidatie in de HTML-schermen (`beheer.html`, `wedstrijdtafel.html`, `klokker.html`)
+* **Bevinding:** Nu `normaliseerBrevet()` verouderde brevetnamen niet meer stilletjes omzet, moeten de schermen een duidelijke visuele waarschuwing of validatiemelding tonen wanneer een oude naam of onbekend brevet wordt ingelezen of ingevuld.
+* **Actie:** Controleer en leg vast hoe `beheer.html` en `wedstrijdtafel.html` omgaan met `null` uit `normaliseerBrevet()` en `isVerouderdBrevet()`.
+
+### Prioriteit 2 — Consistentie van tijdinvoer en weergave tussen schermen
+* **Bevinding:** Omdat `klokker.html`, `banen.html` en `wedstrijdtafel.html` allemaal met tijden en honderdsten werken, moet overal dezelfde parser (`parseTijdNaarCs`) en formatter (`formatCs`) worden gebruikt om afrondings- of notatieverschillen te voorkomen.
+* **Actie:** Loop de invoer- en weergavevelden in `klokker.html` en `wedstrijdtafel.html` na op directe aansluiting op `nnfc-rekenen.js`.
+
+### Prioriteit 3 — Uitbreiden van testdekking en testdata-hygiëne
+* **Bevinding:** Met `test-rekenen.js` is de basis voor geautomatiseerde controle aanwezig. Testdata voor latere jaren of proefrondes moet zorgvuldig gescheiden blijven van live of definitieve wedstrijddata.
+* **Actie:** Breid `test-rekenen.js` verder uit met extra randgevallen (zoals ontbrekende oefeningen, `buitenMededinging` en gelijke standen) en controleer de testdatasets op geldige districten en brevetwaarden.
+
+---
+
+## 4. Checklijst vóór upload naar `main`
+
+* [ ] `test-rekenen.js` draait lokaal zonder fouten (`node test-rekenen.js`).
+* [ ] Geen dubbele Firebase-initialisatie of ontbrekende scriptreferenties in de HTML-bestanden.
+* [ ] Oude brevetnamen (`Trialsbrevet`, `Brevet F`) worden niet stilletjes naar `Seaman Brevet` gemapt.
+* [ ] Testdata staat in de juiste testkey/testbestanden met geldige districten.
