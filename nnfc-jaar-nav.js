@@ -1,170 +1,96 @@
 (function (global) {
-  'use strict';
+  "use strict";
 
-  var JAAR_REGEX = /^20\d{2}$/;
-  var STORAGE_KEYS = ['nnfc_jaar', 'nnfc_actief_jaar'];
-  var URL_PARAMS = ['jaar', 'y', 'year'];
+  var STANDAARD_JAREN = ["2026", "2027", "2028", "2029", "2030", "2031"];
 
-  function isGeldigJaar(val) {
-    return JAAR_REGEX.test(String(val == null ? '' : val).trim());
+  function getDataApi() {
+    if (!global.NNFCFirebaseData) {
+      throw new Error("NNFCFirebaseData ontbreekt. Laad nnfc-firebase-data.js na config.js.");
+    }
+    return global.NNFCFirebaseData;
   }
 
-  function normaliseerJaar(val) {
-    return isGeldigJaar(val) ? String(val).trim() : '';
+  function maakVergrendelTekst(jaar, isVergrendeld) {
+    if (!isVergrendeld) return "";
+    return "Jaar " + String(jaar) + " is vergrendeld (alleen-lezen).";
   }
 
-  function leesJaarUitUrl() {
-    try {
-      var params = new URLSearchParams(global.location.search || '');
-      for (var i = 0; i < URL_PARAMS.length; i++) {
-        var raw = params.get(URL_PARAMS[i]);
-        var j = normaliseerJaar(raw);
-        if (j) return j;
+  function haalBeschikbareJaren() {
+    var api = getDataApi();
+    return Promise.all([
+      api.leesWaarde("actief_jaar"),
+      api.leesWaarde("vergrendelde_jaren")
+    ]).then(function (resultaten) {
+      var actiefJaar = resultaten[0] ? String(resultaten[0]).trim() : "2026";
+      var vergrendeldMap = resultaten[1] && typeof resultaten[1] === "object" ? resultaten[1] : {};
+
+      var setJaren = {};
+      STANDAARD_JAREN.forEach(function (j) {
+        setJaren[j] = true;
+      });
+      if (actiefJaar) {
+        setJaren[actiefJaar] = true;
       }
-    } catch (e) {}
-    return '';
-  }
+      Object.keys(vergrendeldMap).forEach(function (j) {
+        if (String(j).trim()) {
+          setJaren[String(j).trim()] = true;
+        }
+      });
 
-  function leesJaarUitStorage() {
-    for (var i = 0; i < STORAGE_KEYS.length; i++) {
-      try {
-        var raw = global.localStorage.getItem(STORAGE_KEYS[i]);
-        var j = normaliseerJaar(raw);
-        if (j) return j;
-      } catch (e) {}
-    }
-    return '';
-  }
-
-  function schrijfJaarNaarStorage(jaar) {
-    var j = normaliseerJaar(jaar);
-    if (!j) return false;
-    for (var i = 0; i < STORAGE_KEYS.length; i++) {
-      try {
-        global.localStorage.setItem(STORAGE_KEYS[i], j);
-      } catch (e) {}
-    }
-    return true;
-  }
-
-  function schrijfJaarNaarUrl(jaar) {
-    var j = normaliseerJaar(jaar);
-    if (!j) return;
-    try {
-      var url = new URL(global.location.href);
-      if (url.searchParams.get('jaar') !== j) {
-        url.searchParams.set('jaar', j);
-        global.history.replaceState(global.history.state, '', url.toString());
-      }
-    } catch (e) {}
-  }
-
-  function bepaalStartJaar(fallbackJaar) {
-    var uitUrl = leesJaarUitUrl();
-    if (uitUrl) {
-      schrijfJaarNaarStorage(uitUrl);
-      return uitUrl;
-    }
-    var uitStorage = leesJaarUitStorage();
-    if (uitStorage) {
-      return uitStorage;
-    }
-    return normaliseerJaar(fallbackJaar) || '2026';
-  }
-
-  function zetActiefJaar(jaar, opts) {
-    var j = normaliseerJaar(jaar);
-    if (!j) return '';
-    var options = opts || {};
-    if (options.persist !== false) {
-      schrijfJaarNaarStorage(j);
-    }
-    if (options.updateUrl !== false) {
-      schrijfJaarNaarUrl(j);
-    }
-    return j;
-  }
-
-  function voegJaarToeAanHref(href, jaar) {
-    var j = normaliseerJaar(jaar);
-    if (!href || !j) return href;
-    if (/^(#|mailto:|tel:|javascript:)/i.test(href.trim())) return href;
-    try {
-      var resolved = new URL(href, global.location.href);
-      if (resolved.origin !== global.location.origin) return href;
-      resolved.searchParams.set('jaar', j);
-      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href.trim())) {
-        return resolved.toString();
-      }
-      var dir = global.location.pathname.replace(/[^/]*$/, '');
-      var relPath = resolved.pathname.indexOf(dir) === 0
-        ? resolved.pathname.slice(dir.length)
-        : resolved.pathname;
-      return (relPath || href.split('?')[0].split('#')[0]) + resolved.search + resolved.hash;
-    } catch (e) {
-      var parts = href.split('#');
-      var hash = parts.length > 1 ? '#' + parts.slice(1).join('#') : '';
-      var baseAndQuery = parts[0].split('?');
-      var base = baseAndQuery[0];
-      var params = new URLSearchParams(baseAndQuery[1] || '');
-      params.set('jaar', j);
-      return base + '?' + params.toString() + hash;
-    }
-  }
-
-  function werkLinksBij(jaar, rootEl) {
-    var j = normaliseerJaar(jaar);
-    if (!j) return;
-    var root = rootEl || global.document;
-    if (!root || !root.querySelectorAll) return;
-    var anchors = root.querySelectorAll('a[href]');
-    for (var i = 0; i < anchors.length; i++) {
-      var a = anchors[i];
-      if (a.getAttribute('data-no-jaar') === '1') continue;
-      var rawHref = a.getAttribute('href');
-      if (!rawHref) continue;
-      var bijgewerkt = voegJaarToeAanHref(rawHref, j);
-      if (bijgewerkt && bijgewerkt !== rawHref) {
-        a.setAttribute('href', bijgewerkt);
-      }
-    }
-  }
-
-  function installeerTerugEnSyncListeners(onJaarGewijzigd, fallbackJaar) {
-    global.addEventListener('pageshow', function () {
-      var actueel = bepaalStartJaar(fallbackJaar);
-      werkLinksBij(actueel);
-      if (typeof onJaarGewijzigd === 'function') {
-        onJaarGewijzigd(actueel, 'pageshow');
-      }
+      return Object.keys(setJaren).sort();
     });
+  }
 
-    global.addEventListener('storage', function (ev) {
-      if (!ev || !ev.key || STORAGE_KEYS.indexOf(ev.key) !== -1) {
-        var uitStorage = leesJaarUitStorage();
-        var actueel = uitStorage || bepaalStartJaar(fallbackJaar);
-        if (uitStorage) {
-          schrijfJaarNaarUrl(uitStorage);
-        }
-        werkLinksBij(actueel);
-        if (typeof onJaarGewijzigd === 'function') {
-          onJaarGewijzigd(actueel, 'storage');
-        }
-      }
+  function haalActiefJaar() {
+    return getDataApi()
+      .leesWaarde("actief_jaar")
+      .then(function (waarde) {
+        var j = waarde ? String(waarde).trim() : "";
+        return j || "2026";
+      });
+  }
+
+  function stelActiefJaarIn(jaar) {
+    var j = String(jaar || "").trim();
+    if (!j) {
+      return Promise.reject(new Error("Geen geldig jaar opgegeven."));
+    }
+    return getDataApi().schrijfWaarde("actief_jaar", j).then(function () {
+      return j;
+    });
+  }
+
+  function haalJaarStatus(jaar) {
+    var j = String(jaar || "").trim();
+    var api = getDataApi();
+    return api.isJaarVergrendeld(j).then(function (vergrendeld) {
+      return {
+        jaar: j,
+        vergrendeld: vergrendeld,
+        melding: maakVergrendelTekst(j, vergrendeld)
+      };
+    });
+  }
+
+  function luisterJaarStatus(jaar, callback) {
+    var j = String(jaar || "").trim();
+    var api = getDataApi();
+    return api.luisterWaarde("vergrendelde_jaren/" + j, function (val) {
+      var vergrendeld = val === true;
+      callback({
+        jaar: j,
+        vergrendeld: vergrendeld,
+        melding: maakVergrendelTekst(j, vergrendeld)
+      });
     });
   }
 
   global.NNFCJaarNav = {
-    isGeldigJaar: isGeldigJaar,
-    normaliseerJaar: normaliseerJaar,
-    leesJaarUitUrl: leesJaarUitUrl,
-    leesJaarUitStorage: leesJaarUitStorage,
-    schrijfJaarNaarStorage: schrijfJaarNaarStorage,
-    schrijfJaarNaarUrl: schrijfJaarNaarUrl,
-    bepaalStartJaar: bepaalStartJaar,
-    zetActiefJaar: zetActiefJaar,
-    voegJaarToeAanHref: voegJaarToeAanHref,
-    werkLinksBij: werkLinksBij,
-    installeerTerugEnSyncListeners: installeerTerugEnSyncListeners
+    haalBeschikbareJaren: haalBeschikbareJaren,
+    haalActiefJaar: haalActiefJaar,
+    stelActiefJaarIn: stelActiefJaarIn,
+    haalJaarStatus: haalJaarStatus,
+    luisterJaarStatus: luisterJaarStatus,
+    maakVergrendelTekst: maakVergrendelTekst
   };
-})(typeof window !== 'undefined' ? window : this);
+})(typeof window !== "undefined" ? window : this);
