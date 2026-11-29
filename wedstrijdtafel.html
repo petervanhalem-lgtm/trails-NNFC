@@ -793,7 +793,25 @@ tbody tr:hover{background:var(--soft)}
       '</tbody></table></div></div>';
   }
 
+  function heeftVolledigeTijdOfPunten(h, berekening) {
+    var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+    var u = uitslagen[h.id] || {};
+    if (typeof r.berekendePunten === "number" && !isNaN(r.berekendePunten)) return true;
+    if (typeof r.totaalCs === "number" && !isNaN(r.totaalCs)) return true;
+    if (
+      typeof r.aCs === "number" && !isNaN(r.aCs) &&
+      typeof r.bCs === "number" && !isNaN(r.bCs) &&
+      typeof r.cCs === "number" && !isNaN(r.cCs)
+    ) return true;
+    var pStr = String(u.punten == null ? "" : u.punten).trim().replace(",", ".");
+    if (pStr !== "" && !isNaN(parseFloat(pStr))) return true;
+    var tStr = String(u.tijd == null ? "" : u.tijd).trim();
+    if (tStr !== "" && tStr !== "—") return true;
+    return false;
+  }
+
   function stap2PuntenWaarde(h, berekening) {
+    if (!heeftVolledigeTijdOfPunten(h, berekening)) return null;
     var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
     var u = uitslagen[h.id] || {};
     if (typeof r.berekendePunten === "number" && !isNaN(r.berekendePunten)) return r.berekendePunten;
@@ -864,6 +882,12 @@ tbody tr:hover{background:var(--soft)}
       }
 
       if (stap2SortOrder === "PUNTEN_DESC") {
+        var hasA = heeftVolledigeTijdOfPunten(a, berekening);
+        var hasB = heeftVolledigeTijdOfPunten(b, berekening);
+        if (hasA && !hasB) return -1;
+        if (!hasA && hasB) return 1;
+        if (!hasA && !hasB) return nrA - nrB;
+
         var pA = stap2PuntenWaarde(a, berekening);
         var pB = stap2PuntenWaarde(b, berekening);
         if (pA != null && pB != null && pA !== pB) return pB - pA;
@@ -876,11 +900,20 @@ tbody tr:hover{background:var(--soft)}
       }
 
       if (stap2SortOrder === "PUNTEN_ASC") {
+        var hasAa = heeftVolledigeTijdOfPunten(a, berekening);
+        var hasBb = heeftVolledigeTijdOfPunten(b, berekening);
+        if (hasAa && !hasBb) return -1;
+        if (!hasAa && hasBb) return 1;
+        if (!hasAa && !hasBb) return nrA - nrB;
+
         var paA = stap2PuntenWaarde(a, berekening);
         var paB = stap2PuntenWaarde(b, berekening);
         if (paA != null && paB != null && paA !== paB) return paA - paB;
         if (paA != null && paB == null) return -1;
         if (paA == null && paB != null) return 1;
+        var taA = stap2TotaalCsWaarde(a, berekening);
+        var taB = stap2TotaalCsWaarde(b, berekening);
+        if (taA != null && taB != null && taA !== taB) return taA - taB;
         return nrA - nrB;
       }
 
