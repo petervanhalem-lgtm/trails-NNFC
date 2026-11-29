@@ -689,8 +689,7 @@ function splitCsvRegel(regel, scheidingsteken) {
 
 function verwerkCsvTekst(tekst, modus) {
   if (isVergrendeld()) return;
-  var regels = String(tekst || '').split(/?
-/).map(function(r) { return r.trim(); }).filter(Boolean);
+  var regels = String(tekst || '').split(/\r?\n/).map(function(r) { return r.trim(); }).filter(Boolean);
   if (!regels.length) {
     toonToast('Geen CSV-regels gevonden');
     return;
@@ -837,8 +836,7 @@ function vergrendelJaarMetNotitie() {
 }
 
 function renderDeel1() {
-  var voorbeeldCsv = "Roepnaam;Stamboom;Eigenaar;District;Lidnr;Geslacht;Klasse;HuidigBrevet;OpvolgendBrevet;Baan;Startnr
-Mila;Mila van de Vijver;H. Brouwer;Noord;1042;Teef;Open;Brevet B;Brevet C;1;81";
+  var voorbeeldCsv = "Roepnaam;Stamboom;Eigenaar;District;Lidnr;Geslacht;Klasse;HuidigBrevet;OpvolgendBrevet;Baan;Startnr\nMila;Mila van de Vijver;H. Brouwer;Noord;1042;Teef;Open;Brevet B;Brevet C;1;81";
   return '<div class="box">' +
     '<div class="box-head"><div><h2>1. Importeren (Excel / CSV) (' + esc(jaar) + ')</h2><div class="sub">Importeer deelnemers vanuit een CSV-bestand (komma of puntkomma gescheiden) of plak CSV-regels</div></div></div>' +
     '<div class="grid2">' +
@@ -854,7 +852,7 @@ Mila;Mila van de Vijver;H. Brouwer;Noord;1042;Teef;Open;Brevet B;Brevet C;1;81";
         '<h3>CSV-tekst plakken</h3>' +
         '<label>CSV-regels</label>' +
         '<textarea id="txtCsvPlak" rows="5" style="font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:8px 10px;width:100%;margin-bottom:9px" placeholder="' + esc(voorbeeldCsv) + '"></textarea>' +
-        '<button type="button" class="pri sm" onclick="verwerkCsvTekst(document.getElementById('txtCsvPlak').value, document.getElementById('selImportModus').value)">CSV-tekst importeren</button>' +
+        '<button type="button" class="pri sm" onclick="verwerkCsvTekst(document.getElementById(\'txtCsvPlak\').value, document.getElementById(\'selImportModus\').value)">CSV-tekst importeren</button>' +
       '</div>' +
     '</div>' +
   '</div>';
@@ -911,16 +909,16 @@ function renderDeel3() {
           KLASSEN_OPTIES.map(function(kl) {
             var checked = actief.indexOf(kl) !== -1;
             return '<label style="display:flex;align-items:center;gap:6px;margin-bottom:5px;cursor:pointer;color:var(--ink)">' +
-              '<input type="checkbox" ' + (checked ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="toggleBaanKlasse('' + b + '','' + kl + '')"> ' + esc(kl) +
+              '<input type="checkbox" ' + (checked ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="toggleBaanKlasse(\x27' + b + '\x27,\x27' + kl + '\x27)"> ' + esc(kl) +
             '</label>';
           }).join('') +
         '</div>';
       }).join('') +
     '</div>' +
     '<div class="grid3">' +
-      '<div class="kaart"><label>Bijlage 1</label><input type="text" value="' + esc(baanIndeling.bijlagen.b1 || '') + '" placeholder="Bijlage 1..." onchange="wijzigBijlage('b1',this.value)"></div>' +
-      '<div class="kaart"><label>Bijlage 2</label><input type="text" value="' + esc(baanIndeling.bijlagen.b2 || '') + '" placeholder="Bijlage 2..." onchange="wijzigBijlage('b2',this.value)"></div>' +
-      '<div class="kaart"><label>Bijlage 3</label><input type="text" value="' + esc(baanIndeling.bijlagen.b3 || '') + '" placeholder="Bijlage 3..." onchange="wijzigBijlage('b3',this.value)"></div>' +
+      '<div class="kaart"><label>Bijlage 1</label><input type="text" value="' + esc(baanIndeling.bijlagen.b1 || '') + '" placeholder="Bijlage 1..." onchange="wijzigBijlage(\x27b1\x27,this.value)"></div>' +
+      '<div class="kaart"><label>Bijlage 2</label><input type="text" value="' + esc(baanIndeling.bijlagen.b2 || '') + '" placeholder="Bijlage 2..." onchange="wijzigBijlage(\x27b2\x27,this.value)"></div>' +
+      '<div class="kaart"><label>Bijlage 3</label><input type="text" value="' + esc(baanIndeling.bijlagen.b3 || '') + '" placeholder="Bijlage 3..." onchange="wijzigBijlage(\x27b3\x27,this.value)"></div>' +
     '</div>' +
   '</div>';
 }
@@ -942,13 +940,13 @@ function renderDeel4() {
       '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
       '<td>' + esc(h.huidigBrevet) + ' → <b>' + esc(h.opvolgendBrevet) + '</b></td>' +
       '<td>Baan ' + esc(h.baan) + '</td>' +
-      '<td><button type="button" class="bad" onclick="verwijderDeelnemer('' + esc(h.id) + '')">Verwijder</button></td>' +
+      '<td><button type="button" class="bad" onclick="verwijderDeelnemer(\x27' + esc(h.id) + '\x27)">Verwijder</button></td>' +
     '</tr>';
   }).join('');
 
   return '<div class="box">' +
     '<div class="box-head"><div><h2>4. Deelnemerslijst &amp; Banen (' + esc(jaar) + ')</h2><div class="sub">Totaal ingeschreven: ' + deelnemers.length + '</div></div></div>' +
-    '<div class="toolbar"><div class="search-wrap"><input type="search" value="' + esc(zoekTekst) + '" oninput="zoekTekst=this.value;render()" placeholder="Zoek op startnr, hond, eigenaar, district, klasse of brevet..."><button type="button" class="sm" onclick="zoekTekst='';render()">Wis</button></div></div>' +
+    '<div class="toolbar"><div class="search-wrap"><input type="search" value="' + esc(zoekTekst) + '" oninput="zoekTekst=this.value;render()" placeholder="Zoek op startnr, hond, eigenaar, district, klasse of brevet..."><button type="button" class="sm" onclick="zoekTekst=\x27\x27;render()">Wis</button></div></div>' +
     '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Brevet</th><th>Baan</th><th>Actie</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="7" class="sub" style="padding:14px">Geen deelnemers gevonden voor ' + esc(jaar) + '.</td></tr>') +
     '</tbody></table></div>' +
