@@ -40,6 +40,16 @@ button:hover,.btn-link:hover{background:var(--sf2)}
 .bad{border-color:var(--bad)!important;color:var(--bad)!important;min-height:36px;padding:4px 10px}
 .sm{min-height:36px;padding:4px 10px;font-size:15px}
 
+/* TWEEDE BALK MET DELEN 1 T/M 5 */
+.parts-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px;background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:10px}
+@media(max-width:1120px){.parts-bar{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){.parts-bar{grid-template-columns:repeat(2,1fr)}}
+.part-btn{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:10px 12px;border-radius:11px;background:var(--sf2);border:1.5px solid var(--ln);min-height:72px;height:auto;line-height:1.2}
+.part-btn .deel{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:4px}
+.part-btn .naam{font-size:15px;font-weight:700;color:var(--ink)}
+.part-btn.on{background:var(--ac)!important;border-color:var(--ac)!important}
+.part-btn.on .deel,.part-btn.on .naam{color:var(--acink)!important}
+
 .status-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:8px 14px;margin-bottom:14px}
 .status-left,.status-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
@@ -47,9 +57,10 @@ button:hover,.btn-link:hover{background:var(--sf2)}
 .admin-lock-box{background:var(--sf);border:2px solid var(--warn);border-radius:16px;padding:16px;margin-top:22px;margin-bottom:14px}
 .admin-lock-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .box-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-@media(max-width:1100px){.grid5{grid-template-columns:repeat(3,1fr)}.grid3{grid-template-columns:1fr}}
+@media(max-width:1100px){.grid5{grid-template-columns:repeat(3,1fr)}.grid3,.grid2{grid-template-columns:1fr}}
 @media(max-width:620px){.grid5{grid-template-columns:1fr}}
 .kaart{background:var(--sf2);border:1.5px solid var(--ln);border-radius:12px;padding:12px}
 
@@ -85,8 +96,8 @@ tbody tr:hover{background:var(--soft)}
     <div class="top-l">
       <img src="nnfc-logo.png" alt="NNFC" onerror="this.style.display='none'">
       <div>
-        <h1>Beheer / Admin (<span id="lblJaar">2027</span>)</h1>
-        <div class="sub">Inschrijven, baanindeling &amp; 3 bijlagen, deelnemerslijst en jaarbeheer</div>
+        <h1>Beheer / Admin – Voorbereiding &amp; Inschrijvingen (<span id="lblJaar">2027</span>)</h1>
+        <div class="sub">Inschrijven, baanindeling &amp; 3 bijlagen, deelnemerslijst en jaarbeheer voor de wedstrijddag</div>
       </div>
     </div>
     <div class="top-r" role="navigation" aria-label="Hoofdnavigatie">
@@ -99,6 +110,29 @@ tbody tr:hover{background:var(--soft)}
       <button type="button" id="btnVervers" onclick="verversNu()">Ververs</button>
     </div>
   </header>
+
+  <nav class="parts-bar" aria-label="Beheer delen 1 tot en met 5">
+    <button type="button" id="partBtn1" class="part-btn on" onclick="kiesDeel(1)">
+      <span class="deel">DEEL 1 · BASIS</span>
+      <span class="naam">Importeren (Excel / CSV)</span>
+    </button>
+    <button type="button" id="partBtn2" class="part-btn" onclick="kiesDeel(2)">
+      <span class="deel">DEEL 2</span>
+      <span class="naam">Nieuwe inschrijving</span>
+    </button>
+    <button type="button" id="partBtn3" class="part-btn" onclick="kiesDeel(3)">
+      <span class="deel">DEEL 3</span>
+      <span class="naam">Baanindeling &amp; 3 Bijlagen</span>
+    </button>
+    <button type="button" id="partBtn4" class="part-btn" onclick="kiesDeel(4)">
+      <span class="deel">DEEL 4</span>
+      <span class="naam">Deelnemerslijst &amp; Banen</span>
+    </button>
+    <button type="button" id="partBtn5" class="part-btn" onclick="kiesDeel(5)">
+      <span class="deel">DEEL 5 · AFSLUITEN</span>
+      <span class="naam">Back-up &amp; Jaarvergrendeling</span>
+    </button>
+  </nav>
 
   <div class="status-strip">
     <div class="status-left">
@@ -145,6 +179,8 @@ var KLASSE_RANGES = {
   "Open": { start: 81, end: 130, bufferStart: 131, bufferEnd: 140 },
   "Specials": { start: 141, end: 165, bufferStart: 166, bufferEnd: 170 }
 };
+
+var actiefDeel = 1;
 
 function esc(str) {
   return String(str == null ? '' : str)
@@ -270,6 +306,15 @@ var formState = {
   buitenMededinging: false,
   betaald: true
 };
+
+function kiesDeel(nr) {
+  actiefDeel = nr;
+  for (var i = 1; i <= 5; i++) {
+    var btn = document.getElementById('partBtn' + i);
+    if (btn) btn.classList.toggle('on', actiefDeel === i);
+  }
+  render();
+}
 
 function isVergrendeld() {
   return !!(jaarSlot && jaarSlot.vergrendeld);
@@ -618,17 +663,209 @@ function wijzigBijlage(key, val) {
   bewaarBaanIndeling('Bijlage opgeslagen');
 }
 
-function render() {
-  renderSlotBadge();
+function splitCsvRegel(regel, scheidingsteken) {
+  var resultaat = [];
+  var huidig = '';
+  var inQuotes = false;
+  for (var i = 0; i < regel.length; i++) {
+    var ch = regel[i];
+    if (ch === '"') {
+      if (inQuotes && regel[i + 1] === '"') {
+        huidig += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === scheidingsteken && !inQuotes) {
+      resultaat.push(huidig.trim());
+      huidig = '';
+    } else {
+      huidig += ch;
+    }
+  }
+  resultaat.push(huidig.trim());
+  return resultaat;
+}
+
+function verwerkCsvTekst(tekst, modus) {
+  if (isVergrendeld()) return;
+  var regels = String(tekst || '').split(/?
+/).map(function(r) { return r.trim(); }).filter(Boolean);
+  if (!regels.length) {
+    toonToast('Geen CSV-regels gevonden');
+    return;
+  }
+  var sep = regels[0].indexOf(';') !== -1 ? ';' : ',';
+  var eersteVelden = splitCsvRegel(regels[0], sep).map(function(v) { return v.toLowerCase(); });
+  var heeftKop = eersteVelden.some(function(v) {
+    return v.indexOf('roepnaam') !== -1 || v.indexOf('naam') !== -1 || v.indexOf('hond') !== -1 || v.indexOf('eigenaar') !== -1 || v.indexOf('klasse') !== -1;
+  });
+
+  var startIdx = heeftKop ? 1 : 0;
+  var geïmporteerd = [];
+
+  for (var i = startIdx; i < regels.length; i++) {
+    var cols = splitCsvRegel(regels[i], sep);
+    if (!cols.length || !cols[0]) continue;
+    var roepnaam = cols[0] || 'Onbekend';
+    var stamboom = cols[1] || roepnaam;
+    var eigenaar = cols[2] || '—';
+    var district = cols[3] || '';
+    var lidnr = cols[4] || '—';
+    var geslacht = (cols[5] && cols[5].toLowerCase().indexOf('teef') !== -1) ? 'Teef' : 'Reu';
+    var klasseRaw = cols[6] || 'Open';
+    var klasse = KLASSEN_OPTIES.find(function(k) { return k.toLowerCase() === klasseRaw.toLowerCase(); }) || 'Open';
+    var huidigBrevet = cols[7] || 'Geen';
+    var opvolgendBrevet = cols[8] || bepaalMinimaalVolgendBrevet(huidigBrevet, klasse);
+    var baan = ['1','2','3','4','5'].indexOf(String(cols[9] || '').trim()) !== -1 ? String(cols[9]).trim() : '1';
+    var nr = parseInt(cols[10], 10);
+    if (isNaN(nr) || nr <= 0) nr = volgendeStartnummer(klasse);
+
+    geïmporteerd.push(normaliseerDeelnemer({
+      id: 'imp_' + jaar + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
+      startnummer: nr,
+      roepnaam: roepnaam,
+      stamboom: stamboom,
+      eigenaar: eigenaar,
+      district: district,
+      lidnr: lidnr,
+      geslacht: geslacht,
+      klasse: klasse,
+      huidigBrevet: huidigBrevet,
+      opvolgendBrevet: opvolgendBrevet,
+      kcm: 'GEEN',
+      buitenMededinging: false,
+      baan: baan,
+      aanwezig: false,
+      betaald: true
+    }));
+  }
+
+  if (!geïmporteerd.length) {
+    toonToast('Geen geldige deelnemers gevonden in CSV');
+    return;
+  }
+
+  if (modus === 'VERVANG') {
+    deelnemers = geïmporteerd;
+  } else {
+    deelnemers = deelnemers.concat(geïmporteerd);
+  }
+  bewaarDeelnemers(geïmporteerd.length + ' deelnemers geïmporteerd');
+}
+
+function handleCsvBestand(inputEl) {
+  if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+  var file = inputEl.files[0];
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var modeSel = document.getElementById('selImportModus');
+    var modus = modeSel ? modeSel.value : 'AANVULLEN';
+    verwerkCsvTekst(e.target.result, modus);
+    inputEl.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function downloadJsonBackup() {
+  var payload = {
+    jaar: jaar,
+    geëxporteerdOp: new Date().toISOString(),
+    deelnemers: deelnemers,
+    baanIndeling: baanIndeling,
+    slot: jaarSlot
+  };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'nnfc-beheer-' + jaar + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  toonToast('JSON-back-up gedownload');
+}
+
+function handleJsonHerstel(inputEl) {
+  if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+  if (isVergrendeld()) {
+    inputEl.value = '';
+    return;
+  }
+  var file = inputEl.files[0];
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var data = JSON.parse(e.target.result);
+      if (Array.isArray(data.deelnemers)) {
+        deelnemers = data.deelnemers.map(function(item, idx) {
+          return normaliseerDeelnemer(item, 'rst_' + idx);
+        }).filter(Boolean);
+        localStorage.setItem('nnfc_deelnemers_' + jaar, JSON.stringify(deelnemers));
+      }
+      if (data.baanIndeling && data.baanIndeling.banen) {
+        baanIndeling = {
+          banen: Object.assign({ "1": [], "2": [], "3": [], "4": [], "5": [] }, data.baanIndeling.banen),
+          bijlagen: Object.assign({ b1: "", b2: "", b3: "" }, data.baanIndeling.bijlagen || {})
+        };
+        localStorage.setItem('nnfc_baanindeling_' + jaar, JSON.stringify(baanIndeling));
+      }
+      bewaarDeelnemers('Back-up hersteld voor ' + jaar);
+    } catch (err) {
+      toonToast('Ongeldig JSON-bestand');
+    }
+    inputEl.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function synchroniseerMetWedstrijdtafel() {
+  bewaarDeelnemers('Gesynchroniseerd met wedstrijdtafel (' + jaar + ')');
+}
+
+function vergrendelJaarMetNotitie() {
+  if (isVergrendeld()) return;
+  var inp = document.getElementById('inpSlotNotitie');
+  var notitie = inp ? String(inp.value || '').trim() : '';
+  var stap1 = window.confirm('Weet je het zeker want als je hiermee doorgaat kan je geen data meer aanpassen/veranderen');
+  if (!stap1) return;
+  var stap2 = window.confirm('Je weet het zeker');
+  if (!stap2) return;
+  schrijfSlotStatus(true, notitie || 'Gefinaliseerd en vergrendeld');
+  toonToast('Jaar ' + jaar + ' gefinaliseerd en vergrendeld');
+}
+
+function renderDeel1() {
+  var voorbeeldCsv = "Roepnaam;Stamboom;Eigenaar;District;Lidnr;Geslacht;Klasse;HuidigBrevet;OpvolgendBrevet;Baan;Startnr
+Mila;Mila van de Vijver;H. Brouwer;Noord;1042;Teef;Open;Brevet B;Brevet C;1;81";
+  return '<div class="box">' +
+    '<div class="box-head"><div><h2>1. Importeren (Excel / CSV) (' + esc(jaar) + ')</h2><div class="sub">Importeer deelnemers vanuit een CSV-bestand (komma of puntkomma gescheiden) of plak CSV-regels</div></div></div>' +
+    '<div class="grid2">' +
+      '<div class="kaart">' +
+        '<h3>CSV-bestand uploaden</h3>' +
+        '<div class="sub" style="margin-bottom:8px">Kolommen: Roepnaam; Stamboom; Eigenaar; District; Lidnr; Geslacht; Klasse; HuidigBrevet; OpvolgendBrevet; Baan; Startnr</div>' +
+        '<label>Importmodus</label>' +
+        '<select id="selImportModus"><option value="AANVULLEN">Aanvullen op bestaande lijst</option><option value="VERVANG">Bestaande lijst vervangen</option></select>' +
+        '<label>Kies CSV-bestand</label>' +
+        '<input type="file" accept=".csv,.txt,text/csv" onchange="handleCsvBestand(this)">' +
+      '</div>' +
+      '<div class="kaart">' +
+        '<h3>CSV-tekst plakken</h3>' +
+        '<label>CSV-regels</label>' +
+        '<textarea id="txtCsvPlak" rows="5" style="font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:8px 10px;width:100%;margin-bottom:9px" placeholder="' + esc(voorbeeldCsv) + '"></textarea>' +
+        '<button type="button" class="pri sm" onclick="verwerkCsvTekst(document.getElementById('txtCsvPlak').value, document.getElementById('selImportModus').value)">CSV-tekst importeren</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function renderDeel2() {
   var adviesNr = volgendeStartnummer(formState.klasse);
   if (!formState.startnummer) formState.startnummer = String(adviesNr);
 
-  var banner = isVergrendeld()
-    ? '<div class="warn-box"><b>Wedstrijdjaar ' + esc(jaar) + ' is vergrendeld (alleen-lezen).</b> Wijzigingen zijn geblokkeerd totdat het jaar onderaan is ontkoppeld.</div>'
-    : '';
-
-  var inschrijfHtml = '<div class="box">' +
-    '<div class="box-head"><div><h2>Inschrijven nieuwe combinatie (' + esc(jaar) + ')</h2><div class="sub">Klasse bepaalt minimaal volgend brevet en advies startnummer</div></div><span class="chip">Advies startnr: #' + adviesNr + '</span></div>' +
+  return '<div class="box">' +
+    '<div class="box-head"><div><h2>2. Nieuwe inschrijving (' + esc(jaar) + ')</h2><div class="sub">Klasse bepaalt minimaal volgend brevet en advies startnummer</div></div><span class="chip">Advies startnr: #' + adviesNr + '</span></div>' +
     '<form onsubmit="inschrijvenToevoegen(event)">' +
       '<div class="grid3">' +
         '<div><label>Roepnaam hond *</label><input type="text" value="' + esc(formState.roepnaam) + '" oninput="formState.roepnaam=this.value" placeholder="Bijv. Toby"></div>' +
@@ -661,9 +898,11 @@ function render() {
       '<button type="submit" class="pri">Inschrijving opslaan</button>' +
     '</form>' +
   '</div>';
+}
 
-  var banenHtml = '<div class="box">' +
-    '<div class="box-head"><div><h2>Baanindeling &amp; 3 Bijlagen (' + esc(jaar) + ')</h2><div class="sub">Koppel klassen aan banen 1–5 en vul de bijlagen in</div></div></div>' +
+function renderDeel3() {
+  return '<div class="box">' +
+    '<div class="box-head"><div><h2>3. Baanindeling &amp; 3 Bijlagen (' + esc(jaar) + ')</h2><div class="sub">Koppel klassen aan banen 1–5 en vul de 3 bijlagen in</div></div></div>' +
     '<div class="grid5" style="margin-bottom:14px">' +
       ['1','2','3','4','5'].map(function(b) {
         var actief = (baanIndeling.banen && baanIndeling.banen[b]) || [];
@@ -672,19 +911,21 @@ function render() {
           KLASSEN_OPTIES.map(function(kl) {
             var checked = actief.indexOf(kl) !== -1;
             return '<label style="display:flex;align-items:center;gap:6px;margin-bottom:5px;cursor:pointer;color:var(--ink)">' +
-              '<input type="checkbox" ' + (checked ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="toggleBaanKlasse(\'' + b + '\',\'' + kl + '\')"> ' + esc(kl) +
+              '<input type="checkbox" ' + (checked ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="toggleBaanKlasse('' + b + '','' + kl + '')"> ' + esc(kl) +
             '</label>';
           }).join('') +
         '</div>';
       }).join('') +
     '</div>' +
     '<div class="grid3">' +
-      '<div class="kaart"><label>Bijlage 1</label><input type="text" value="' + esc(baanIndeling.bijlagen.b1 || '') + '" placeholder="Bijlage 1..." onchange="wijzigBijlage(\'b1\',this.value)"></div>' +
-      '<div class="kaart"><label>Bijlage 2</label><input type="text" value="' + esc(baanIndeling.bijlagen.b2 || '') + '" placeholder="Bijlage 2..." onchange="wijzigBijlage(\'b2\',this.value)"></div>' +
-      '<div class="kaart"><label>Bijlage 3</label><input type="text" value="' + esc(baanIndeling.bijlagen.b3 || '') + '" placeholder="Bijlage 3..." onchange="wijzigBijlage(\'b3\',this.value)"></div>' +
+      '<div class="kaart"><label>Bijlage 1</label><input type="text" value="' + esc(baanIndeling.bijlagen.b1 || '') + '" placeholder="Bijlage 1..." onchange="wijzigBijlage('b1',this.value)"></div>' +
+      '<div class="kaart"><label>Bijlage 2</label><input type="text" value="' + esc(baanIndeling.bijlagen.b2 || '') + '" placeholder="Bijlage 2..." onchange="wijzigBijlage('b2',this.value)"></div>' +
+      '<div class="kaart"><label>Bijlage 3</label><input type="text" value="' + esc(baanIndeling.bijlagen.b3 || '') + '" placeholder="Bijlage 3..." onchange="wijzigBijlage('b3',this.value)"></div>' +
     '</div>' +
   '</div>';
+}
 
+function renderDeel4() {
   var gefilterd = deelnemers
     .filter(function(h) {
       if (!zoekTekst) return true;
@@ -701,25 +942,65 @@ function render() {
       '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
       '<td>' + esc(h.huidigBrevet) + ' → <b>' + esc(h.opvolgendBrevet) + '</b></td>' +
       '<td>Baan ' + esc(h.baan) + '</td>' +
-      '<td><button type="button" class="bad" onclick="verwijderDeelnemer(\'' + esc(h.id) + '\')">Verwijder</button></td>' +
+      '<td><button type="button" class="bad" onclick="verwijderDeelnemer('' + esc(h.id) + '')">Verwijder</button></td>' +
     '</tr>';
   }).join('');
 
-  var lijstHtml = '<div class="box">' +
-    '<div class="box-head"><div><h2>Deelnemerslijst (' + esc(jaar) + ')</h2><div class="sub">Totaal ingeschreven: ' + deelnemers.length + '</div></div></div>' +
-    '<div class="toolbar"><div class="search-wrap"><input type="search" value="' + esc(zoekTekst) + '" oninput="zoekTekst=this.value;render()" placeholder="Zoek op startnr, hond, eigenaar, district of klasse..."><button type="button" class="sm" onclick="zoekTekst=\'\';render()">Wis</button></div></div>' +
-    '<div class="table-wrap"><table><thead><tr><th>Nr</th><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Brevet</th><th>Baan</th><th>Actie</th></tr></thead><tbody>' +
-    (rows || '<tr><td colspan="7" class="sub" style="padding:14px">Geen ingeschreven deelnemers voor ' + esc(jaar) + '.</td></tr>') +
+  return '<div class="box">' +
+    '<div class="box-head"><div><h2>4. Deelnemerslijst &amp; Banen (' + esc(jaar) + ')</h2><div class="sub">Totaal ingeschreven: ' + deelnemers.length + '</div></div></div>' +
+    '<div class="toolbar"><div class="search-wrap"><input type="search" value="' + esc(zoekTekst) + '" oninput="zoekTekst=this.value;render()" placeholder="Zoek op startnr, hond, eigenaar, district, klasse of brevet..."><button type="button" class="sm" onclick="zoekTekst='';render()">Wis</button></div></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Brevet</th><th>Baan</th><th>Actie</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="7" class="sub" style="padding:14px">Geen deelnemers gevonden voor ' + esc(jaar) + '.</td></tr>') +
     '</tbody></table></div>' +
   '</div>';
+}
 
-  document.getElementById('appContent').innerHTML = banner + inschrijfHtml + banenHtml + lijstHtml;
+function renderDeel5() {
+  return '<div class="box">' +
+    '<div class="box-head">' +
+      '<div><h2>5. Back-up, Synchronisatie &amp; Jaarvergrendeling (' + esc(jaar) + ')</h2><div class="sub">Maak een JSON-back-up, synchroniseer met de wedstrijdtafel of vergrendel het jaar na afloop en protesttijd</div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="button" class="pri sm" onclick="synchroniseerMetWedstrijdtafel()">Synchroniseer met Wedstrijdtafel</button>' +
+        '<button type="button" class="sm" onclick="downloadJsonBackup()">Back-up (JSON)</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="kaart">' +
+        '<h3>JSON-back-up &amp; herstel</h3>' +
+        '<div class="sub" style="margin-bottom:10px">Download een volledige JSON-back-up van de deelnemerslijst en baanindeling van ' + esc(jaar) + ', of zet een eerdere back-up terug.</div>' +
+        '<button type="button" class="ok sm" style="margin-bottom:10px" onclick="downloadJsonBackup()">Download JSON-back-up</button>' +
+        '<label>Herstel vanuit JSON-back-upbestand</label>' +
+        '<input type="file" accept="application/json,.json" onchange="handleJsonHerstel(this)">' +
+      '</div>' +
+      '<div class="kaart">' +
+        '<h3>Jaar ' + esc(jaar) + ' finaliseren &amp; vergrendelen</h3>' +
+        '<div class="sub" style="margin-bottom:10px">' +
+          (isVergrendeld()
+            ? ('Dit jaar staat nu <b>Vergrendeld</b>' + (jaarSlot.toelichting ? (' (' + esc(jaarSlot.toelichting) + ')') : '') + '.')
+            : ('Dit jaar staat nu <b>Open</b>. Zodra de wedstrijd en eventuele protesttijd zijn afgerond, kun je het jaar hier vergrendelen.')) +
+        '</div>' +
+        '<label>Notitie bij afsluiting / protesttijd</label>' +
+        '<input type="text" id="inpSlotNotitie" value="' + esc(jaarSlot.toelichting || '') + '" placeholder="Bijv. Definitief na protesttijd 17:30...">' +
+        '<button type="button" class="ok" ' + (isVergrendeld() ? 'disabled' : '') + ' onclick="vergrendelJaarMetNotitie()">Finaliseer &amp; vergrendel jaar ' + esc(jaar) + '</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
 
-  if (isVergrendeld()) {
-    document.getElementById('appContent').querySelectorAll('input,select,button').forEach(function(el) {
-      el.disabled = true;
-    });
-  }
+function render() {
+  renderSlotBadge();
+  var banner = isVergrendeld()
+    ? '<div class="warn-box"><b>Wedstrijdjaar ' + esc(jaar) + ' is vergrendeld (alleen-lezen).</b> Wijzigingen zijn geblokkeerd totdat het jaar onderaan is ontkoppeld.</div>'
+    : '';
+
+  var deelHtml = '';
+  if (actiefDeel === 1) deelHtml = renderDeel1();
+  else if (actiefDeel === 2) deelHtml = renderDeel2();
+  else if (actiefDeel === 3) deelHtml = renderDeel3();
+  else if (actiefDeel === 4) deelHtml = renderDeel4();
+  else if (actiefDeel === 5) deelHtml = renderDeel5();
+
+  document.getElementById('appContent').innerHTML = banner + deelHtml;
 }
 
 laadLokaal();
