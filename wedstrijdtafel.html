@@ -168,8 +168,6 @@ tbody tr:hover{background:var(--soft)}
 
 <div id="toast" class="toast">Opgeslagen</div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script src="nnfc-rekenen-v2.js"></script>
 <script>
@@ -178,9 +176,30 @@ tbody tr:hover{background:var(--soft)}
 
   var db = null;
   var KLASSEN_OPTIES = ["Jeugd", "Open", "Veteranen", "Stamboomloos", "Specials"];
+  var DISTRICTEN_OPTIES = ["Betuwe", "Bollenstreek", "Den Haag", "Limburg", "Noord", "Rotterdam"];
+  var DISTRICT_MAPPING = {
+    "betuwe": "Betuwe",
+    "bollenstreek": "Bollenstreek",
+    "den haag": "Den Haag",
+    "limburg": "Limburg",
+    "baywatch limburg": "Limburg",
+    "noord": "Noord",
+    "noord-nederland": "Noord",
+    "regio noord": "Noord",
+    "rotterdam": "Rotterdam"
+  };
+
+  function normaliseerDistrict(val) {
+    var s = String(val == null ? "" : val).trim();
+    if (!s) return "";
+    var exact = DISTRICTEN_OPTIES.find(function(d) { return d.toLowerCase() === s.toLowerCase(); });
+    if (exact) return exact;
+    return DISTRICT_MAPPING[s.toLowerCase()] || "";
+  }
+
   var BREVET_OPTIES = (window.NNFCRekenen && Array.isArray(window.NNFCRekenen.BREVET_VOLGORDE))
     ? window.NNFCRekenen.BREVET_VOLGORDE.slice()
-    : ["Geen", "Brevet A", "Brevet B", "Brevet C", "Brevet D", "Brevet E", "Brevet F"];
+    : ["Geen", "Jeugdbrevet", "Brevet A", "Brevet B", "Brevet C", "Brevet D", "Brevet E", "Seaman Brevet"];
   var BREVET_KEUZE_OPTIES = BREVET_OPTIES.filter(function(b) { return b !== "Geen"; });
   var KCM_OPTIES = ["GEEN", "BOB", "CAC", "Res. CAC", "U1", "U2", "U3", "U4", "U", "ZG", "G", "M", "S"];
 
@@ -373,10 +392,11 @@ tbody tr:hover{background:var(--soft)}
     return String(a || "").localeCompare(String(b || ""), "nl");
   }
 
-  function volgendeBrevet(val) {
+  function volgendeBrevet(val, klasse) {
     if (window.NNFCRekenen && typeof window.NNFCRekenen.volgendBrevetNa === "function") {
-      return window.NNFCRekenen.volgendBrevetNa(val);
+      return window.NNFCRekenen.volgendBrevetNa(val, klasse);
     }
+    if (klasse === "Jeugd" && (!val || val === "Geen")) return "Jeugdbrevet";
     return "Brevet A";
   }
 
@@ -439,7 +459,7 @@ tbody tr:hover{background:var(--soft)}
       roepnaam: String(h.roepnaam || h.naam || "Onbekend"),
       stamboom: String(h.stamboom || h.roepnaam || ""),
       eigenaar: String(h.eigenaar || "—"),
-      district: String(h.district || ""),
+      district: normaliseerDistrict(h.district),
       lidnr: String(h.lidnr || "—"),
       geslacht: String(h.geslacht || "Reu"),
       klasse: String(h.klasse || "Open"),
@@ -1517,7 +1537,7 @@ tbody tr:hover{background:var(--soft)}
         if (!h) return;
         var genorm = normBrevet(this.value);
         h.huidigBrevet = genorm;
-        h.opvolgendBrevet = volgendeBrevet(genorm);
+        h.opvolgendBrevet = volgendeBrevet(genorm, h.klasse);
         bewaarAlles("Brevet bijgewerkt");
       });
     });
