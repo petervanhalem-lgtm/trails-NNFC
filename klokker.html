@@ -3,581 +3,534 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Klokker – NNFC</title>
+<title>NNFC Klokkersscherm</title>
 <style>
-:root{
-  --bg:#EEF3F5;--sf:#FFFFFF;--sf2:#F7FAFC;--ink:#0E2A3A;--mut:#4D6573;--ac:#0B6E8F;--acink:#FFFFFF;
-  --cur:#FFD23F;--curink:#1B1500;--bad:#B3261E;--ok:#1F7A4D;--ln:#C3D3DB;--soft:#DDE8ED;--warn:#B45309;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0C1A22;--sf:#14293A;--ink:#E8F1F5;--mut:#9DB4C1;--ac:#4CC3E6;--acink:#06222E;
-    --cur:#FFD23F;--curink:#1B1500;--bad:#FF8A80;--ok:#6FD6A0;--ln:#2C4558;--soft:#1D3547;--warn:#FBBF6A;
-  }
-}
+:root{--bg:#EEF3F5;--sf:#FFFFFF;--ink:#0E2A3A;--mut:#4D6573;--ac:#0B6E8F;--acink:#FFFFFF;--cur:#FFD23F;--curink:#1B1500;--bad:#B3261E;--ok:#1F7A4D;--ln:#C3D3DB;--soft:#DDE8ED;--warn:#B45309}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1A22;--sf:#14293A;--ink:#E8F1F5;--mut:#9DB4C1;--ac:#4CC3E6;--acink:#06222E;--cur:#FFD23F;--curink:#1B1500;--bad:#FF8A80;--ok:#6FD6A0;--ln:#2C4558;--soft:#1D3547;--warn:#FBBF6A}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow Semi Condensed',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:17px;line-height:1.35}
-.wrap{max-width:1180px;margin:0 auto;padding:14px 18px 60px}
-
-.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;flex-wrap:wrap;background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:12px 16px}
-.top-l{display:flex;align-items:center;gap:12px;min-width:240px;flex:1 1 300px}
-.top img{width:48px;height:48px;border-radius:50%;flex:none}
-.top h1{font-size:23px;margin:0;font-weight:700;line-height:1.15}
-.top .sub{color:var(--mut);font-size:14px}
-
-.top-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.top-r select,.top-r button,.top-r .btn-link{height:40px;min-height:40px;max-height:40px;padding:0 13px;font-size:15px;line-height:1;border-radius:10px;white-space:nowrap;font-family:inherit;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);cursor:pointer}
-.top-r select{width:auto;margin:0;font-weight:700}
-.top-r button:hover,.top-r .btn-link:hover{background:var(--sf2)}
-.top-r .btn-link.active{background:var(--soft);border-color:var(--ac);color:var(--ink)}
-.top-sep{width:10px;flex:none}
-
-button,.btn-link{font:inherit;color:inherit;border:1.5px solid var(--ln);background:var(--sf);border-radius:10px;min-height:40px;padding:6px 13px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
-button:hover,.btn-link:hover{background:var(--sf2)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow Semi Condensed',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:18px;line-height:1.3;-webkit-tap-highlight-color:transparent}
+#app{max-width:520px;margin:0 auto;padding:12px 12px 40px}
+h1{font-size:24px;margin:0;font-weight:700;line-height:1.1}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
+.top-l{display:flex;align-items:center;gap:10px}
+.top img{width:46px;height:46px;border-radius:50%;flex:none}
+.sub{color:var(--mut);font-size:15px;margin:2px 0 0}
+.sync{font-size:14px;font-weight:700;padding:4px 10px;border-radius:10px;background:var(--ok);color:#fff;white-space:nowrap}
+.sync.pend{background:var(--warn)}
+button,.btn-link{font:inherit;color:inherit;border:2px solid var(--ln);background:var(--sf);border-radius:12px;min-height:48px;padding:6px 12px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:disabled{opacity:.4;cursor:default}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.seg button.on,.tabs button.on{background:var(--ac);border-color:var(--ac);color:var(--acink)}
+.cur{background:var(--cur);color:var(--curink);border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cur small{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.cur .nm{font-size:40px;font-weight:700;line-height:1.05}
+.cur .st{font-size:15px;opacity:.85}
+.cur .br{display:inline-block;background:rgba(0,0,0,.12);padding:2px 8px;border-radius:6px;font-size:14px;font-weight:700;margin-top:4px}
+.nr{font-size:48px;font-weight:700;line-height:1;text-align:right}
+.nxt{display:flex;justify-content:space-between;align-items:baseline;padding:8px 4px;color:var(--mut);font-size:19px}
+.nxt b{color:var(--ink);font-size:22px}
+.disp{background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:8px 16px;text-align:right}
+.disp .t{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.disp .t.ph{color:var(--mut);opacity:.55}
+.msg{min-height:22px;font-size:16px;color:var(--mut);margin-top:4px}
+.msg.err{color:var(--bad);font-weight:600}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.pad button{min-height:66px;font-size:28px}
+.acts,.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts button,.row button{min-height:62px;font-size:20px}
 .pri{background:var(--ac)!important;border-color:var(--ac)!important;color:var(--acink)!important}
-.ok{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
 .bad{border-color:var(--bad)!important;color:var(--bad)!important}
-.sm{min-height:36px;padding:4px 10px;font-size:15px}
-
-.box{background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:14px}
-.box-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-@media(max-width:860px){.grid2,.grid3{grid-template-columns:1fr}}
-.kaart{background:var(--sf2);border:1.5px solid var(--ln);border-radius:12px;padding:12px}
-
-label{display:block;font-weight:600;font-size:14px;margin-bottom:4px;color:var(--mut)}
-input,select{font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:7px 10px;width:100%;margin-bottom:9px;min-height:40px}
-input:focus,select:focus{outline:none;border-color:var(--ac)}
-
-.stopwatch{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;padding:10px;background:var(--sf2);border:1.5px solid var(--ln);border-radius:12px;margin-bottom:10px}
-.chip{display:inline-block;background:var(--soft);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
-.chip-ok{display:inline-block;background:rgba(31,122,77,0.15);color:var(--ok);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
-.chip-warn{display:inline-block;background:rgba(179,38,30,0.14);color:var(--bad);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
-.chip-slot{display:inline-block;background:rgba(255,210,63,0.28);color:var(--ink);border:1px solid rgba(180,83,9,0.45);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
-.warn-box{background:rgba(255,210,63,0.16);border:1.5px solid rgba(180,83,9,0.4);border-radius:12px;padding:12px;margin-bottom:12px}
-
-.table-wrap{overflow-x:auto;border:1.5px solid var(--ln);border-radius:12px}
-table{width:100%;border-collapse:collapse}
-thead th{background:var(--sf2);color:var(--mut);font-weight:700;font-size:14px;text-align:left;padding:9px 10px;border-bottom:2px solid var(--ln);white-space:nowrap}
-tbody td{padding:8px 10px;border-bottom:1px solid var(--ln);font-size:15px;vertical-align:middle}
-tbody tr:nth-child(even){background:var(--sf2)}
-
-.toast{position:fixed;bottom:18px;right:18px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.22);z-index:99;display:none}
+.conf{background:var(--sf);border:3px solid var(--ac);border-radius:16px;padding:12px;margin-top:8px}
+.conf.warn2{border-color:var(--bad)}
+.conf p{margin:0 0 10px;font-size:21px}
+.list{display:grid;gap:8px}
+.r{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;background:var(--sf);border:2px solid var(--ln);border-radius:12px;padding:8px 10px;min-height:60px}
+.r.cu{border-color:var(--cur);background:var(--cur);color:var(--curink)}
+.r .n{font-size:24px;font-weight:700}
+.r .a{font-size:20px;font-weight:700}
+.r .b{font-size:14px;color:var(--mut)}
+.r.cu .b{color:var(--curink)}
+.tag{font-size:16px;font-weight:700;color:var(--mut)}
+.tag.ok{color:var(--ok)}.tag.w{color:var(--bad)}
+.r button{min-height:44px;font-size:16px}
+h2{font-size:18px;margin:16px 0 6px}
+.log{font-size:15px;color:var(--mut);margin:0;padding-left:18px}
+.box{background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:14px;margin-top:10px}
+input,select{font:inherit;color:var(--ink);background:var(--sf);border:2px solid var(--ln);border-radius:10px;padding:10px;width:100%;margin-bottom:8px}
 </style>
+  <script src="nnfc-rekenen-v2.js"></script>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="top-l">
-      <img src="nnfc-logo.png" alt="NNFC" onerror="this.style.display='none'">
-      <div>
-        <h1>Klokkersscherm (<span id="lblJaar">2027</span>)</h1>
-        <div class="sub">Tijdwaarneming &amp; registratie per baan en oefening (A, B, C, Brevet)</div>
-      </div>
-    </div>
-    <div class="top-r" role="navigation" aria-label="Hoofdnavigatie">
-      <select id="selJaar" onchange="wisselJaar()" aria-label="Selecteer wedstrijdjaar"></select>
-      <a href="beheer.html" class="btn-link">Beheer / Admin</a>
-      <a href="index.html" class="btn-link">Startscherm</a>
-      <a href="wedstrijdtafel.html" class="btn-link">Wedstrijdtafel</a>
-      <a href="banen.html" class="btn-link active" aria-current="page">Banen / Klokkers</a>
-      <span class="top-sep" aria-hidden="true"></span>
-      <button type="button" id="btnVervers" onclick="verversNu()">Ververs</button>
-    </div>
-  </header>
-
-  <div id="lockBanner"></div>
-
-  <section class="box" aria-label="Baan, oefening en klokkerinstellingen">
-    <div class="box-head">
-      <div>
-        <h2>Instellingen baan &amp; oefening (<span id="lblJaarBox">2027</span>)</h2>
-        <div class="sub" id="outboxStatus">Wachtrij: 0 items</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <span id="fbBadge"></span>
-        <span id="slotBadge"></span>
-        <button type="button" class="sm" onclick="spoelWachtrij()">Verzend wachtrij</button>
-      </div>
-    </div>
-
-    <div class="grid3">
-      <div>
-        <label for="selBaan">Baan (1–5)</label>
-        <select id="selBaan" onchange="wijzigBaan(this.value)">
-          <option value="1">Baan 1</option>
-          <option value="2">Baan 2</option>
-          <option value="3">Baan 3</option>
-          <option value="4">Baan 4</option>
-          <option value="5">Baan 5</option>
-        </select>
-      </div>
-      <div>
-        <label for="selOefening">Oefening</label>
-        <select id="selOefening" onchange="oefening=this.value;renderLijst()">
-          <option value="A">Oefening A</option>
-          <option value="B">Oefening B</option>
-          <option value="C">Oefening C</option>
-          <option value="Brevet">Brevet</option>
-        </select>
-      </div>
-      <div>
-        <label for="inpPin">Klokkerspincode (4 cijfers)</label>
-        <input type="text" id="inpPin" maxlength="4" placeholder="Bijv. 7251" oninput="pinInvoer=this.value.trim();updatePinStatus()">
-      </div>
-    </div>
-    <div class="sub" id="pinHint">Pincode controle actief voor geselecteerde baan en jaar.</div>
-  </section>
-
-  <section class="box" aria-label="Tijdregistratie">
-    <div class="box-head">
-      <div>
-        <h2>Stopwatch &amp; registratie</h2>
-        <div class="sub">Kies een deelnemer uit de startlijst of vul een startnummer in</div>
-      </div>
-    </div>
-
-    <div class="stopwatch" id="klokDisplay">00.00</div>
-
-    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px">
-      <button type="button" class="ok" id="btnStart" onclick="startKlok()">Start</button>
-      <button type="button" class="bad" id="btnStop" onclick="stopKlok()">Stop</button>
-      <button type="button" id="btnReset" onclick="resetKlok()">Reset</button>
-    </div>
-
-    <div class="grid3">
-      <div>
-        <label for="selDeelnemer">Deelnemer op baan</label>
-        <select id="selDeelnemer" onchange="kiesDeelnemerSelect(this.value)"></select>
-      </div>
-      <div>
-        <label for="inpStartnr">Startnummer</label>
-        <input type="number" id="inpStartnr" min="1" placeholder="Startnr">
-      </div>
-      <div>
-        <label for="inpTijd">Tijd (seconden)</label>
-        <input type="text" id="inpTijd" placeholder="Bijv. 24.35">
-      </div>
-    </div>
-
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button type="button" class="pri" id="btnOpslaanReg" onclick="slaRegistratieOp()">Registratie opslaan</button>
-      <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer">
-        <input type="checkbox" id="chkDiskwalificatie" style="width:auto;min-height:auto;margin:0"> Diskwalificatie / geen tijd
-      </label>
-    </div>
-  </section>
-
-  <section class="box" aria-label="Registraties overzicht">
-    <div class="box-head">
-      <div>
-        <h2>Registraties – Baan <span id="lblLijstBaan">1</span> (<span id="lblLijstJaar">2027</span>)</h2>
-        <div class="sub">Overzicht van geregistreerde tijden op deze baan</div>
-      </div>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Startnr</th>
-            <th>Hond</th>
-            <th>Oefening</th>
-            <th>Tijd</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="tbodyReg"></tbody>
-      </table>
-    </div>
-  </section>
-</div>
-
-<div id="toast" class="toast">Opgeslagen</div>
-
+<div id="app"></div>
 <script src="config.js"></script>
+<script src="nnfc-jaar-nav.js"></script>
 <script>
-var db = null;
+var params = new URLSearchParams(window.location.search);
+var BAAN_NR = String(params.get('baan') || '1').replace(/[^1-5]/g, '') || '1';
+var IS_ADMIN = params.get('admin') === '1';
+var rawJaarParam = params.get('jaar');
+var fallbackJaar = (window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJaar === 'function')
+  ? window.NNFCJaarNav.bepaalStartJaar('2026')
+  : '2026';
+var JAAR = (rawJaarParam && /^20\d{2}$/.test(rawJaarParam.trim())) ? rawJaarParam.trim() : fallbackJaar;
+document.title = 'Baan ' + BAAN_NR + ' (' + JAAR + ') – NNFC Klokkersscherm';
+var LOGO = 'nnfc-logo.png';
 
 function esc(str) {
   return String(str == null ? '' : str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function toonToast(msg) {
-  var el = document.getElementById('toast');
-  el.textContent = msg || 'Opgeslagen';
-  el.style.display = 'block';
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(function() { el.style.display = 'none'; }, 1800);
+var db = null;
+var firebaseInitialized = false;
+var DOGS = [];
+
+function mk() { return { q: [], res: {}, skip: {} }; }
+function fresh() { return { ex: 'A', tab: 'reg', ox: { A: mk(), B: mk(), C: mk(), BREVET: mk() }, log: [] }; }
+
+var S = fresh();
+var outbox = [];
+var inp = '', conf = null, confStep = 1, corrId = null, msgOpen = false, sending = false;
+var remoteSlot = null;
+
+function isBrevetHond(d) {
+  return ['Brevet B', 'Brevet C', 'Brevet D', 'Brevet E', 'Seaman Brevet'].indexOf(d.opvolgendBrevet) !== -1;
 }
 
-function updateFbBadge(ok) {
-  var el = document.getElementById('fbBadge');
-  if (!el) return;
-  el.innerHTML = ok ? '<span class="chip-ok">Live Firebase</span>' : '<span class="chip-warn">Geen Firebase</span>';
+function getBrevetLabel(br) {
+  if (br === 'Brevet B') return 'Oefening E: Object bij Drenkeling (30m)';
+  if (br === 'Brevet C') return 'Oefening F: Losse lijn bij boot (30m)';
+  if (br === 'Brevet D') return 'Oefening G: Springen & andere boot (30m)';
+  if (br === 'Brevet E') return 'Oefening H: Peddel naar boot (30m)';
+  if (br === 'Seaman Brevet') return 'Oefening J: Pop achter boot (30m)';
+  return 'Vervolgoefening';
+}
+
+function verwerkBaanLijst(nieuw) {
+  var geldigeIds = {};
+  DOGS = (nieuw || []).map(function(h) {
+    var nrVal = h.nr != null ? h.nr : h.startnummer;
+    geldigeIds[nrVal] = true;
+    return {
+      id: nrVal,
+      nr: nrVal,
+      roep: h.roepnaam || h.roep || '',
+      stam: h.stamboom || h.stam || '',
+      klasse: h.klasse || '',
+      geslacht: h.geslacht || '',
+      opvolgendBrevet: h.opvolgendBrevet || '',
+      buitenMededinging: Boolean(h.buitenMededinging)
+    };
+  });
+
+  ['A', 'B', 'C'].forEach(function(oef) {
+    S.ox[oef].q = S.ox[oef].q.filter(function(id) { return geldigeIds[id]; });
+    DOGS.forEach(function(d) {
+      if (S.ox[oef].q.indexOf(d.id) === -1 && !S.ox[oef].res[d.id]) S.ox[oef].q.push(d.id);
+    });
+  });
+
+  S.ox.BREVET.q = S.ox.BREVET.q.filter(function(id) { return geldigeIds[id]; });
+  DOGS.filter(isBrevetHond).forEach(function(d) {
+    if (S.ox.BREVET.q.indexOf(d.id) === -1 && !S.ox.BREVET.res[d.id]) S.ox.BREVET.q.push(d.id);
+  });
+
+  render();
+  pushStatus();
+}
+
+function mapBeheerDeelnemersNaarBaan(val) {
+  if (!val) return [];
+  var lijst = Array.isArray(val) ? val : Object.values(val);
+  return lijst.filter(function(h) {
+    return h && String(h.baan) === String(BAAN_NR) && Boolean(h.aanwezig);
+  }).sort(function(a, b) {
+    return (Number(a.startnummer) || 0) - (Number(b.startnummer) || 0);
+  }).map(function(h) {
+    return {
+      nr: h.startnummer,
+      roepnaam: h.roepnaam,
+      stamboom: h.stamboom || '',
+      klasse: h.klasse || '',
+      geslacht: h.geslacht || '',
+      opvolgendBrevet: h.opvolgendBrevet || '',
+      buitenMededinging: Boolean(h.buitenMededinging)
+    };
+  });
 }
 
 function initFirebase() {
+  if (firebaseInitialized) return;
   try {
     if (typeof firebase !== 'undefined' && typeof firebaseConfig !== 'undefined' && firebaseConfig.apiKey && firebaseConfig.apiKey !== "JOUW_API_KEY") {
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       db = firebase.database();
-      updateFbBadge(true);
-      return;
+      firebaseInitialized = true;
+
+      var jaarLijstPad = 'wedstrijd/baan_lijsten_' + JAAR + '/baan_' + BAAN_NR;
+      var legacyLijstPad = 'wedstrijd/baan_lijsten/baan_' + BAAN_NR;
+      var deelnemersPad = 'wedstrijd/beheer_deelnemers_' + JAAR;
+
+      db.ref(jaarLijstPad).on('value', function(snap) {
+        var val = snap.val();
+        if (val) {
+          verwerkBaanLijst(Array.isArray(val) ? val : Object.values(val));
+        } else if (String(JAAR) === '2026') {
+          db.ref(legacyLijstPad).once('value', function(legSnap) {
+            var legVal = legSnap.val();
+            if (legVal) {
+              verwerkBaanLijst(Array.isArray(legVal) ? legVal : Object.values(legVal));
+            }
+          });
+        }
+      });
+
+      db.ref(deelnemersPad).on('value', function(snap) {
+        var val = snap.val();
+        if (val) {
+          verwerkBaanLijst(mapBeheerDeelnemersNaarBaan(val));
+        }
+      });
+
+      db.ref('wedstrijd/slot_' + JAAR).on('value', function(snap) {
+        var sVal = snap.val();
+        if (sVal && typeof sVal.vergrendeld === 'boolean') {
+          remoteSlot = sVal.vergrendeld;
+          render();
+        }
+      });
+
+      flushOutbox();
     }
   } catch (e) {}
-  updateFbBadge(false);
-}
-initFirebase();
-
-function isGeldigJaar(y) {
-  return /^20\d{2}$/.test(String(y == null ? '' : y).trim());
 }
 
-function leesQueryParam(naam) {
+function dog(id) { return DOGS.find(function(d) { return String(d.id) === String(id); }); }
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function fmt(cs) { var m = Math.floor(cs / 6000), s = Math.floor(cs % 6000 / 100), c = cs % 100; return m ? m + ':' + pad(s) + ',' + pad(c) : s + ',' + pad(c); }
+
+function parse(str) {
+  if (!str) return null;
+  var n = ('0000' + str).slice(-Math.max(4, str.length));
+  var c = +n.slice(-2), s = +n.slice(-4, -2), m = +n.slice(0, -4) || 0;
+  if (s > 59) return { err: 'Seconden moeten onder 60 liggen.' };
+  var t = m * 6000 + s * 100 + c;
+  if (t === 0) return { err: 'Een tijd van 0,00 is niet mogelijk.' };
+  return { cs: t, ms: t * 10 };
+}
+
+function now() { return new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); }
+
+function enqueue(padNaam, data) {
+  outbox.push({ pad: padNaam, data: data });
+  flushOutbox();
+}
+
+async function flushOutbox() {
+  renderSyncBadge(outbox.length);
+  if (sending || !outbox.length || !db || !navigator.onLine) return;
+
+  sending = true;
+  var item = outbox[0];
   try {
-    var params = new URLSearchParams(window.location.search || '');
-    return params.get(naam);
+    await db.ref('wedstrijd/' + item.pad + '_' + JAAR + '/' + item.data.id).set(item.data);
+    outbox.shift();
+    sending = false;
+    pushStatus();
+    flushOutbox();
   } catch (e) {
-    return null;
+    sending = false;
   }
 }
 
-var selJaarEl = document.getElementById('selJaar');
-var startJaar = isGeldigJaar(leesQueryParam('jaar')) ? String(leesQueryParam('jaar')).trim() : '2027';
-for (var y = 2026; y <= 2040; y++) {
-  var o = document.createElement('option');
-  o.value = String(y);
-  o.textContent = 'Jaar ' + y;
-  if (String(y) === startJaar) o.selected = true;
-  selJaarEl.appendChild(o);
-}
-
-var jaar = selJaarEl.value;
-var qBaan = leesQueryParam('baan');
-var baan = ['1','2','3','4','5'].indexOf(String(qBaan || '').trim()) !== -1 ? String(qBaan).trim() : '1';
-document.getElementById('selBaan').value = baan;
-
-var oefening = 'A';
-var pinInvoer = '';
-var deelnemers = [];
-var registraties = {};
-var wachtrij = [];
-var jaarSlot = { vergrendeld: false, datum: '', toelichting: '' };
-
-function berekenPincode(jStr, bNr) {
-  var basis = (parseInt(jStr, 10) || 2027) * 97 + (parseInt(bNr, 10) || 1) * 1337 + 4219;
-  return String(Math.abs(basis) % 9000 + 1000);
-}
-
-function isVergrendeld() {
-  return !!(jaarSlot && jaarSlot.vergrendeld);
-}
-
-function zetJaarLabels(yStr) {
-  document.getElementById('lblJaar').textContent = yStr;
-  document.getElementById('lblJaarBox').textContent = yStr;
-  document.getElementById('lblLijstJaar').textContent = yStr;
-  document.getElementById('lblLijstBaan').textContent = baan;
-  document.querySelectorAll('a.btn-link').forEach(function(a) {
-    var href = a.getAttribute('href') || '';
-    if (href.indexOf('index.html') !== -1) return;
-    var basis = href.split('?')[0];
-    a.setAttribute('href', basis + '?jaar=' + encodeURIComponent(yStr));
+function pushStatus() {
+  if (!db || !navigator.onLine) return;
+  var o = S.ox[S.ex];
+  var rel = S.ex === 'BREVET' ? DOGS.filter(isBrevetHond) : DOGS;
+  var cd = dog(o.q.slice(0, 1).pop());
+  db.ref('wedstrijd/banen_status_' + JAAR + '/baan_' + BAAN_NR).set({
+    serverTijd: firebase.database.ServerValue.TIMESTAMP,
+    jaar: JAAR,
+    oefening: S.ex,
+    klaar: Object.keys(o.res).length,
+    totaal: rel.length,
+    nuHond: cd ? ('#' + cd.nr + ' ' + cd.roep) : 'Klaar'
   });
 }
 
-function updateSlotUi() {
-  var locked = isVergrendeld();
-  var badge = document.getElementById('slotBadge');
-  if (badge) {
-    badge.innerHTML = locked
-      ? '<span class="chip-slot">Jaar ' + esc(jaar) + ' vergrendeld</span>'
-      : '<span class="chip">Jaar ' + esc(jaar) + ' open</span>';
+function renderSyncBadge(count) {
+  var el = document.getElementById('syncBadge');
+  if (!el) return;
+  el.textContent = count > 0 ? ('Wachtrij: ' + count) : (db ? 'Live' : 'Lokaal');
+  el.className = count > 0 ? 'sync pend' : 'sync';
+}
+
+window.addEventListener('online', flushOutbox);
+setInterval(flushOutbox, 5000);
+
+function isJaarVergrendeld() {
+  if (typeof remoteSlot === 'boolean') return remoteSlot;
+  return String(JAAR) === '2026';
+}
+
+function waarschuwVergrendeld() {
+  if (isJaarVergrendeld()) {
+    alert('Wedstrijdjaar ' + JAAR + ' is afgesloten en vergrendeld (alleen-lezen). Open Beheer / Admin om het jaar te ontgrendelen indien nodig.');
+    return true;
   }
-  var banner = document.getElementById('lockBanner');
-  if (banner) {
-    banner.innerHTML = locked
-      ? '<div class="warn-box"><b>Wedstrijdjaar ' + esc(jaar) + ' is vergrendeld.</b> Nieuwe tijdregistraties zijn geblokkeerd.</div>'
-      : '';
-  }
-  ['btnStart', 'btnStop', 'btnReset', 'btnOpslaanReg'].forEach(function(id) {
-    var el = document.getElementById(id);
-    if (el) el.disabled = locked;
-  });
+  return false;
 }
 
-function updatePinStatus() {
-  var verwachtePin = berekenPincode(jaar, baan);
-  var hint = document.getElementById('pinHint');
-  if (!hint) return;
-  if (!pinInvoer) {
-    hint.textContent = 'Vul de 4-cijferige pincode voor Baan ' + baan + ' (' + jaar + ') in.';
-  } else if (pinInvoer === verwachtePin) {
-    hint.innerHTML = '<span class="chip-ok">Pincode geldig voor Baan ' + esc(baan) + '</span>';
-  } else {
-    hint.innerHTML = '<span class="chip-warn">Ongeldige pincode voor Baan ' + esc(baan) + ' (' + esc(jaar) + ')</span>';
-  }
-}
-
-function updateWachtrijLabel() {
-  var el = document.getElementById('outboxStatus');
-  if (el) el.textContent = 'Wachtrij: ' + wachtrij.length + ' item(s)';
-}
-
-/* Stopwatch */
-var klokActief = false;
-var klokStartPerf = 0;
-var klokVerstrekenMs = 0;
-var klokRaf = null;
-
-function formatSeconden(ms) {
-  return (Math.max(0, ms) / 1000).toFixed(2);
-}
-
-function tikKlok() {
-  if (!klokActief) return;
-  var totaalMs = klokVerstrekenMs + (performance.now() - klokStartPerf);
-  document.getElementById('klokDisplay').textContent = formatSeconden(totaalMs);
-  document.getElementById('inpTijd').value = formatSeconden(totaalMs);
-  klokRaf = requestAnimationFrame(tikKlok);
-}
-
-function startKlok() {
-  if (isVergrendeld() || klokActief) return;
-  klokActief = true;
-  klokStartPerf = performance.now();
-  klokRaf = requestAnimationFrame(tikKlok);
-}
-
-function stopKlok() {
-  if (!klokActief) return;
-  klokActief = false;
-  klokVerstrekenMs += (performance.now() - klokStartPerf);
-  if (klokRaf) cancelAnimationFrame(klokRaf);
-  var sec = formatSeconden(klokVerstrekenMs);
-  document.getElementById('klokDisplay').textContent = sec;
-  document.getElementById('inpTijd').value = sec;
-}
-
-function resetKlok() {
-  if (isVergrendeld()) return;
-  klokActief = false;
-  klokVerstrekenMs = 0;
-  if (klokRaf) cancelAnimationFrame(klokRaf);
-  document.getElementById('klokDisplay').textContent = '00.00';
-  document.getElementById('inpTijd').value = '';
-}
-
-function verzendRegistratieNaarFirebase(item) {
-  if (!db) return Promise.resolve(false);
-  var sleutel = 'baan_' + item.baan + '_nr_' + item.startnummer + '_' + item.oefening;
-  return db.ref('wedstrijd/registraties_' + item.jaar + '/' + sleutel).set(item)
-    .then(function() { return true; })
-    .catch(function() { return false; });
-}
-
-function spoelWachtrij() {
-  if (!wachtrij.length) {
-    toonToast('Wachtrij is leeg');
-    return;
-  }
-  if (!db) {
-    toonToast('Geen verbinding met Firebase');
-    return;
-  }
-  var kopie = wachtrij.slice();
-  wachtrij = [];
-  updateWachtrijLabel();
-  Promise.all(kopie.map(function(item) {
-    return verzendRegistratieNaarFirebase(item).then(function(ok) {
-      if (!ok) wachtrij.push(item);
-      return ok;
-    });
-  })).then(function() {
-    updateWachtrijLabel();
-    toonToast(wachtrij.length === 0 ? 'Wachtrij verzonden' : (wachtrij.length + ' item(s) nog in wachtrij'));
-  });
-}
-
-function slaRegistratieOp() {
-  if (isVergrendeld()) return;
-  var verwachtePin = berekenPincode(jaar, baan);
-  if (pinInvoer !== verwachtePin) {
-    toonToast('Controleer de pincode van Baan ' + baan);
-    return;
-  }
-  var nr = parseInt(document.getElementById('inpStartnr').value, 10);
-  if (isNaN(nr) || nr <= 0) {
-    toonToast('Vul een geldig startnummer in');
-    return;
-  }
-  var dsq = !!document.getElementById('chkDiskwalificatie').checked;
-  var tijdVal = parseFloat(String(document.getElementById('inpTijd').value || '').replace(',', '.'));
-  if (!dsq && (isNaN(tijdVal) || tijdVal <= 0)) {
-    toonToast('Vul een geldige tijd in of vink diskwalificatie aan');
-    return;
-  }
-
-  var deelnemer = deelnemers.find(function(h) {
-    return String(h.startnummer != null ? h.startnummer : h.nr) === String(nr);
-  });
-
-  var record = {
-    jaar: String(jaar),
-    baan: String(baan),
-    startnummer: nr,
-    roepnaam: deelnemer ? (deelnemer.roepnaam || deelnemer.naam || '') : '',
-    oefening: oefening,
-    tijd: dsq ? null : Number(tijdVal.toFixed(2)),
-    diskwalificatie: dsq,
-    opgeslagenOp: new Date().toISOString()
-  };
-
-  var sleutel = 'baan_' + record.baan + '_nr_' + record.startnummer + '_' + record.oefening;
-  registraties[sleutel] = record;
-  renderLijst();
-
-  verzendRegistratieNaarFirebase(record).then(function(ok) {
-    if (ok) {
-      toonToast('Registratie #' + nr + ' (' + oefening + ') opgeslagen');
-    } else {
-      wachtrij.push(record);
-      updateWachtrijLabel();
-      toonToast('In wachtrij geplaatst (geen netwerk/Firebase)');
+function pasKlokkerLockToe() {
+  var appEl = document.getElementById('app');
+  if (!appEl) return;
+  var vergrendeld = isJaarVergrendeld();
+  var banner = document.getElementById('klokkerSlotBanner');
+  if (vergrendeld) {
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'klokkerSlotBanner';
+      banner.style.cssText = 'background:rgba(255,210,63,0.22);border:2px solid var(--warn);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+      banner.innerHTML = '<div><b>🔒 Jaar ' + esc(JAAR) + ' vergrendeld (alleen-lezen)</b><div style="font-size:14px;opacity:.9">Registreren, corrigeren en berichten versturen is uitgeschakeld.</div></div><a href="beheer.html?jaar=' + encodeURIComponent(JAAR) + '" class="btn-link" style="min-height:36px;padding:4px 10px;font-size:15px">Beheer / Admin →</a>';
+      appEl.insertBefore(banner, appEl.firstChild);
     }
-  });
-}
-
-function wijzigBaan(nieuweBaan) {
-  baan = String(nieuweBaan || '1');
-  document.getElementById('lblLijstBaan').textContent = baan;
-  updatePinStatus();
-  renderDeelnemersSelect();
-  renderLijst();
-}
-
-function kiesDeelnemerSelect(val) {
-  if (val) document.getElementById('inpStartnr').value = val;
-}
-
-function renderDeelnemersSelect() {
-  var sel = document.getElementById('selDeelnemer');
-  var opBaan = deelnemers
-    .filter(function(h) { return String(h.baan || '1') === String(baan); })
-    .sort(function(a, b) {
-      return (parseInt(a.startnummer || a.nr, 10) || 999999) - (parseInt(b.startnummer || b.nr, 10) || 999999);
+    appEl.querySelectorAll('input,select,textarea').forEach(function(el) { el.disabled = true; });
+    appEl.querySelectorAll('button').forEach(function(btn) {
+      var act = btn.dataset.a || '';
+      var navActies = ['ex', 'tab'];
+      if (navActies.indexOf(act) !== -1) return;
+      btn.disabled = true;
     });
-
-  sel.innerHTML = '<option value="">— Kies deelnemer —</option>' +
-    opBaan.map(function(h) {
-      var nr = h.startnummer != null ? h.startnummer : h.nr;
-      return '<option value="' + esc(nr) + '">#' + esc(nr) + ' – ' + esc(h.roepnaam || h.naam || '—') + '</option>';
-    }).join('');
+  } else if (banner && banner.parentNode) {
+    banner.parentNode.removeChild(banner);
+  }
 }
 
-function renderLijst() {
-  var lijst = Object.keys(registraties)
-    .map(function(k) { return registraties[k]; })
-    .filter(function(r) { return r && String(r.baan) === String(baan); })
-    .sort(function(a, b) { return (a.startnummer || 0) - (b.startnummer || 0); });
+function render() {
+  var o = S.ox[S.ex];
+  var relDogs = S.ex === 'BREVET' ? DOGS.filter(isBrevetHond) : DOGS;
+  var cd = dog(o.q.slice(0, 1).pop());
+  var nd = dog(o.q.slice(1, 2).pop());
+  var done = Object.keys(o.res).length;
+  var klassen = Array.from(new Set(DOGS.map(function(d) { return d.klasse; }).filter(Boolean))).join(', ');
+  var boxLen = outbox.length;
 
-  var tbody = document.getElementById('tbodyReg');
-  if (!lijst.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="sub" style="padding:14px">Nog geen registraties voor Baan ' + esc(baan) + ' (' + esc(jaar) + ').</td></tr>';
+  var menuLink = IS_ADMIN ? '<a href="index.html?jaar=' + encodeURIComponent(JAAR) + '" class="btn-link">← Startscherm</a>' : '';
+  var h = '<div class="top"><div class="top-l"><img src="' + LOGO + '" alt="NNFC" onerror="this.style.display=\'none\'">' +
+    '<div><h1>Baan ' + esc(BAAN_NR) + (klassen ? ', ' + esc(klassen) : '') + '</h1>' +
+    '<p class="sub">' + (DOGS.length ? ('Oefening ' + esc(S.ex) + ': ' + done + ' van ' + relDogs.length + ' gedaan') : 'Wacht op aanmelding bij tafel') + '</p></div></div>' +
+    '<div style="display:flex;gap:6px;align-items:center"><span id="syncBadge" class="sync ' + (boxLen ? 'pend' : '') + '">' + (boxLen ? 'Wachtrij: ' + boxLen : (db ? 'Live' : 'Lokaal')) + '</span>' + menuLink + '</div></div>';
+
+  h += '<div class="seg">' + ['A', 'B', 'C', 'BREVET'].map(function(x) {
+    var lbl = x === 'BREVET' ? 'Brevet' : ('Oef. ' + x);
+    return '<button data-a="ex" data-v="' + x + '" class="' + (S.ex === x ? 'on' : '') + '">' + lbl + '</button>';
+  }).join('') + '</div>';
+
+  h += '<div class="tabs"><button data-a="tab" data-v="reg" class="' + (S.tab === 'reg' ? 'on' : '') + '">Registratie</button><button data-a="tab" data-v="list" class="' + (S.tab === 'list' ? 'on' : '') + '">Lijst (' + relDogs.length + ')</button></div>';
+
+  h += S.tab === 'reg' ? reg(o, cd, nd) : lijst(o, relDogs);
+  document.getElementById('app').innerHTML = h;
+  pasKlokkerLockToe();
+}
+
+function reg(o, cd, nd) {
+  if (!DOGS.length) {
+    return '<div class="cur"><div><small>Wachten</small><div class="nm">Geen honden</div><div class="st">Zodra het secretariaat deelnemers voor Baan ' + esc(BAAN_NR) + ' op Aanwezig zet, verschijnen ze hier.</div></div></div>';
+  }
+  if (!cd) {
+    return '<div class="cur"><div><div class="nm">Klaar</div><div class="st">Alle honden hebben oefening ' + esc(S.ex) + ' gedaan. Kies een andere oefening hierboven.</div></div></div>';
+  }
+
+  var h = '<div class="cur"><div><small>Nu aan de beurt</small><div class="nm">' + esc(cd.roep) + '</div><div class="st">' + esc(cd.stam) + '</div><div class="br">' + esc(cd.opvolgendBrevet) + '</div></div><div class="nr"><small>nr</small><br>' + esc(cd.nr) + '</div></div>';
+  h += '<div class="nxt"><span>Volgende</span>' + (nd ? '<span><b>' + esc(nd.roep) + '</b> nr ' + esc(nd.nr) + '</span>' : '<span>Laatste hond</span>') + '</div>';
+
+  if (S.ex === 'BREVET') {
+    h += '<div class="disp" style="text-align:left;padding:14px"><div style="font-weight:700;color:var(--ac)">Vervolgoefening zonder tijdmeting</div><div style="font-size:21px;font-weight:700;margin-top:4px">' + esc(getBrevetLabel(cd.opvolgendBrevet)) + '</div></div>';
+    if (conf === 'ok' && confStep === 1) {
+      h += '<div class="conf"><p><b>Stap 1 van 2:</b> Klopt het dat <b>Uitgevoerd</b> wordt geregistreerd voor <b>' + esc(cd.roep) + '</b> (nr ' + esc(cd.nr) + ', oefening ' + esc(S.ex) + ')?</p><div class="row"><button class="pri" data-a="step2">Ja, klopt (stap 2)</button><button data-a="no">Terug</button></div></div>';
+    } else if (conf === 'ok' && confStep === 2) {
+      h += '<div class="conf warn2"><p><b>Stap 2 van 2 — Zeker weten?</b> Definitief <b>Uitgevoerd</b> opslaan voor <b>' + esc(cd.roep) + '</b> (nr ' + esc(cd.nr) + ', oefening ' + esc(S.ex) + ')?</p><div class="row"><button class="pri" data-a="yes">Ja, definitief opslaan</button><button data-a="no">Terug</button></div></div>';
+    } else if (conf === 'w' && confStep === 1) {
+      h += '<div class="conf"><p><b>Weigering</b> registreren voor ' + esc(cd.roep) + ' (nr ' + esc(cd.nr) + ')?</p><div class="row"><button class="pri" data-a="step2">Doorgaan</button><button data-a="no">Terug</button></div></div>';
+    } else if (conf === 'w' && confStep === 2) {
+      h += '<div class="conf warn2"><p><b>Zeker weten?</b> Een weigering bij brevet betekent geen brevet. Definitief opslaan voor ' + esc(cd.roep) + '?</p><div class="row"><button class="pri" data-a="yes">Ja, definitief</button><button data-a="no">Terug</button></div></div>';
+    } else {
+      h += '<div class="acts" style="margin-top:12px"><button class="pri" data-a="cok">Uitgevoerd</button><button class="bad" data-a="cw">Weigering</button></div>';
+    }
+  } else {
+    var p = parse(inp), ok = p && p.cs;
+    h += '<div class="disp"><div class="t' + (inp ? '' : ' ph') + '">' + (ok ? fmt(p.cs) : (inp ? '…' : '0,00')) + '</div></div>';
+    h += '<div class="msg' + (p && p.err ? ' err' : '') + '">' + (p && p.err ? esc(p.err) : (inp ? 'Controleer de tijd en sla op.' : 'Voer alleen cijfers in, bijvoorbeeld 1234 voor 12,34.')) + '</div>';
+    h += '<div class="pad">' + '123456789'.split('').map(function(k) { return '<button data-a="k" data-v="' + k + '">' + k + '</button>'; }).join('') + '<button data-a="clr">Wis</button><button data-a="k" data-v="0">0</button><button data-a="del" aria-label="Wissen">⌫</button></div>';
+
+    if (conf === 't' && confStep === 1) {
+      h += '<div class="conf"><p><b>Stap 1 van 2:</b> Klopt de zichtbare tijd <b>' + fmt(p.cs) + '</b> voor <b>' + esc(cd.roep) + '</b> (nr ' + esc(cd.nr) + ', oefening ' + esc(S.ex) + ')?</p><div class="row"><button class="pri" data-a="step2">Ja, tijd klopt (stap 2)</button><button data-a="no">Terug / aanpassen</button></div></div>';
+    } else if (conf === 't' && confStep === 2) {
+      var snelWaarschuwing = (p.cs < 500) ? ' <b>Let op:</b> dit is ook een zeer snelle tijd (onder 5 sec).' : '';
+      h += '<div class="conf warn2"><p><b>Stap 2 van 2 — Definitief opslaan:</b> Tijd <b>' + fmt(p.cs) + '</b> opslaan voor <b>' + esc(cd.roep) + '</b> (nr ' + esc(cd.nr) + ', oefening ' + esc(S.ex) + ')?' + snelWaarschuwing + '</p><div class="row"><button class="pri" data-a="yes">Ja, definitief opslaan</button><button data-a="no">Terug</button></div></div>';
+    } else if (conf === 'w' && confStep === 1) {
+      h += '<div class="conf"><p><b>Weigering</b> registreren voor ' + esc(cd.roep) + ' (nr ' + esc(cd.nr) + ')?</p><div class="row"><button class="pri" data-a="step2">Doorgaan</button><button data-a="no">Terug</button></div></div>';
+    } else if (conf === 'w' && confStep === 2) {
+      h += '<div class="conf warn2"><p><b>Zeker weten?</b> Een weigering telt als 600,00 sec (10 min). Definitief opslaan voor ' + esc(cd.roep) + '?</p><div class="row"><button class="pri" data-a="yes">Ja, definitief</button><button data-a="no">Terug</button></div></div>';
+    } else {
+      h += '<div class="acts"><button class="pri" data-a="ct"' + (ok ? '' : ' disabled') + '>Tijd opslaan</button><button class="bad" data-a="cw">Weigering</button></div>';
+    }
+  }
+
+  h += '<button style="width:100%;margin-top:12px" data-a="msgopen">Bericht aan wedstrijdtafel sturen</button>';
+  if (msgOpen) {
+    h += '<div class="box"><label>Kies standaardbericht:</label><select id="msgSel"><option value="Hond nog niet aanwezig bij baan">Hond nog niet aanwezig bij baan</option><option value="Korte pauze / baanonderhoud">Korte pauze / baanonderhoud</option><option value="Vraag voor baancommissaris">Vraag voor baancommissaris</option></select>' +
+      '<input type="text" id="msgTxt" placeholder="Optionele extra toelichting">' +
+      '<div class="row"><button class="pri" data-a="msgsend">Versturen</button><button data-a="msgclose">Annuleren</button></div></div>';
+  }
+  return h;
+}
+
+function lijst(o, relDogs) {
+  var h = '<div class="list">';
+  relDogs.forEach(function(d) {
+    var i = o.q.indexOf(d.id), r = o.res[d.id], cls = 'r', tag = '', btn = '';
+    if (r) {
+      var valTxt = r.t === 'tijd' ? fmt(r.cs) : (r.t === 'ok' ? 'Uitgevoerd' : (S.ex === 'BREVET' ? 'Weigering' : 'Weigering (600,00s)'));
+      tag = '<span class="tag ' + (r.t === 'weigering' ? 'w' : 'ok') + '">' + valTxt + '</span>';
+      if (S.ex !== 'BREVET') btn = tag + ' <button data-a="corropen" data-v="' + esc(d.id) + '" style="margin-left:6px">Corrigeer</button>';
+    } else if (i === 0) { cls += ' cu'; tag = '<span class="tag" style="color:inherit">Nu</span>'; }
+    else if (i === 1) tag = '<span class="tag">Volgende</span>';
+    else if (i > 1) btn = '<button data-a="mv" data-v="' + esc(d.id) + '">Als volgende</button>';
+
+    if (!r && o.skip[d.id] && !btn && i !== 0) tag += ' <span class="tag">overgeslagen</span>';
+    var sub = (!r && o.skip[d.id] && btn) ? 'Overgeslagen, wacht nog' : (esc(d.stam) + ' • ' + esc(d.opvolgendBrevet));
+    h += '<div class="' + cls + '"><div class="n">' + esc(d.nr) + '</div><div><div class="a">' + esc(d.roep) + '</div><div class="b">' + sub + '</div></div><div>' + (btn || tag) + '</div></div>';
+  });
+  h += '</div>';
+
+  if (corrId) {
+    var cd = dog(corrId), oldR = o.res[corrId];
+    var oldStr = oldR.t === 'tijd' ? fmt(oldR.cs) : (S.ex === 'BREVET' ? 'Weigering' : 'Weigering (600,00s)');
+    h += '<div class="box"><h2 style="margin-top:0">Correctie aanvragen: #' + esc(cd.nr) + ' ' + esc(cd.roep) + '</h2><div class="m" style="margin-bottom:8px">Huidige waarde: <b>' + oldStr + '</b> (blijft geldig tot de tafel beslist)</div>' +
+      '<input type="tel" id="corrInp" placeholder="Nieuwe tijd in cijfers (bijv. 1234)">' +
+      '<input type="text" id="corrReden" placeholder="Reden (bijv. tikfout)">' +
+      '<div class="row"><button class="pri" data-a="corrsend">Verstuur naar tafel</button><button data-a="corrclose">Annuleren</button></div></div>';
+  }
+
+  h += '<h2>Wijzigingen in de volgorde</h2>';
+  h += S.log.length ? '<ul class="log">' + S.log.slice(-8).reverse().map(function(l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '<p class="log" style="padding:0">Nog geen wijzigingen.</p>';
+  return h;
+}
+
+document.getElementById('app').addEventListener('click', function(e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  var a = b.dataset.a, v = b.dataset.v, o = S.ox[S.ex];
+  var mutatieActies = ['k', 'del', 'clr', 'ct', 'cok', 'cw', 'step2', 'yes', 'mv', 'msgopen', 'msgsend', 'corropen', 'corrsend'];
+  if (mutatieActies.indexOf(a) !== -1 && waarschuwVergrendeld()) {
+    pasKlokkerLockToe();
     return;
   }
 
-  tbody.innerHTML = lijst.map(function(r) {
-    return '<tr>' +
-      '<td>#' + esc(r.startnummer) + '</td>' +
-      '<td>' + esc(r.roepnaam || '—') + '</td>' +
-      '<td><span class="chip">' + esc(r.oefening || '—') + '</span></td>' +
-      '<td>' + (r.diskwalificatie ? '—' : (esc(r.tijd) + ' s')) + '</td>' +
-      '<td>' + (r.diskwalificatie ? '<span class="chip-warn">Diskwalificatie</span>' : '<span class="chip-ok">Geregistreerd</span>') + '</td>' +
-    '</tr>';
-  }).join('');
-}
+  if (a === 'ex') { S.ex = v; inp = ''; conf = null; confStep = 1; corrId = null; pushStatus(); }
+  else if (a === 'tab') { S.tab = v; conf = null; confStep = 1; corrId = null; }
+  else if (a === 'k') { if (inp.length < 6) inp += v; }
+  else if (a === 'del') inp = inp.slice(0, -1);
+  else if (a === 'clr') inp = '';
+  else if (a === 'ct') { var p = parse(inp); if (p && p.cs) { conf = 't'; confStep = 1; } }
+  else if (a === 'cok') { conf = 'ok'; confStep = 1; }
+  else if (a === 'cw') { conf = 'w'; confStep = 1; }
+  else if (a === 'step2') { confStep = 2; }
+  else if (a === 'no') { conf = null; confStep = 1; }
+  else if (a === 'yes') {
+    var id = o.q.slice(0, 1).pop(), d = dog(id), p2 = parse(inp);
+    var isBasisOef = (S.ex === 'A' || S.ex === 'B' || S.ex === 'C');
+    var recType = 'WEIGERING', txtVal = isBasisOef ? 'WEIGERING (600,00s)' : 'WEIGERING', csVal = isBasisOef ? 60000 : null, msVal = isBasisOef ? 600000 : null;
+    if (conf === 't' && p2 && p2.cs) {
+      o.res[id] = { t: 'tijd', cs: p2.cs };
+      recType = 'TIJD'; txtVal = fmt(p2.cs); csVal = p2.cs; msVal = p2.ms;
+    } else if (conf === 'ok') {
+      o.res[id] = { t: 'ok' };
+      recType = 'BREVET_OK'; txtVal = 'UITGEVOERD';
+    } else if (conf === 'w') {
+      o.res[id] = { t: 'weigering', cs: csVal };
+    } else { conf = null; confStep = 1; render(); return; }
 
-function laadJaarBasis() {
-  deelnemers = [];
-  registraties = {};
-  jaarSlot = String(jaar) === '2026'
-    ? { vergrendeld: true, datum: '2026', toelichting: 'Vergrendeld' }
-    : { vergrendeld: false, datum: '', toelichting: '' };
-  updateSlotUi();
-  updatePinStatus();
-  renderDeelnemersSelect();
-  renderLijst();
-}
+    o.q.shift();
+    delete o.skip[id];
+    S.log.push(now() + ' Oef. ' + S.ex + ': #' + d.nr + ' ' + d.roep + ' → ' + txtVal);
 
-var _refs = [];
-function stopListeners() {
-  _refs.forEach(function(r) {
-    try { r.off(); } catch (e) {}
-  });
-  _refs = [];
-}
-
-function startListeners() {
-  stopListeners();
-  if (!db || !jaar) return;
-  try {
-    var rD = db.ref('wedstrijd/beheer_deelnemers_' + jaar);
-    rD.on('value', function(snap) {
-      updateFbBadge(true);
-      var val = snap.val();
-      deelnemers = !val ? [] : (Array.isArray(val) ? val.filter(Boolean) : Object.keys(val).map(function(k) { return val[k]; }).filter(Boolean));
-      renderDeelnemersSelect();
+    enqueue('registraties', {
+      id: 'B' + BAAN_NR + '_' + S.ex + '_' + d.nr + '_' + Date.now(),
+      jaar: JAAR, baan: BAAN_NR, klasse: d.klasse, oefening: S.ex,
+      startnummer: d.nr, roepnaam: d.roep, geslacht: d.geslacht,
+      buitenMededinging: Boolean(d.buitenMededinging),
+      type: recType, tijdTekst: txtVal, tijdCs: csVal, tijdMs: msVal,
+      timestamp: new Date().toISOString()
     });
-    _refs.push(rD);
 
-    var rR = db.ref('wedstrijd/registraties_' + jaar);
-    rR.on('value', function(snap) {
-      updateFbBadge(true);
-      registraties = snap.val() || {};
-      renderLijst();
-    });
-    _refs.push(rR);
-
-    var rSlot = db.ref('wedstrijd/slot_' + jaar);
-    rSlot.on('value', function(snap) {
-      updateFbBadge(true);
-      var s = snap.val();
-      if (s && typeof s.vergrendeld === 'boolean') {
-        jaarSlot = s;
-        updateSlotUi();
-      }
-    });
-    _refs.push(rSlot);
-  } catch (e) {
-    updateFbBadge(false);
+    inp = ''; conf = null; confStep = 1;
   }
-}
+  else if (a === 'mv') {
+    var i = o.q.findIndex(function(x) { return String(x) === String(v); });
+    if (i > 1) {
+      var mid = o.q[i];
+      var by = o.q.slice(1, i);
+      by.forEach(function(x) { o.skip[x] = 1; });
+      o.q.splice(i, 1);
+      o.q.splice(1, 0, mid);
+      delete o.skip[mid];
+      var msg = 'Oef. ' + S.ex + ': #' + dog(mid).nr + ' ' + dog(mid).roep + ' als volgende (overgeslagen: ' + by.map(function(x) { return dog(x).roep; }).join(', ') + ')';
+      S.log.push(now() + ' ' + msg);
+      enqueue('logboek', { id: 'LOG_' + BAAN_NR + '_' + Date.now(), jaar: JAAR, baan: BAAN_NR, actie: msg, timestamp: new Date().toISOString() });
+      S.tab = 'reg';
+    }
+  }
+  else if (a === 'msgopen') { msgOpen = true; }
+  else if (a === 'msgclose') { msgOpen = false; }
+  else if (a === 'msgsend') {
+    var sel = document.getElementById('msgSel').value;
+    var extra = document.getElementById('msgTxt').value.trim();
+    enqueue('meldingen', {
+      id: 'MSG_' + BAAN_NR + '_' + Date.now(),
+      jaar: JAAR, soort: 'BERICHT', status: 'OPEN', baan: BAAN_NR, oefening: S.ex,
+      tekst: extra ? (sel + ': ' + extra) : sel,
+      timestamp: new Date().toISOString()
+    });
+    msgOpen = false;
+  }
+  else if (a === 'corropen') { corrId = v; }
+  else if (a === 'corrclose') { corrId = null; }
+  else if (a === 'corrsend') {
+    var raw = document.getElementById('corrInp').value.replace(/\D/g, '');
+    var parsed = parse(raw);
+    if (!parsed || !parsed.cs) { alert(parsed ? parsed.err : 'Voer een geldige tijd in.'); return; }
+    var cd2 = dog(corrId), oldR2 = o.res[corrId];
+    enqueue('meldingen', {
+      id: 'CORR_' + BAAN_NR + '_' + Date.now(),
+      jaar: JAAR, soort: 'CORRECTIE', status: 'OPEN', baan: BAAN_NR, oefening: S.ex,
+      startnummer: cd2.nr, roepnaam: cd2.roep,
+      oudeTijd: oldR2.t === 'tijd' ? fmt(oldR2.cs) : (S.ex === 'BREVET' ? 'Weigering' : 'Weigering (600,00s)'),
+      nieuweTijd: fmt(parsed.cs), nieuweTijdCs: parsed.cs, nieuweTijdMs: parsed.ms,
+      reden: document.getElementById('corrReden').value.trim() || 'Geen reden opgegeven',
+      timestamp: new Date().toISOString()
+    });
+    corrId = null;
+  }
 
-function wisselJaar() {
-  jaar = selJaarEl.value;
-  zetJaarLabels(jaar);
-  laadJaarBasis();
-  startListeners();
-}
+  render();
+});
 
-function verversNu() {
-  laadJaarBasis();
-  startListeners();
-  spoelWachtrij();
-  toonToast('Klokker ' + jaar + ' ververst');
-}
+initFirebase();
+render();
+flushOutbox();
 
-zetJaarLabels(jaar);
-updateWachtrijLabel();
-laadJaarBasis();
-startListeners();
+if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === 'function') {
+  window.NNFCJaarNav.werkLinksBij(JAAR);
+  window.NNFCJaarNav.installeerTerugEnSyncListeners(function (actueelJaar) {
+    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.werkLinksBij === 'function') {
+      window.NNFCJaarNav.werkLinksBij(JAAR || actueelJaar);
+    }
+  }, fallbackJaar);
+}
 </script>
 </body>
 </html>
