@@ -65,8 +65,8 @@ button:hover,.btn-link:hover{background:var(--sf2)}
 .kaart{background:var(--sf2);border:1.5px solid var(--ln);border-radius:12px;padding:12px}
 
 label{display:block;font-weight:600;font-size:14px;margin-bottom:3px;color:var(--mut)}
-input,select{font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:7px 10px;width:100%;margin-bottom:9px;min-height:40px}
-input:focus,select:focus{outline:none;border-color:var(--ac)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:7px 10px;width:100%;margin-bottom:9px;min-height:40px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac)}
 
 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .search-wrap{flex:1;min-width:240px;display:flex;gap:6px;align-items:center}
@@ -203,8 +203,11 @@ var KLASSE_RANGES = {
   "Specials": { start: 141, end: 165, bufferStart: 166, bufferEnd: 170 }
 };
 
+var VOORBEELD_CSV = "Roepnaam;Stamboom;Eigenaar;District;Lidnr;Geslacht;Klasse;HuidigBrevet;OpvolgendBrevet;Baan;Startnr\nMila;Mila van de Vijver;H. Brouwer;Noord;1042;Teef;Open;Brevet B;Brevet C;1;81";
+
 var actiefDeel = 1;
 var dbActiefJaar = null;
+var filterBaanLijst = 'ALLES';
 
 function esc(str) {
   return String(str == null ? '' : str)
@@ -306,6 +309,7 @@ var baanIndeling = {
 };
 var jaarSlot = { vergrendeld: false, datum: '', toelichting: '' };
 var zoekTekst = '';
+var csvTekstWaarde = VOORBEELD_CSV;
 
 var formState = {
   roepnaam: '',
@@ -317,6 +321,7 @@ var formState = {
   klasse: 'Open',
   huidigBrevet: 'Geen',
   opvolgendBrevet: 'Brevet A',
+  kcm: 'GEEN',
   baan: '1',
   startnummer: '',
   buitenMededinging: false,
@@ -462,6 +467,23 @@ function bewaarBaanIndeling(toastMsg) {
   }
   render();
   if (toastMsg) toonToast(toastMsg);
+}
+
+function pasBaanIndelingToeOpDeelnemers() {
+  if (isVergrendeld()) return;
+  var gewijzigd = 0;
+  deelnemers.forEach(function(h) {
+    var gevondenBaan = ['1','2','3','4','5'].find(function(b) {
+      return ((baanIndeling.banen && baanIndeling.banen[b]) || []).indexOf(h.klasse) !== -1;
+    });
+    if (gevondenBaan && String(h.baan) !== gevondenBaan) {
+      h.baan = gevondenBaan;
+      gewijzigd++;
+    }
+  });
+  bewaarDeelnemers(gewijzigd > 0
+    ? ('Baanindeling opgeslagen en ' + gewijzigd + ' deelnemer(s) bijgewerkt')
+    : 'Baanindeling & bijlagen opgeslagen');
 }
 
 function schrijfLogboekActie(actie, details) {
@@ -664,7 +686,7 @@ function inschrijvenToevoegen(ev) {
     klasse: formState.klasse || 'Open',
     huidigBrevet: formState.huidigBrevet || 'Geen',
     opvolgendBrevet: formState.opvolgendBrevet || bepaalMinimaalVolgendBrevet(formState.huidigBrevet, formState.klasse),
-    kcm: 'GEEN',
+    kcm: formState.kcm || 'GEEN',
     buitenMededinging: !!formState.buitenMededinging,
     baan: String(formState.baan || '1'),
     aanwezig: false,
@@ -680,6 +702,19 @@ function inschrijvenToevoegen(ev) {
   formState.buitenMededinging = false;
 
   bewaarDeelnemers('Ingeschreven met startnr #' + nr);
+}
+
+function werkDeelnemerBij(id, veld, waarde) {
+  if (isVergrendeld()) return;
+  var item = deelnemers.find(function(h) { return h.id === id; });
+  if (!item) return;
+  if (veld === 'startnummer') {
+    var nr = parseInt(waarde, 10);
+    item.startnummer = !isNaN(nr) && nr > 0 ? nr : null;
+  } else {
+    item[veld] = waarde;
+  }
+  bewaarDeelnemers('Deelnemer bijgewerkt');
 }
 
 function verwijderDeelnemer(id) {
@@ -730,7 +765,8 @@ function splitCsvRegel(regel, scheidingsteken) {
 
 function verwerkCsvTekst(tekst, modus) {
   if (isVergrendeld()) return;
-  var regels = String(tekst || '').split(/\r?\n/).map(function(r) { return r.trim(); }).filter(Boolean);
+  csvTekstWaarde = String(tekst || '');
+  var regels = csvTekstWaarde.split(/\r?\n/).map(function(r) { return r.trim(); }).filter(Boolean);
   if (!regels.length) {
     toonToast('Geen CSV-regels gevonden');
     return;
@@ -882,7 +918,6 @@ function vergrendelJaarMetNotitie() {
 }
 
 function renderDeel1() {
-  var voorbeeldCsv = "Roepnaam;Stamboom;Eigenaar;District;Lidnr;Geslacht;Klasse;HuidigBrevet;OpvolgendBrevet;Baan;Startnr\nMila;Mila van de Vijver;H. Brouwer;Noord;1042;Teef;Open;Brevet B;Brevet C;1;81";
   return '<div class="box">' +
     '<div class="box-head"><div><h2>1. Importeren (Excel / CSV) (' + esc(jaar) + ')</h2><div class="sub">Importeer deelnemers vanuit een CSV-bestand (komma of puntkomma gescheiden) of plak CSV-regels</div></div></div>' +
     '<div class="grid2">' +
@@ -897,8 +932,11 @@ function renderDeel1() {
       '<div class="kaart">' +
         '<h3>CSV-tekst plakken</h3>' +
         '<label>CSV-regels</label>' +
-        '<textarea id="txtCsvPlak" rows="5" style="font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:8px 10px;width:100%;margin-bottom:9px" placeholder="' + esc(voorbeeldCsv) + '"></textarea>' +
-        '<button type="button" class="pri sm" onclick="verwerkCsvTekst(document.getElementById(\'txtCsvPlak\').value, document.getElementById(\'selImportModus\').value)">CSV-tekst importeren</button>' +
+        '<textarea id="txtCsvPlak" rows="5" oninput="csvTekstWaarde=this.value">' + esc(csvTekstWaarde) + '</textarea>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button type="button" class="pri sm" onclick="verwerkCsvTekst(document.getElementById(\'txtCsvPlak\').value, document.getElementById(\'selImportModus\').value)">CSV-tekst importeren</button>' +
+          '<button type="button" class="sm" onclick="csvTekstWaarde=VOORBEELD_CSV;render()">Voorbeeldregel plaatsen</button>' +
+        '</div>' +
       '</div>' +
     '</div>' +
   '</div>';
@@ -909,7 +947,7 @@ function renderDeel2() {
   if (!formState.startnummer) formState.startnummer = String(adviesNr);
 
   return '<div class="box">' +
-    '<div class="box-head"><div><h2>2. Nieuwe inschrijving (' + esc(jaar) + ')</h2><div class="sub">Klasse bepaalt minimaal volgend brevet en advies startnummer</div></div><span class="chip">Advies startnr: #' + adviesNr + '</span></div>' +
+    '<div class="box-head"><div><h2>2. Nieuwe inschrijving (' + esc(jaar) + ')</h2><div class="sub">Klasse bepaalt minimaal volgend brevet, gekoppelde baan en advies startnummer</div></div><span class="chip">Advies startnr: #' + adviesNr + '</span></div>' +
     '<form onsubmit="inschrijvenToevoegen(event)">' +
       '<div class="grid3">' +
         '<div><label>Roepnaam hond *</label><input type="text" value="' + esc(formState.roepnaam) + '" oninput="formState.roepnaam=this.value" placeholder="Bijv. Toby"></div>' +
@@ -946,7 +984,10 @@ function renderDeel2() {
 
 function renderDeel3() {
   return '<div class="box">' +
-    '<div class="box-head"><div><h2>3. Baanindeling &amp; 3 Bijlagen (' + esc(jaar) + ')</h2><div class="sub">Koppel klassen aan banen 1–5 en vul de 3 bijlagen in</div></div></div>' +
+    '<div class="box-head">' +
+      '<div><h2>3. Baanindeling &amp; 3 Bijlagen (' + esc(jaar) + ')</h2><div class="sub">Koppel klassen aan banen 1–5 en vul de 3 bijlagen in</div></div>' +
+      '<button type="button" class="pri sm" onclick="pasBaanIndelingToeOpDeelnemers()">Opslaan &amp; toepassen op deelnemers</button>' +
+    '</div>' +
     '<div class="grid5" style="margin-bottom:14px">' +
       ['1','2','3','4','5'].map(function(b) {
         var actief = (baanIndeling.banen && baanIndeling.banen[b]) || [];
@@ -972,6 +1013,7 @@ function renderDeel3() {
 function renderDeel4() {
   var gefilterd = deelnemers
     .filter(function(h) {
+      if (filterBaanLijst !== 'ALLES' && String(h.baan) !== String(filterBaanLijst)) return false;
       if (!zoekTekst) return true;
       var q = zoekTekst.toLowerCase().trim();
       return [h.startnummer, h.roepnaam, h.stamboom, h.eigenaar, h.district, h.klasse, h.opvolgendBrevet].join(' ').toLowerCase().indexOf(q) !== -1;
@@ -980,19 +1022,27 @@ function renderDeel4() {
 
   var rows = gefilterd.map(function(h) {
     return '<tr>' +
-      '<td><span class="chip">' + (h.startnummer != null ? ('#' + esc(h.startnummer)) : '—') + '</span></td>' +
+      '<td><input type="number" min="1" value="' + (h.startnummer != null ? esc(h.startnummer) : '') + '" style="width:82px;min-height:34px;margin:0;padding:4px 8px" onchange="werkDeelnemerBij(\x27' + esc(h.id) + '\x27,\x27startnummer\x27,this.value)"></td>' +
       '<td><div class="hond-main">' + esc(h.roepnaam) + (h.buitenMededinging ? ' <span class="chip">*</span>' : '') + '</div><div class="hond-sub">' + esc(h.stamboom) + ' (' + esc(h.geslacht) + ')</div></td>' +
       '<td><div>' + esc(h.eigenaar) + '</div><div class="hond-sub">' + esc(h.district ? (h.district + ' · ') : '') + 'Lid ' + esc(h.lidnr || '—') + '</div></td>' +
       '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
       '<td>' + esc(h.huidigBrevet) + ' → <b>' + esc(h.opvolgendBrevet) + '</b></td>' +
-      '<td>Baan ' + esc(h.baan) + '</td>' +
+      '<td><select style="width:105px;min-height:34px;margin:0;padding:4px 8px" onchange="werkDeelnemerBij(\x27' + esc(h.id) + '\x27,\x27baan\x27,this.value)">' +
+        ['1','2','3','4','5'].map(function(b) { return '<option value="' + b + '" ' + (String(h.baan) === b ? 'selected' : '') + '>Baan ' + b + '</option>'; }).join('') +
+      '</select></td>' +
       '<td><button type="button" class="bad" onclick="verwijderDeelnemer(\x27' + esc(h.id) + '\x27)">Verwijder</button></td>' +
     '</tr>';
   }).join('');
 
   return '<div class="box">' +
-    '<div class="box-head"><div><h2>4. Deelnemerslijst &amp; Banen (' + esc(jaar) + ')</h2><div class="sub">Totaal ingeschreven: ' + deelnemers.length + '</div></div></div>' +
-    '<div class="toolbar"><div class="search-wrap"><input type="search" value="' + esc(zoekTekst) + '" oninput="zoekTekst=this.value;render()" placeholder="Zoek op startnr, hond, eigenaar, district, klasse of brevet..."><button type="button" class="sm" onclick="zoekTekst=\x27\x27;render()">Wis</button></div></div>' +
+    '<div class="box-head"><div><h2>4. Deelnemerslijst &amp; Banen (' + esc(jaar) + ')</h2><div class="sub">Totaal ingeschreven: ' + deelnemers.length + ' · Getoond: ' + gefilterd.length + '</div></div></div>' +
+    '<div class="toolbar">' +
+      '<div class="search-wrap"><input type="search" value="' + esc(zoekTekst) + '" oninput="zoekTekst=this.value;render()" placeholder="Zoek op startnr, hond, eigenaar, district, klasse of brevet..."><button type="button" class="sm" onclick="zoekTekst=\x27\x27;render()">Wis</button></div>' +
+      '<select style="width:auto;margin:0" onchange="filterBaanLijst=this.value;render()">' +
+        '<option value="ALLES" ' + (filterBaanLijst === 'ALLES' ? 'selected' : '') + '>Alle banen</option>' +
+        ['1','2','3','4','5'].map(function(b) { return '<option value="' + b + '" ' + (filterBaanLijst === b ? 'selected' : '') + '>Baan ' + b + '</option>'; }).join('') +
+      '</select>' +
+    '</div>' +
     '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Brevet</th><th>Baan</th><th>Actie</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="7" class="sub" style="padding:14px">Geen deelnemers gevonden voor ' + esc(jaar) + '.</td></tr>') +
     '</tbody></table></div>' +
@@ -1038,8 +1088,8 @@ function render() {
     : '';
 
   var deelHtml = '';
-  if (actieveDeel === 1) deelHtml = renderDeel1();
-  else if (actieveDeel === 2) deelHtml = renderDeel2();
+  if (actiefDeel === 1) deelHtml = renderDeel1();
+  else if (actiefDeel === 2) deelHtml = renderDeel2();
   else if (actieveDeel === 3) deelHtml = renderDeel3();
   else if (actieveDeel === 4) deelHtml = renderDeel4();
   else if (actieveDeel === 5) deelHtml = renderDeel5();
