@@ -310,13 +310,18 @@ tbody tr:hover{background:var(--soft)}
     try {
       if (typeof firebase !== "undefined" && typeof firebaseConfig !== "undefined" && firebaseConfig.apiKey && firebaseConfig.apiKey !== "JOUW_API_KEY") {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        var wasVerbonden = !!db;
         db = firebase.database();
         updateFbBadge(true);
+        if (!wasVerbonden && typeof startFirebaseListeners === "function" && typeof jaar !== "undefined") {
+          startFirebaseListeners();
+        }
         return;
       }
     } catch (e) {}
     updateFbBadge(false);
   }
+  window.initFirebase = initFirebase;
 
   function isGeldigJaar(y) {
     return /^20\d{2}$/.test(String(y == null ? "" : y).trim());
