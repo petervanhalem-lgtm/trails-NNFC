@@ -169,7 +169,7 @@ tbody tr:hover{background:var(--soft)}
 <div id="toast" class="toast">Opgeslagen</div>
 
 <script src="config.js"></script>
-<script src="nnfc-rekenen-v2.js"></script>
+<script src="nnfc-rekenen.js"></script>
 <script>
 (function() {
   "use strict";
@@ -371,11 +371,32 @@ tbody tr:hover{background:var(--soft)}
     });
   }
 
-  function normBrevet(val) {
+  function normBrevetMetWaarschuwing(val, contextLabel) {
+    var raw = String(val == null ? "" : val).trim();
+    if (!raw) return "Geen";
     if (window.NNFCRekenen && typeof window.NNFCRekenen.normaliseerBrevet === "function") {
-      return window.NNFCRekenen.normaliseerBrevet(val);
+      var genorm = window.NNFCRekenen.normaliseerBrevet(raw);
+      if (genorm == null) {
+        var verouderd = typeof window.NNFCRekenen.isVerouderdBrevet === "function" && window.NNFCRekenen.isVerouderdBrevet(raw);
+        var melding = verouderd
+          ? ('Let op' + (contextLabel ? ' (' + contextLabel + ')' : '') + ': "' + raw + '" is een verouderde brevetnaam. De originele waarde blijft behouden.')
+          : ('Let op' + (contextLabel ? ' (' + contextLabel + ')' : '') + ': "' + raw + '" is geen bekende brevetnaam. De originele waarde blijft behouden.');
+        alert(melding);
+        return raw;
+      }
+      return genorm;
     }
-    return String(val || "Geen").trim() || "Geen";
+    return raw;
+  }
+
+  function normBrevet(val) {
+    var raw = String(val == null ? "" : val).trim();
+    if (!raw) return "Geen";
+    if (window.NNFCRekenen && typeof window.NNFCRekenen.normaliseerBrevet === "function") {
+      var genorm = window.NNFCRekenen.normaliseerBrevet(raw);
+      return genorm == null ? raw : genorm;
+    }
+    return raw;
   }
 
   function cmpBrevet(a, b) {
@@ -485,8 +506,12 @@ tbody tr:hover{background:var(--soft)}
   }
 
   function haalBerekening() {
+    var lokaleRegs = (window.NNFCRekenen && typeof window.NNFCRekenen.leesRegistratiesVoorJaar === "function")
+      ? window.NNFCRekenen.leesRegistratiesVoorJaar(jaar)
+      : [];
+    var alleRegs = klokkerRegistraties.concat(lokaleRegs);
     if (window.NNFCRekenen && typeof window.NNFCRekenen.berekenTijdenEnPunten === "function") {
-      return window.NNFCRekenen.berekenTijdenEnPunten(deelnemers, tafelData, klokkerRegistraties);
+      return window.NNFCRekenen.berekenTijdenEnPunten(deelnemers, tafelData, alleRegs);
     }
     return { rijen: [], perId: {}, tafel: tafelData };
   }
@@ -1009,7 +1034,7 @@ tbody tr:hover{background:var(--soft)}
       '</tbody></table></div></div>';
   }
 
-  function renderStap3() {
+  function renderStap3(berekening) {
     var lijst = deelnemers
       .filter(function(h) {
         if (!matchFilter(h)) return false;
@@ -1040,14 +1065,25 @@ tbody tr:hover{background:var(--soft)}
 
     var rows = lijst.map(function(h) {
       var u = uitslagen[h.id] || {};
+      var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+      var td = r.tafel || tafelData[h.id] || {};
       var hud = normBrevet(h.huidigBrevet);
       var opv = normBrevet(h.opvolgendBrevet);
       var hudOpts = BREVET_OPTIES.map(function(b) {
         return '<option value="' + esc(b) + '"' + (hud === b ? " selected" : "") + '>' + esc(b) + '</option>';
       }).join("");
+      if (BREVET_OPTIES.indexOf(hud) === -1) {
+        hudOpts = '<option value="' + esc(hud) + '" selected>' + esc(hud) + ' (waarschuwing)</option>' + hudOpts;
+      }
       var opvOpts = BREVET_KEUZE_OPTIES.map(function(b) {
         return '<option value="' + esc(b) + '"' + (opv === b ? " selected" : "") + '>' + esc(b) + '</option>';
       }).join("");
+      if (BREVET_KEUZE_OPTIES.indexOf(opv) === -1) {
+        opvOpts = '<option value="' + esc(opv) + '" selected>' + esc(opv) + ' (waarschuwing)</option>' + opvOpts;
+      }
+      var klokkerUitslag = td.brevetUitslag && td.brevetUitslag !== "Nog niet gezwommen"
+        ? ' <span class="chip">' + esc(td.brevetUitslag) + '</span>'
+        : "";
 
       return '<tr data-id="' + esc(h.id) + '">' +
         '<td><span class="chip">' + (h.startnummer != null ? ("#" + esc(h.startnummer)) : "—") + '</span></td>' +
@@ -1055,7 +1091,7 @@ tbody tr:hover{background:var(--soft)}
         '<td><span class="chip">' + esc(h.district || "—") + '</span></td>' +
         '<td><select class="js-huidig-brevet" style="width:auto;min-width:130px;margin:0;min-height:34px">' + hudOpts + '</select></td>' +
         '<td><select class="js-opvolgend-brevet" style="width:auto;min-width:140px;margin:0;min-height:34px;font-weight:700">' + opvOpts + '</select></td>' +
-        '<td><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" class="js-geslaagd"' + (u.geslaagd ? " checked" : "") + ' style="width:auto;min-height:auto;margin:0"> Geslaagd</label></td>' +
+        '<td><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" class="js-geslaagd"' + (u.geslaagd ? " checked" : "") + ' style="width:auto;min-height:auto;margin:0"> Geslaagd</label>' + klokkerUitslag + '</td>' +
       '</tr>';
     }).join("");
 
@@ -1484,7 +1520,7 @@ tbody tr:hover{background:var(--soft)}
         var id = tr && tr.getAttribute("data-id");
         var h = deelnemers.find(function(x) { return x.id === id; });
         if (!h) return;
-        var genorm = normBrevet(this.value);
+        var genorm = normBrevetMetWaarschuwing(this.value, h.roepnaam);
         h.huidigBrevet = genorm;
         h.opvolgendBrevet = volgendeBrevet(genorm, h.klasse);
         bewaarAlles("Brevet bijgewerkt");
@@ -1498,7 +1534,7 @@ tbody tr:hover{background:var(--soft)}
         var id = tr && tr.getAttribute("data-id");
         var h = deelnemers.find(function(x) { return x.id === id; });
         if (!h) return;
-        h.opvolgendBrevet = normBrevet(this.value);
+        h.opvolgendBrevet = normBrevetMetWaarschuwing(this.value, h.roepnaam);
         bewaarAlles("Brevet bijgewerkt");
       });
     });
@@ -1653,7 +1689,7 @@ tbody tr:hover{background:var(--soft)}
     var bodyHtml = "";
     if (actieveStap === 1) bodyHtml = renderStap1();
     else if (actieveStap === 2) bodyHtml = renderStap2(berekening);
-    else if (actieveStap === 3) bodyHtml = renderStap3();
+    else if (actieveStap === 3) bodyHtml = renderStap3(berekening);
     else if (actieveStap === 4) bodyHtml = renderStap4(berekening);
     else if (actieveStap === 5) bodyHtml = renderStap5(berekening);
     else if (actieveStap === 6) bodyHtml = renderStap6(berekening);
