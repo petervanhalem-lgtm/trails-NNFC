@@ -89,7 +89,7 @@ tbody tr:hover{background:var(--soft)}
 
 .toast{position:fixed;bottom:18px;right:18px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.22);z-index:99;display:none}
 </style>
-  <script src="nnfc-rekenen-v2.js"></script>
+<script src="nnfc-rekenen.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -366,6 +366,26 @@ function renderSlotBadge() {
   }
 }
 
+function verwerkBrevetWaarde(val, contextLabel) {
+  var raw = String(val == null ? '' : val).trim();
+  if (!raw) return 'Geen';
+  var isVerouderd = (window.NNFCRekenen && typeof window.NNFCRekenen.isVerouderdBrevet === 'function')
+    ? window.NNFCRekenen.isVerouderdBrevet(raw)
+    : /^(trialsbrevet|brevet\s*f|f)$/i.test(raw);
+  var genorm = (window.NNFCRekenen && typeof window.NNFCRekenen.normaliseerBrevet === 'function')
+    ? window.NNFCRekenen.normaliseerBrevet(raw)
+    : raw;
+
+  if (genorm == null) {
+    var melding = isVerouderd
+      ? ('Let op' + (contextLabel ? ' (' + contextLabel + ')' : '') + ': "' + raw + '" is een verouderde brevetnaam. De originele waarde blijft staan ter controle.')
+      : ('Let op' + (contextLabel ? ' (' + contextLabel + ')' : '') + ': "' + raw + '" is geen bekende brevetnaam. De originele waarde blijft staan ter controle.');
+    alert(melding);
+    return raw;
+  }
+  return genorm;
+}
+
 function bepaalMinimaalVolgendBrevet(huidig, klasse) {
   if (window.NNFCRekenen && typeof window.NNFCRekenen.volgendBrevetNa === "function") {
     return window.NNFCRekenen.volgendBrevetNa(huidig, klasse);
@@ -401,6 +421,9 @@ function volgendeStartnummer(klasse) {
 function normaliseerDeelnemer(h, fallbackId) {
   if (!h || typeof h !== 'object') return null;
   var nr = parseInt(h.startnummer != null ? h.startnummer : h.nr, 10);
+  var klasse = String(h.klasse || 'Open');
+  var huidigBrevet = String(h.huidigBrevet || 'Geen');
+  var opvolgendBrevet = String(h.opvolgendBrevet || bepaalMinimaalVolgendBrevet(huidigBrevet, klasse));
   return {
     id: String(h.id || fallbackId || ('h_' + Math.random().toString(36).slice(2, 7))),
     startnummer: !isNaN(nr) ? nr : null,
@@ -410,9 +433,9 @@ function normaliseerDeelnemer(h, fallbackId) {
     district: normaliseerDistrict(h.district),
     lidnr: String(h.lidnr || '—'),
     geslacht: String(h.geslacht || 'Reu'),
-    klasse: String(h.klasse || 'Open'),
-    huidigBrevet: String(h.huidigBrevet || 'Geen'),
-    opvolgendBrevet: String(h.opvolgendBrevet || bepaalMinimaalVolgendBrevet(h.huidigBrevet || 'Geen', h.klasse || 'Open')),
+    klasse: klasse,
+    huidigBrevet: huidigBrevet,
+    opvolgendBrevet: opvolgendBrevet,
     kcm: String(h.kcm || 'GEEN'),
     buitenMededinging: !!h.buitenMededinging,
     baan: String(h.baan || '1'),
@@ -792,12 +815,7 @@ function verwerkCsvTekst(tekst, modus) {
     var klasseRaw = cols[6] || 'Open';
     var klasse = KLASSEN_OPTIES.find(function(k) { return k.toLowerCase() === klasseRaw.toLowerCase(); }) || 'Open';
     var rawHuidig = String(cols[7] || 'Geen').trim();
-    if (/^(trialsbrevet|brevet\s*f)$/i.test(rawHuidig)) {
-      alert('Let op (regel ' + (i + 1) + '): "' + rawHuidig + '" is een verouderde brevetnaam. Controleer of dit Seaman Brevet moet zijn.');
-    }
-    var huidigBrevet = (window.NNFCRekenen && typeof window.NNFCRekenen.normaliseerBrevet === 'function')
-      ? window.NNFCRekenen.normaliseerBrevet(rawHuidig)
-      : rawHuidig;
+    var huidigBrevet = verwerkBrevetWaarde(rawHuidig, 'regel ' + (i + 1) + ', ' + roepnaam);
     var opvolgendBrevet = cols[8] || bepaalMinimaalVolgendBrevet(huidigBrevet, klasse);
     var baan = ['1','2','3','4','5'].indexOf(String(cols[9] || '').trim()) !== -1 ? String(cols[9]).trim() : '1';
     var nr = parseInt(cols[10], 10);
