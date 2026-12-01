@@ -50,6 +50,9 @@ h3{font-size:20px;margin:0;font-weight:700}
 .stip{color:var(--ok);font-size:16px;line-height:1}
 .jaar-pill.actief .stip{color:var(--acink)}
 .meta-lijn{font-size:14px;color:var(--mut);background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:8px 12px}
+.chip{display:inline-block;background:var(--soft);color:var(--ink);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
+.chip-ok{display:inline-block;background:rgba(31,122,77,0.15);color:var(--ok);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
+.chip-warn{display:inline-block;background:rgba(179,38,30,0.14);color:var(--bad);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
 
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 @media(max-width:960px){.grid3{grid-template-columns:1fr}}
@@ -87,6 +90,16 @@ h3{font-size:20px;margin:0;font-weight:700}
       <button type="button" id="btnVervers" onclick="verversNu()">Ververs</button>
     </div>
   </header>
+
+  <div class="box" style="padding:10px 16px;margin-bottom:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span id="fbStatusBadge"><span class="chip-warn">Verbinden...</span></span>
+        <span class="sub">Live gesynchroniseerd met Beheer, Wedstrijdtafel &amp; Banen</span>
+      </div>
+      <div class="sub">Jaar <span id="lblJaarStatus">2027</span></div>
+    </div>
+  </div>
 
   <!-- BESCHIKBARE JAREN & DATASTATUS -->
   <section class="box">
@@ -191,12 +204,50 @@ h3{font-size:20px;margin:0;font-weight:700}
     window._toastTimer = setTimeout(function() { el.style.display = "none"; }, 1600);
   }
 
-  try {
-    if (typeof firebase !== "undefined" && typeof firebaseConfig !== "undefined" && firebaseConfig.apiKey && firebaseConfig.apiKey !== "JOUW_API_KEY") {
-      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-      db = firebase.database();
+  var firebaseVerbonden = false;
+  var _jaarStatusRefs = [];
+
+  function updateFbBadge(live) {
+    firebaseVerbonden = !!live;
+    var el = document.getElementById("fbStatusBadge");
+    if (!el) return;
+    if (firebaseVerbonden) {
+      el.innerHTML = '<span class="chip-ok">Live Firebase</span>';
+    } else if (db) {
+      el.innerHTML = '<span class="chip">Firebase bezig...</span>';
+    } else {
+      el.innerHTML = '<span class="chip-warn">Geen Firebase</span>';
     }
-  } catch (e) {}
+  }
+
+  function koppelVerbindingsStatus() {
+    if (!db) return;
+    try {
+      db.ref(".info/connected").on("value", function(snap) {
+        updateFbBadge(!!snap.val());
+      });
+    } catch (e) {}
+  }
+
+  function initFirebase() {
+    try {
+      if (typeof firebase !== "undefined" && typeof firebaseConfig !== "undefined" && firebaseConfig.apiKey && firebaseConfig.apiKey !== "JOUW_API_KEY") {
+        var wasLeeg = !db;
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        koppelVerbindingsStatus();
+        updateFbBadge(true);
+        if (wasLeeg) {
+          laadOverzichtJaren();
+        }
+        return;
+      }
+    } catch (e) {}
+    updateFbBadge(false);
+  }
+
+  window.initFirebase = initFirebase;
+  initFirebase();
 
   function isGeldigJaar(y) {
     return /^20\d{2}$/.test(String(y == null ? "" : y).trim());
@@ -257,6 +308,8 @@ h3{font-size:20px;margin:0;font-weight:700}
   function updateLinks(yStr) {
     var lbl = document.getElementById("lblJaar");
     if (lbl) lbl.textContent = yStr;
+    var stLbl = document.getElementById("lblJaarStatus");
+    if (stLbl) stLbl.textContent = yStr;
     if (window.NNFCJaarNav && typeof window.NNFCJaarNav.werkLinksBij === "function") {
       window.NNFCJaarNav.werkLinksBij(yStr);
       return;
@@ -331,11 +384,26 @@ h3{font-size:20px;margin:0;font-weight:700}
     }
   }
 
+  function stopJaarStatusListeners() {
+    _jaarStatusRefs.forEach(function(r) {
+      try { r.off(); } catch (e) {}
+    });
+    _jaarStatusRefs = [];
+  }
+
+  function telWaarde(val) {
+    if (!val) return 0;
+    if (Array.isArray(val)) return val.filter(Boolean).length;
+    if (typeof val === "object") return Object.keys(val).filter(function(k) { return !!val[k]; }).length;
+    return 0;
+  }
+
   function laadFirebaseJaarStatus(yStr, cb) {
     if (!db) {
       if (cb) cb();
       return;
     }
+    koppelVerbindingsStatus();
     var pending = 2;
     function done() {
       pending -= 1;
@@ -343,14 +411,8 @@ h3{font-size:20px;margin:0;font-weight:700}
     }
     try {
       db.ref("wedstrijd/beheer_deelnemers_" + yStr).once("value", function(snap) {
-        var val = snap.val();
-        if (!val) {
-          aantalPerJaar[yStr] = 0;
-        } else if (Array.isArray(val)) {
-          aantalPerJaar[yStr] = val.filter(Boolean).length;
-        } else if (typeof val === "object") {
-          aantalPerJaar[yStr] = Object.keys(val).filter(function(k) { return !!val[k]; }).length;
-        }
+        updateFbBadge(true);
+        aantalPerJaar[yStr] = telWaarde(snap.val());
         done();
       }, done);
     } catch (e) {
@@ -358,6 +420,7 @@ h3{font-size:20px;margin:0;font-weight:700}
     }
     try {
       db.ref("wedstrijd/slot_" + yStr).once("value", function(snap) {
+        updateFbBadge(true);
         var s = snap.val();
         if (s && typeof s.vergrendeld === "boolean") {
           slotPerJaar[yStr] = !!s.vergrendeld;
@@ -369,10 +432,41 @@ h3{font-size:20px;margin:0;font-weight:700}
     }
   }
 
-  function laadOverzichtJaren() {
+  function startLiveJaarListeners(jarenLijst) {
     if (!db) return;
+    stopJaarStatusListeners();
+    koppelVerbindingsStatus();
+    (jarenLijst || ["2026", "2027", "2028"]).forEach(function(yStr) {
+      try {
+        var rD = db.ref("wedstrijd/beheer_deelnemers_" + yStr);
+        rD.on("value", function(snap) {
+          updateFbBadge(true);
+          aantalPerJaar[yStr] = telWaarde(snap.val());
+          renderStartscherm();
+        });
+        _jaarStatusRefs.push(rD);
+
+        var rS = db.ref("wedstrijd/slot_" + yStr);
+        rS.on("value", function(snap) {
+          updateFbBadge(true);
+          var s = snap.val();
+          if (s && typeof s.vergrendeld === "boolean") {
+            slotPerJaar[yStr] = !!s.vergrendeld;
+            renderStartscherm();
+          }
+        });
+        _jaarStatusRefs.push(rS);
+      } catch (e) {}
+    });
+  }
+
+  function laadOverzichtJaren() {
+    if (!db) initFirebase();
+    if (!db) return;
+    koppelVerbindingsStatus();
     try {
-      db.ref("wedstrijd/actief_jaar").once("value", function(snap) {
+      db.ref("wedstrijd/actief_jaar").on("value", function(snap) {
+        updateFbBadge(true);
         var v = snap.val();
         if (v && isGeldigJaar(v)) {
           dbActiefJaar = String(v).trim();
@@ -385,7 +479,14 @@ h3{font-size:20px;margin:0;font-weight:700}
         renderStartscherm();
       });
     } catch (e) {}
-    ["2026", "2027", "2028"].forEach(function(yStr) {
+    var doeljaren = toonAlleJaren
+      ? Array.from({ length: 15 }, function(_, idx) { return String(2026 + idx); })
+      : ["2026", "2027", "2028"];
+    if (doeljaren.indexOf(String(jaar)) === -1 && isGeldigJaar(jaar)) {
+      doeljaren.push(String(jaar));
+    }
+    startLiveJaarListeners(doeljaren);
+    doeljaren.forEach(function(yStr) {
       laadFirebaseJaarStatus(yStr, renderStartscherm);
     });
   }
@@ -396,6 +497,7 @@ h3{font-size:20px;margin:0;font-weight:700}
     jaar = yStr;
     bewaarActiefJaar(jaar, true);
     renderStartscherm();
+    laadOverzichtJaren();
     laadFirebaseJaarStatus(jaar, renderStartscherm);
   };
 
@@ -403,6 +505,7 @@ h3{font-size:20px;margin:0;font-weight:700}
     jaar = selJaarEl.value;
     bewaarActiefJaar(jaar, true);
     renderStartscherm();
+    laadOverzichtJaren();
     laadFirebaseJaarStatus(jaar, function() {
       renderStartscherm();
       toonToast("Jaar " + jaar + " ververst");
