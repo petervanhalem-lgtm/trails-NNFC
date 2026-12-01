@@ -162,6 +162,7 @@ h3{font-size:20px;margin:0;font-weight:700}
 <div id="toast" class="toast">Ververst</div>
 
 <script src="config.js"></script>
+<script src="nnfc-jaar-nav.js"></script>
 <script>
 (function() {
   "use strict";
@@ -207,6 +208,9 @@ h3{font-size:20px;margin:0;font-weight:700}
       var q = params.get("jaar") || params.get("y") || params.get("year");
       if (isGeldigJaar(q)) return String(q).trim();
     } catch (e) {}
+    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJaar === "function") {
+      return window.NNFCJaarNav.bepaalStartJaar(dbActiefJaar || "2027");
+    }
     if (isGeldigJaar(dbActiefJaar)) return String(dbActiefJaar).trim();
     return "2027";
   }
@@ -215,7 +219,9 @@ h3{font-size:20px;margin:0;font-weight:700}
     if (!isGeldigJaar(y)) return;
     var s = String(y).trim();
     dbActiefJaar = s;
-    if (updateUrl && window.history && window.history.replaceState) {
+    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.bewaarActiefJaar === "function") {
+      window.NNFCJaarNav.bewaarActiefJaar(s, updateUrl);
+    } else if (updateUrl && window.history && window.history.replaceState) {
       try {
         var url = new URL(window.location.href);
         url.searchParams.set("jaar", s);
@@ -251,6 +257,10 @@ h3{font-size:20px;margin:0;font-weight:700}
   function updateLinks(yStr) {
     var lbl = document.getElementById("lblJaar");
     if (lbl) lbl.textContent = yStr;
+    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.werkLinksBij === "function") {
+      window.NNFCJaarNav.werkLinksBij(yStr);
+      return;
+    }
     document.querySelectorAll("a.btn-link").forEach(function(a) {
       var href = a.getAttribute("href") || "";
       if (href.indexOf("index.html") !== -1) return;
@@ -302,6 +312,11 @@ h3{font-size:20px;margin:0;font-weight:700}
         toggleBtn.addEventListener("click", function() {
           toonAlleJaren = !toonAlleJaren;
           renderStartscherm();
+          if (toonAlleJaren) {
+            for (var yy = 2026; yy <= 2040; yy++) {
+              laadFirebaseJaarStatus(String(yy), renderStartscherm);
+            }
+          }
         });
       }
     }
@@ -396,6 +411,18 @@ h3{font-size:20px;margin:0;font-weight:700}
 
   renderStartscherm();
   laadOverzichtJaren();
+
+  if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === "function") {
+    window.NNFCJaarNav.installeerTerugEnSyncListeners(function(actueelJaar) {
+      if (actueelJaar && actueelJaar !== jaar && isGeldigJaar(actueelJaar)) {
+        jaar = actueelJaar;
+        renderStartscherm();
+        laadFirebaseJaarStatus(jaar, renderStartscherm);
+      } else {
+        updateLinks(jaar);
+      }
+    }, standaardJaar);
+  }
 })();
 </script>
 </body>
