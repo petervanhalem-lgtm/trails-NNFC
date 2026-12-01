@@ -59,7 +59,7 @@ h2{font-size:18px;margin:16px 0 6px}
 .box{background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:14px;margin-top:10px}
 input,select{font:inherit;color:var(--ink);background:var(--sf);border:2px solid var(--ln);border-radius:10px;padding:10px;width:100%;margin-bottom:8px}
 </style>
-  <script src="nnfc-rekenen-v2.js"></script>
+<script src="nnfc-rekenen.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -209,21 +209,54 @@ function initFirebase() {
 
 function dog(id) { return DOGS.find(function(d) { return String(d.id) === String(id); }); }
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
-function fmt(cs) { var m = Math.floor(cs / 6000), s = Math.floor(cs % 6000 / 100), c = cs % 100; return m ? m + ':' + pad(s) + ',' + pad(c) : s + ',' + pad(c); }
+
+function fmt(cs) {
+  if (window.NNFCRekenen && typeof window.NNFCRekenen.formatCs === 'function') {
+    return window.NNFCRekenen.formatCs(cs);
+  }
+  var m = Math.floor(cs / 6000), s = Math.floor(cs % 6000 / 100), c = cs % 100;
+  return m ? m + ':' + pad(s) + ',' + pad(c) : s + ',' + pad(c);
+}
 
 function parse(str) {
   if (!str) return null;
-  var n = ('0000' + str).slice(-Math.max(4, str.length));
-  var c = +n.slice(-2), s = +n.slice(-4, -2), m = +n.slice(0, -4) || 0;
-  if (s > 59) return { err: 'Seconden moeten onder 60 liggen.' };
-  var t = m * 6000 + s * 100 + c;
-  if (t === 0) return { err: 'Een tijd van 0,00 is niet mogelijk.' };
-  return { cs: t, ms: t * 10 };
+  if (window.NNFCRekenen && typeof window.NNFCRekenen.parseTijdNaarCs === 'function') {
+    var clean = String(str).trim();
+    if (/^\d+$/.test(clean)) {
+      var n = ('0000' + clean).slice(-Math.max(4, clean.length));
+      var c = +n.slice(-2), s = +n.slice(-4, -2), m = +n.slice(0, -4) || 0;
+      if (s > 59) return { err: 'Seconden moeten onder 60 liggen.' };
+      var t = m * 6000 + s * 100 + c;
+      if (t === 0) return { err: 'Een tijd van 0,00 is niet mogelijk.' };
+      return { cs: t, ms: t * 10 };
+    }
+    var parsedCs = window.NNFCRekenen.parseTijdNaarCs(clean);
+    if (parsedCs === 0) return { err: 'Een tijd van 0,00 is niet mogelijk.' };
+    if (parsedCs != null && !isNaN(parsedCs)) {
+      return { cs: parsedCs, ms: parsedCs * 10 };
+    }
+    return { err: 'Ongeldige tijdnotatie.' };
+  }
+  var n2 = ('0000' + str).slice(-Math.max(4, str.length));
+  var c2 = +n2.slice(-2), s2 = +n2.slice(-4, -2), m2 = +n2.slice(0, -4) || 0;
+  if (s2 > 59) return { err: 'Seconden moeten onder 60 liggen.' };
+  var t2 = m2 * 6000 + s2 * 100 + c2;
+  if (t2 === 0) return { err: 'Een tijd van 0,00 is niet mogelijk.' };
+  return { cs: t2, ms: t2 * 10 };
 }
 
 function now() { return new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); }
 
+function bewaarLokaleRegistratie(data) {
+  if (window.NNFCRekenen && typeof window.NNFCRekenen.bewaarLokaleRegistratie === 'function') {
+    window.NNFCRekenen.bewaarLokaleRegistratie(JAAR, data);
+  }
+}
+
 function enqueue(padNaam, data) {
+  if (padNaam === 'registraties') {
+    bewaarLokaleRegistratie(data);
+  }
   outbox.push({ pad: padNaam, data: data });
   flushOutbox();
 }
