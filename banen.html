@@ -131,6 +131,16 @@ tbody tr.cur{background:var(--cur)!important;color:var(--curink)!important;font-
     </button>
   </nav>
 
+  <div class="box" style="padding:10px 16px;margin-bottom:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span id="fbStatusBadge"><span class="chip-warn">Verbinden...</span></span>
+        <span class="sub">Live gesynchroniseerd met Beheer &amp; Wedstrijdtafel</span>
+      </div>
+      <div class="sub">Jaar <span id="lblJaarStatus">2027</span></div>
+    </div>
+  </div>
+
   <div id="appContent"></div>
 
   <section class="box" aria-label="Bijlagen bij het waterwerkreglement">
@@ -195,13 +205,45 @@ function toonToast(msg) {
   window._toastTimer = setTimeout(function() { el.style.display = 'none'; }, 1800);
 }
 
+var firebaseVerbonden = false;
+
+function updateFbBadge(live) {
+  firebaseVerbonden = !!live;
+  var el = document.getElementById('fbStatusBadge');
+  if (!el) return;
+  if (firebaseVerbonden) {
+    el.innerHTML = '<span class="chip-ok">Live Firebase</span>';
+  } else if (db) {
+    el.innerHTML = '<span class="chip">Firebase bezig...</span>';
+  } else {
+    el.innerHTML = '<span class="chip-warn">Geen Firebase</span>';
+  }
+}
+
+function koppelVerbindingsStatus() {
+  if (!db) return;
+  try {
+    db.ref('.info/connected').on('value', function(snap) {
+      updateFbBadge(!!snap.val());
+    });
+  } catch (e) {}
+}
+
 function initFirebase() {
   try {
     if (typeof firebase !== 'undefined' && typeof firebaseConfig !== 'undefined' && firebaseConfig.apiKey && firebaseConfig.apiKey !== "JOUW_API_KEY") {
+      var wasLeeg = !db;
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       db = firebase.database();
+      koppelVerbindingsStatus();
+      updateFbBadge(true);
+      if (wasLeeg && typeof jaar !== 'undefined' && typeof startListeners === 'function') {
+        startListeners();
+      }
+      return;
     }
   } catch (e) {}
+  updateFbBadge(false);
 }
 initFirebase();
 
@@ -259,6 +301,8 @@ var selPinBaanEl = document.getElementById('selPinBaan');
 
 function zetJaarLabels(yStr) {
   document.getElementById('lblJaar').textContent = yStr;
+  var stLbl = document.getElementById('lblJaarStatus');
+  if (stLbl) stLbl.textContent = yStr;
   document.getElementById('lblJaarBijlagen').textContent = yStr;
   document.getElementById('lblJaarPin').textContent = yStr;
   document.getElementById('lblLinkJaar').textContent = yStr;
@@ -351,10 +395,13 @@ function stopListeners() {
 
 function startListeners() {
   stopListeners();
+  if (!db) initFirebase();
   if (!db || !jaar) return;
+  koppelVerbindingsStatus();
   try {
     var rD = db.ref('wedstrijd/beheer_deelnemers_' + jaar);
     rD.on('value', function(snap) {
+      updateFbBadge(true);
       var val = snap.val();
       deelnemers = !val ? [] : (Array.isArray(val) ? val.filter(Boolean) : Object.keys(val).map(function(k) { return val[k]; }).filter(Boolean));
       render();
@@ -413,13 +460,20 @@ function wisselJaar() {
     window.NNFCJaarNav.bewaarActiefJaar(jaar, true);
   }
   zetJaarLabels(jaar);
-  laadJaarBasis();
+  deelnemers = [];
+  banenStatus = {};
+  tafelData = {};
+  registraties = {};
+  jaarSlot = String(jaar) === '2026'
+    ? { vergrendeld: true, datum: '2026', toelichting: 'Vergrendeld' }
+    : { vergrendeld: false, datum: '', toelichting: '' };
+  if (!db) initFirebase();
   startListeners();
   render();
 }
 
 function verversNu() {
-  laadJaarBasis();
+  if (!db) initFirebase();
   startListeners();
   render();
   toonToast('Banen ' + jaar + ' ververst');
