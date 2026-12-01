@@ -515,12 +515,22 @@ function renderOverzichtAlleBanen(berekening) {
           var r = berekening && berekening.perId && berekening.perId[h.id];
           return r && typeof r.totaalCs === 'number';
         }).length;
-    var totaalCnt = typeof st.totaal === 'number' ? st.totaal : lijst.length;
-    var actieveLabel = st.nuHond || '';
+    var totaalCnt = (typeof st.totaal === 'number' && (st.totaal > 0 || lijst.length === 0)) ? st.totaal : lijst.length;
+    var actieveLabel = (st.nuHond && String(st.nuHond).toLowerCase() !== 'klaar') ? st.nuHond : '';
     if (!actieveLabel) {
-      var actieveNr = st.actiefStartnr || st.startnummer || (lijst[0] ? (lijst[0].startnummer || lijst[0].nr) : '');
-      var actieveHond = lijst.find(function(h) { return String(h.startnummer || h.nr) === String(actieveNr); });
-      actieveLabel = actieveHond ? ('#' + (actieveHond.startnummer || actieveHond.nr) + ' ' + (actieveHond.roepnaam || actieveHond.naam || '')) : 'Geen actieve hond';
+      var actieveNr = st.actiefStartnr || st.startnummer || '';
+      var actieveHond = actieveNr
+        ? lijst.find(function(h) { return String(h.startnummer || h.nr) === String(actieveNr); })
+        : null;
+      if (actieveHond) {
+        actieveLabel = '#' + (actieveHond.startnummer || actieveHond.nr) + ' ' + (actieveHond.roepnaam || actieveHond.naam || '');
+      } else if (st.nuHond) {
+        actieveLabel = st.nuHond;
+      } else if (lijst[0]) {
+        actieveLabel = '#' + (lijst[0].startnummer || lijst[0].nr) + ' ' + (lijst[0].roepnaam || lijst[0].naam || '');
+      } else {
+        actieveLabel = 'Geen actieve hond';
+      }
     }
     var oefBadge = st.oefening ? (' · Oef. ' + esc(st.oefening)) : '';
 
