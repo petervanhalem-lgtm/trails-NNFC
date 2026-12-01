@@ -571,6 +571,7 @@ function stopFirebaseListeners() {
 
 function startFirebaseListeners() {
   stopFirebaseListeners();
+  if (!db) initFirebase();
   if (!db || !jaar) return;
   try {
     var rActief = db.ref('wedstrijd/actief_jaar');
@@ -898,19 +899,69 @@ function handleJsonHerstel(inputEl) {
   reader.onload = function(e) {
     try {
       var data = JSON.parse(e.target.result);
-      if (Array.isArray(data.deelnemers)) {
-        deelnemers = data.deelnemers.map(function(item, idx) {
+      var ls = (data && data.localStorageKeys && typeof data.localStorageKeys === 'object') ? data.localStorageKeys : {};
+      var bronDeelnemers = Array.isArray(data.deelnemers)
+        ? data.deelnemers
+        : (Array.isArray(ls['nnfc_deelnemers_' + jaar]) ? ls['nnfc_deelnemers_' + jaar] : (Array.isArray(ls.nnfc_deelnemers_2027) ? ls.nnfc_deelnemers_2027 : null));
+
+      var bronBaanIndeling = (data && data.baanIndeling && data.baanIndeling.banen)
+        ? data.baanIndeling
+        : ((ls['nnfc_baanindeling_' + jaar] && ls['nnfc_baanindeling_' + jaar].banen)
+            ? ls['nnfc_baanindeling_' + jaar]
+            : ((ls.nnfc_baanindeling_2027 && ls.nnfc_baanindeling_2027.banen) ? ls.nnfc_baanindeling_2027 : null));
+
+      var bronTafel = (data && data.tafelData && typeof data.tafelData === 'object')
+        ? data.tafelData
+        : ((ls['nnfc_tafel_' + jaar] && typeof ls['nnfc_tafel_' + jaar] === 'object')
+            ? ls['nnfc_tafel_' + jaar]
+            : ((ls.nnfc_tafel_2027 && typeof ls.nnfc_tafel_2027 === 'object') ? ls.nnfc_tafel_2027 : null));
+
+      var bronSlot = (data && data.slot && typeof data.slot === 'object')
+        ? data.slot
+        : ((ls['nnfc_slot_' + jaar] && typeof ls['nnfc_slot_' + jaar] === 'object')
+            ? ls['nnfc_slot_' + jaar]
+            : ((ls.nnfc_slot_2027 && typeof ls.nnfc_slot_2027 === 'object') ? ls.nnfc_slot_2027 : null));
+
+      if (!bronDeelnemers && !bronBaanIndeling) {
+        toonToast('Geen herkende deelnemers of baanindeling in JSON');
+        inputEl.value = '';
+        return;
+      }
+
+      if (Array.isArray(bronDeelnemers)) {
+        deelnemers = bronDeelnemers.map(function(item, idx) {
           return normaliseerDeelnemer(item, 'rst_' + idx);
         }).filter(Boolean);
       }
-      if (data.baanIndeling && data.baanIndeling.banen) {
+
+      if (bronBaanIndeling && bronBaanIndeling.banen) {
         baanIndeling = {
-          banen: Object.assign({ "1": [], "2": [], "3": [], "4": [], "5": [] }, data.baanIndeling.banen),
-          bijlagen: Object.assign({ b1: "", b2: "", b3: "" }, data.baanIndeling.bijlagen || {})
+          banen: Object.assign({ "1": [], "2": [], "3": [], "4": [], "5": [] }, bronBaanIndeling.banen),
+          bijlagen: Object.assign({ b1: "", b2: "", b3: "" }, bronBaanIndeling.bijlagen || {})
         };
         bewaarBaanIndeling();
       }
-      bewaarDeelnemers('Back-up hersteld voor ' + jaar);
+
+      if (db && bronTafel) {
+        try {
+          db.ref('wedstrijd/tafel_status_' + jaar).set(bronTafel);
+        } catch (errTafel) {}
+      }
+
+      if (db && bronSlot && typeof bronSlot.vergrendeld === 'boolean') {
+        try {
+          jaarSlot = {
+            vergrendeld: !!bronSlot.vergrendeld,
+            datum: new Date().toISOString().slice(0, 10),
+            toelichting: String(bronSlot.notitie || bronSlot.toelichting || '')
+          };
+          db.ref('wedstrijd/slot_' + jaar).set(jaarSlot);
+          db.ref('wedstrijd/vergrendelde_jaren/' + jaar).set(!!bronSlot.vergrendeld);
+          renderSlotBadge();
+        } catch (errSlot) {}
+      }
+
+      bewaarDeelnemers('Back-up hersteld voor ' + jaar + ' (' + deelnemers.length + ' deelnemers)');
     } catch (err) {
       toonToast('Ongeldig JSON-bestand');
     }
