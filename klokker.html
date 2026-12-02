@@ -35,6 +35,7 @@ button:disabled{opacity:.4;cursor:default}
 .disp .t.ph{color:var(--mut);opacity:.55}
 .msg{min-height:22px;font-size:16px;color:var(--mut);margin-top:4px}
 .msg.err{color:var(--bad);font-weight:600}
+.ui-melding{background:rgba(179,38,30,0.12);border:2px solid var(--bad);color:var(--bad);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:16px;font-weight:600}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .pad button{min-height:66px;font-size:28px}
 .acts,.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -95,8 +96,17 @@ function fresh() { return { ex: 'A', tab: 'reg', ox: { A: mk(), B: mk(), C: mk()
 var S = fresh();
 var outbox = [];
 var inp = '', conf = null, confStep = 1, corrId = null, msgOpen = false, sending = false;
+var uiMelding = '';
 var vergrendeldJaarMap = null;
 var vergrendeldSlot = null;
+
+function zetMelding(tekst) {
+  uiMelding = String(tekst || '').trim();
+}
+
+function wisMelding() {
+  uiMelding = '';
+}
 
 function isBrevetHond(d) {
   return ['Brevet B', 'Brevet C', 'Brevet D', 'Brevet E', 'Seaman Brevet'].indexOf(d.opvolgendBrevet) !== -1;
@@ -318,7 +328,7 @@ function isJaarVergrendeld() {
 
 function waarschuwVergrendeld() {
   if (isJaarVergrendeld()) {
-    alert('Wedstrijdjaar ' + JAAR + ' is afgesloten en vergrendeld (alleen-lezen). Open Beheer / Admin om het jaar te ontgrendelen indien nodig.');
+    zetMelding('Wedstrijdjaar ' + JAAR + ' is afgesloten en vergrendeld (alleen-lezen). Open Beheer / Admin om het jaar te ontgrendelen indien nodig.');
     return true;
   }
   return false;
@@ -363,6 +373,10 @@ function render() {
     '<div><h1>Baan ' + esc(BAAN_NR) + (klassen ? ', ' + esc(klassen) : '') + '</h1>' +
     '<p class="sub">' + (DOGS.length ? ('Oefening ' + esc(S.ex) + ': ' + done + ' van ' + relDogs.length + ' gedaan') : 'Wacht op aanmelding bij tafel') + '</p></div></div>' +
     '<div style="display:flex;gap:6px;align-items:center"><span id="syncBadge" class="sync ' + (boxLen ? 'pend' : '') + '">' + (boxLen ? 'Wachtrij: ' + boxLen : (db ? 'Live' : 'Lokaal')) + '</span>' + menuLink + '</div></div>';
+
+  if (uiMelding) {
+    h += '<div class="ui-melding" role="alert">' + esc(uiMelding) + '</div>';
+  }
 
   h += '<div class="seg">' + ['A', 'B', 'C', 'BREVET'].map(function(x) {
     var lbl = x === 'BREVET' ? 'Brevet' : ('Oef. ' + x);
@@ -464,10 +478,11 @@ function lijst(o, relDogs) {
 document.getElementById('app').addEventListener('click', function(e) {
   var b = e.target.closest('button');
   if (!b) return;
+  wisMelding();
   var a = b.dataset.a, v = b.dataset.v, o = S.ox[S.ex];
   var mutatieActies = ['k', 'del', 'clr', 'ct', 'cok', 'cw', 'step2', 'yes', 'mv', 'msgopen', 'msgsend', 'corropen', 'corrsend'];
   if (mutatieActies.indexOf(a) !== -1 && waarschuwVergrendeld()) {
-    pasKlokkerLockToe();
+    render();
     return;
   }
 
@@ -543,7 +558,11 @@ document.getElementById('app').addEventListener('click', function(e) {
   else if (a === 'corrsend') {
     var raw = document.getElementById('corrInp').value.replace(/\D/g, '');
     var parsed = parse(raw);
-    if (!parsed || !parsed.cs) { alert(parsed ? parsed.err : 'Voer een geldige tijd in.'); return; }
+    if (!parsed || !parsed.cs) {
+      zetMelding(parsed ? parsed.err : 'Voer een geldige tijd in.');
+      render();
+      return;
+    }
     var cd2 = dog(corrId), oldR2 = o.res[corrId];
     enqueue('meldingen', {
       id: 'CORR_' + BAAN_NR + '_' + Date.now(),
