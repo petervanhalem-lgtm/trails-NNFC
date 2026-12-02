@@ -279,6 +279,7 @@ tbody tr:hover{background:var(--soft)}
   var dbActiefJaar = null;
   var _refs = [];
   var _toastTimer = null;
+  var _verbindingGekoppeld = false;
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -301,19 +302,34 @@ tbody tr:hover{background:var(--soft)}
   function updateFbBadge(verbonden) {
     var el = document.getElementById("fbStatusBadge");
     if (!el) return;
-    el.innerHTML = verbonden
-      ? '<span class="chip-ok">Live Firebase</span>'
-      : '<span class="chip-warn">Geen Firebase</span>';
+    if (verbonden) {
+      el.innerHTML = '<span class="chip-ok">Live Firebase</span>';
+    } else if (db) {
+      el.innerHTML = '<span class="chip">Firebase bezig...</span>';
+    } else {
+      el.innerHTML = '<span class="chip-warn">Geen Firebase</span>';
+    }
+  }
+
+  function koppelVerbindingsStatus() {
+    if (!db || _verbindingGekoppeld) return;
+    _verbindingGekoppeld = true;
+    try {
+      db.ref(".info/connected").on("value", function(snap) {
+        updateFbBadge(!!snap.val());
+      });
+    } catch (e) {}
   }
 
   function initFirebase() {
     try {
       if (typeof firebase !== "undefined" && typeof firebaseConfig !== "undefined" && firebaseConfig.apiKey && firebaseConfig.apiKey !== "JOUW_API_KEY") {
+        var wasLeeg = !db;
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        var wasVerbonden = !!db;
         db = firebase.database();
+        koppelVerbindingsStatus();
         updateFbBadge(true);
-        if (!wasVerbonden && typeof startFirebaseListeners === "function" && typeof jaar !== "undefined") {
+        if (wasLeeg && typeof startFirebaseListeners === "function" && typeof jaar !== "undefined") {
           startFirebaseListeners();
         }
         return;
@@ -540,7 +556,7 @@ tbody tr:hover{background:var(--soft)}
           updates[h.id] = h;
           if (h.startnummer != null) kcmMap[String(h.startnummer)] = h.kcm || "GEEN";
           var bKey = "baan_" + String(h.baan || "1");
-          if (baanLijsten[bKey] && h.aanwezig) {
+          if (baanLijsten[bKey]) {
             baanLijsten[bKey].push({
               nr: h.startnummer,
               roepnaam: h.roepnaam,
@@ -548,7 +564,8 @@ tbody tr:hover{background:var(--soft)}
               klasse: h.klasse || "",
               geslacht: h.geslacht || "",
               opvolgendBrevet: h.opvolgendBrevet || "",
-              buitenMededinging: !!h.buitenMededinging
+              buitenMededinging: !!h.buitenMededinging,
+              aanwezig: !!h.aanwezig
             });
           }
         });
@@ -573,7 +590,9 @@ tbody tr:hover{background:var(--soft)}
 
   function startFirebaseListeners() {
     stopFirebaseListeners();
+    if (!db) initFirebase();
     if (!db || !jaar) return;
+    koppelVerbindingsStatus();
 
     try {
       var rActief = db.ref("wedstrijd/actief_jaar");
@@ -582,6 +601,15 @@ tbody tr:hover{background:var(--soft)}
         var v = snap.val();
         if (v && isGeldigJaar(v)) {
           dbActiefJaar = String(v).trim();
+          var params = new URLSearchParams(window.location.search || "");
+          if (!params.get("jaar") && !params.get("y") && !params.get("year") && selJaarEl.value !== dbActiefJaar) {
+            jaar = dbActiefJaar;
+            selJaarEl.value = jaar;
+            bewaarActiefJaar(jaar, false);
+            zetJaarLabels(jaar);
+            startFirebaseListeners();
+            render();
+          }
         }
       });
       _refs.push(rActief);
@@ -695,6 +723,18 @@ tbody tr:hover{background:var(--soft)}
         }
       });
       _refs.push(rSlot);
+
+      var rVergrendeldMap = db.ref("wedstrijd/vergrendelde_jaren/" + jaar);
+      rVergrendeldMap.on("value", function(snap) {
+        updateFbBadge(true);
+        var v = snap.val();
+        if (typeof v === "boolean" && jaarSlot.vergrendeld !== v) {
+          jaarSlot = Object.assign({}, jaarSlot, { vergrendeld: v });
+          renderSlotBadge();
+          render();
+        }
+      });
+      _refs.push(rVergrendeldMap);
     } catch (e) {
       updateFbBadge(false);
     }
@@ -704,6 +744,9 @@ tbody tr:hover{background:var(--soft)}
     jaar = selJaarEl.value;
     bewaarActiefJaar(jaar, true);
     zetJaarLabels(jaar);
+    if (db) {
+      try { db.ref("wedstrijd/actief_jaar").set(jaar); } catch (e) {}
+    }
     laadStandaardJaarStatus();
     startFirebaseListeners();
     render();
