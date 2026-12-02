@@ -59,20 +59,22 @@ h2{font-size:18px;margin:16px 0 6px}
 .box{background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:14px;margin-top:10px}
 input,select{font:inherit;color:var(--ink);background:var(--sf);border:2px solid var(--ln);border-radius:10px;padding:10px;width:100%;margin-bottom:8px}
 </style>
+<script src="config.js"></script>
 <script src="nnfc-rekenen.js"></script>
+<script src="nnfc-firebase-data.js"></script>
+<script src="nnfc-jaar-nav.js"></script>
 </head>
 <body>
 <div id="app"></div>
-<script src="config.js"></script>
-<script src="nnfc-jaar-nav.js"></script>
 <script>
+var STANDAARD_JAAR = '2027';
 var params = new URLSearchParams(window.location.search);
 var BAAN_NR = String(params.get('baan') || '1').replace(/[^1-5]/g, '') || '1';
 var IS_ADMIN = params.get('admin') === '1';
 var rawJaarParam = params.get('jaar');
 var fallbackJaar = (window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJaar === 'function')
-  ? window.NNFCJaarNav.bepaalStartJaar('2026')
-  : '2026';
+  ? window.NNFCJaarNav.bepaalStartJaar(STANDAARD_JAAR)
+  : STANDAARD_JAAR;
 var JAAR = (rawJaarParam && /^20\d{2}$/.test(rawJaarParam.trim())) ? rawJaarParam.trim() : fallbackJaar;
 document.title = 'Baan ' + BAAN_NR + ' (' + JAAR + ') – NNFC Klokkersscherm';
 var LOGO = 'nnfc-logo.png';
@@ -93,7 +95,8 @@ function fresh() { return { ex: 'A', tab: 'reg', ox: { A: mk(), B: mk(), C: mk()
 var S = fresh();
 var outbox = [];
 var inp = '', conf = null, confStep = 1, corrId = null, msgOpen = false, sending = false;
-var remoteSlot = null;
+var vergrendeldJaarMap = null;
+var vergrendeldSlot = null;
 
 function isBrevetHond(d) {
   return ['Brevet B', 'Brevet C', 'Brevet D', 'Brevet E', 'Seaman Brevet'].indexOf(d.opvolgendBrevet) !== -1;
@@ -194,12 +197,16 @@ function initFirebase() {
         }
       });
 
+      db.ref('wedstrijd/vergrendelde_jaren/' + JAAR).on('value', function(snap) {
+        var vVal = snap.val();
+        vergrendeldJaarMap = (typeof vVal === 'boolean') ? vVal : null;
+        render();
+      });
+
       db.ref('wedstrijd/slot_' + JAAR).on('value', function(snap) {
         var sVal = snap.val();
-        if (sVal && typeof sVal.vergrendeld === 'boolean') {
-          remoteSlot = sVal.vergrendeld;
-          render();
-        }
+        vergrendeldSlot = (sVal && typeof sVal.vergrendeld === 'boolean') ? sVal.vergrendeld : null;
+        render();
       });
 
       flushOutbox();
@@ -304,8 +311,9 @@ window.addEventListener('online', flushOutbox);
 setInterval(flushOutbox, 5000);
 
 function isJaarVergrendeld() {
-  if (typeof remoteSlot === 'boolean') return remoteSlot;
-  return String(JAAR) === '2026';
+  if (typeof vergrendeldJaarMap === 'boolean') return vergrendeldJaarMap;
+  if (typeof vergrendeldSlot === 'boolean') return vergrendeldSlot;
+  return false;
 }
 
 function waarschuwVergrendeld() {
