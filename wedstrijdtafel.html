@@ -156,10 +156,11 @@ tbody tr:hover{background:var(--soft)}
     <div class="status-left">
       <span id="fbStatusBadge"></span>
       <span id="slotStatusBadge"></span>
+      <span id="actiefJaarInfo" class="chip">Actief jaar: 2027</span>
       <span class="sub">Live gesynchroniseerd met Beheer &amp; Banen</span>
     </div>
     <div class="status-right">
-      <button type="button" id="btnActiefJaar" class="sm pri">Zet <span id="lblJaarActief">2027</span> als actief jaar</button>
+      <span class="sub">Jaar <b id="lblJaarStatus">2027</b></span>
     </div>
   </div>
 
@@ -170,6 +171,8 @@ tbody tr:hover{background:var(--soft)}
 
 <script src="config.js"></script>
 <script src="nnfc-rekenen.js"></script>
+<script src="nnfc-firebase-data.js"></script>
+<script src="nnfc-jaar-nav.js"></script>
 <script>
 (function() {
   "use strict";
@@ -276,7 +279,9 @@ tbody tr:hover{background:var(--soft)}
   var uitslagen = {};
   var bekerToekenningen = {};
   var jaarSlot = { vergrendeld: false, datum: "", toelichting: "" };
-  var dbActiefJaar = null;
+  var vergrendeldBronMap = null;
+  var legacySlotWaarde = null;
+  var dbActiefJaar = "2027";
   var _refs = [];
   var _toastTimer = null;
   var _verbindingGekoppeld = false;
@@ -343,21 +348,31 @@ tbody tr:hover{background:var(--soft)}
     return /^20\d{2}$/.test(String(y == null ? "" : y).trim());
   }
 
-  function bepaalStartJaar() {
+  function leesUrlJaar() {
     try {
       var params = new URLSearchParams(window.location.search || "");
       var q = params.get("jaar") || params.get("y") || params.get("year");
       if (isGeldigJaar(q)) return String(q).trim();
     } catch (e) {}
+    return "";
+  }
+
+  function bepaalStartJaar() {
+    var uitUrl = leesUrlJaar();
+    if (uitUrl) return uitUrl;
+    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJaar === "function") {
+      return window.NNFCJaarNav.bepaalStartJaar(dbActiefJaar || "2027");
+    }
     if (isGeldigJaar(dbActiefJaar)) return String(dbActiefJaar).trim();
     return "2027";
   }
 
-  function bewaarActiefJaar(y, updateUrl) {
+  function bewaarJaarInUrl(y, updateUrl) {
     if (!isGeldigJaar(y)) return;
     var s = String(y).trim();
-    dbActiefJaar = s;
-    if (updateUrl && window.history && window.history.replaceState) {
+    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.bewaarActiefJaar === "function") {
+      window.NNFCJaarNav.bewaarActiefJaar(s, updateUrl);
+    } else if (updateUrl && window.history && window.history.replaceState) {
       try {
         var url = new URL(window.location.href);
         url.searchParams.set("jaar", s);
@@ -377,16 +392,22 @@ tbody tr:hover{background:var(--soft)}
   }
 
   var jaar = selJaarEl.value;
-  bewaarActiefJaar(jaar, false);
+  bewaarJaarInUrl(jaar, false);
 
   function zetJaarLabels(yStr) {
     var lbl = document.getElementById("lblJaar");
     if (lbl) lbl.textContent = yStr;
-    var actLbl = document.getElementById("lblJaarActief");
-    if (actLbl) actLbl.textContent = yStr;
+    var stLbl = document.getElementById("lblJaarStatus");
+    if (stLbl) stLbl.textContent = yStr;
+    var actEl = document.getElementById("actiefJaarInfo");
+    if (actEl) actEl.textContent = "Actief jaar: " + (dbActiefJaar || "2027");
+
+    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.werkLinksBij === "function") {
+      window.NNFCJaarNav.werkLinksBij(yStr);
+    }
     document.querySelectorAll("a.btn-link").forEach(function(a) {
       var href = a.getAttribute("href") || "";
-      if (href.indexOf("index.html") !== -1) return;
+      if (!href) return;
       var basis = href.split("?")[0];
       a.setAttribute("href", basis + "?jaar=" + encodeURIComponent(yStr));
     });
@@ -471,14 +492,29 @@ tbody tr:hover{background:var(--soft)}
   }
 
   function isVergrendeld() {
+    if (typeof vergrendeldBronMap === "boolean") return vergrendeldBronMap;
+    if (typeof legacySlotWaarde === "boolean") return legacySlotWaarde;
     return !!(jaarSlot && jaarSlot.vergrendeld);
+  }
+
+  function herberekenJaarSlot() {
+    var nieuwVergrendeld = typeof vergrendeldBronMap === "boolean"
+      ? vergrendeldBronMap
+      : (typeof legacySlotWaarde === "boolean" ? legacySlotWaarde : String(jaar) === "2026");
+    if (jaarSlot.vergrendeld !== nieuwVergrendeld) {
+      jaarSlot = Object.assign({}, jaarSlot, { vergrendeld: nieuwVergrendeld });
+      renderSlotBadge();
+      render();
+    } else {
+      renderSlotBadge();
+    }
   }
 
   function renderSlotBadge() {
     var el = document.getElementById("slotStatusBadge");
     if (!el) return;
     el.innerHTML = isVergrendeld()
-      ? '<span class="chip-slot">Jaar ' + esc(jaar) + " afgesloten</span>"
+      ? '<span class="chip-slot">Jaar ' + esc(jaar) + " vergrendeld</span>"
       : '<span class="chip">Jaar ' + esc(jaar) + " open</span>";
   }
 
@@ -520,6 +556,8 @@ tbody tr:hover{background:var(--soft)}
     klokkerRegistraties = [];
     uitslagen = {};
     bekerToekenningen = {};
+    vergrendeldBronMap = null;
+    legacySlotWaarde = null;
     jaarSlot = String(jaar) === "2026"
       ? { vergrendeld: true, datum: "2026", toelichting: "Afgesloten" }
       : { vergrendeld: false, datum: "", toelichting: "" };
@@ -544,41 +582,59 @@ tbody tr:hover{background:var(--soft)}
     return {};
   }
 
+  function schrijfJaarPad(padZonderPrefix, waarde) {
+    if (window.NNFCFirebaseData && typeof window.NNFCFirebaseData.schrijfJaarData === "function") {
+      return window.NNFCFirebaseData.schrijfJaarData(jaar, padZonderPrefix, waarde);
+    }
+    if (db) {
+      return db.ref("wedstrijd/" + padZonderPrefix).set(waarde);
+    }
+    return Promise.resolve();
+  }
+
   function bewaarAlles(toastMsg) {
+    if (isVergrendeld()) {
+      toonToast("Jaar " + jaar + " is vergrendeld");
+      render();
+      return;
+    }
     synchroniseerBekersOpDeelnemers();
 
-    if (db) {
-      try {
-        var updates = {};
-        var kcmMap = {};
-        var baanLijsten = { baan_1: [], baan_2: [], baan_3: [], baan_4: [], baan_5: [] };
-        deelnemers.forEach(function(h) {
-          updates[h.id] = h;
-          if (h.startnummer != null) kcmMap[String(h.startnummer)] = h.kcm || "GEEN";
-          var bKey = "baan_" + String(h.baan || "1");
-          if (baanLijsten[bKey]) {
-            baanLijsten[bKey].push({
-              nr: h.startnummer,
-              roepnaam: h.roepnaam,
-              stamboom: h.stamboom || "",
-              klasse: h.klasse || "",
-              geslacht: h.geslacht || "",
-              opvolgendBrevet: h.opvolgendBrevet || "",
-              buitenMededinging: !!h.buitenMededinging,
-              aanwezig: !!h.aanwezig
-            });
-          }
+    var updates = {};
+    var kcmMap = {};
+    var baanLijsten = { baan_1: [], baan_2: [], baan_3: [], baan_4: [], baan_5: [] };
+    deelnemers.forEach(function(h) {
+      updates[h.id] = h;
+      if (h.startnummer != null) kcmMap[String(h.startnummer)] = h.kcm || "GEEN";
+      var bKey = "baan_" + String(h.baan || "1");
+      if (baanLijsten[bKey]) {
+        baanLijsten[bKey].push({
+          nr: h.startnummer,
+          roepnaam: h.roepnaam,
+          stamboom: h.stamboom || "",
+          klasse: h.klasse || "",
+          geslacht: h.geslacht || "",
+          opvolgendBrevet: h.opvolgendBrevet || "",
+          buitenMededinging: !!h.buitenMededinging,
+          aanwezig: !!h.aanwezig
         });
-        db.ref("wedstrijd/beheer_deelnemers_" + jaar).set(updates);
-        db.ref("wedstrijd/baan_lijsten_" + jaar).set(baanLijsten);
-        db.ref("wedstrijd/kcm_selecties_" + jaar).set(kcmMap);
-        db.ref("wedstrijd/tafel_status_" + jaar).set(tafelData);
-        db.ref("wedstrijd/uitslagen_" + jaar).set(uitslagen);
-        db.ref("wedstrijd/beker_toekenningen_" + jaar).set(bekerToekenningen);
-      } catch (e) {}
-    }
+      }
+    });
+
+    Promise.all([
+      schrijfJaarPad("beheer_deelnemers_" + jaar, updates),
+      schrijfJaarPad("baan_lijsten_" + jaar, baanLijsten),
+      schrijfJaarPad("kcm_selecties_" + jaar, kcmMap),
+      schrijfJaarPad("tafel_status_" + jaar, tafelData),
+      schrijfJaarPad("uitslagen_" + jaar, uitslagen),
+      schrijfJaarPad("beker_toekenningen_" + jaar, bekerToekenningen)
+    ]).then(function() {
+      if (toastMsg) toonToast(toastMsg);
+    }).catch(function(err) {
+      toonToast((err && err.message) ? err.message : "Opslaan geblokkeerd");
+    });
+
     render();
-    if (toastMsg) toonToast(toastMsg);
   }
 
   function stopFirebaseListeners() {
@@ -601,12 +657,12 @@ tbody tr:hover{background:var(--soft)}
         var v = snap.val();
         if (v && isGeldigJaar(v)) {
           dbActiefJaar = String(v).trim();
-          var params = new URLSearchParams(window.location.search || "");
-          if (!params.get("jaar") && !params.get("y") && !params.get("year") && selJaarEl.value !== dbActiefJaar) {
+          zetJaarLabels(jaar);
+          if (!leesUrlJaar() && selJaarEl.value !== dbActiefJaar) {
             jaar = dbActiefJaar;
             selJaarEl.value = jaar;
-            bewaarActiefJaar(jaar, false);
             zetJaarLabels(jaar);
+            laadStandaardJaarStatus();
             startFirebaseListeners();
             render();
           }
@@ -709,32 +765,28 @@ tbody tr:hover{background:var(--soft)}
       });
       _refs.push(rBekers);
 
+      var rVergrendeldMap = db.ref("wedstrijd/vergrendelde_jaren/" + jaar);
+      rVergrendeldMap.on("value", function(snap) {
+        updateFbBadge(true);
+        var v = snap.val();
+        vergrendeldBronMap = (typeof v === "boolean") ? v : null;
+        herberekenJaarSlot();
+      });
+      _refs.push(rVergrendeldMap);
+
       var rSlot = db.ref("wedstrijd/slot_" + jaar);
       rSlot.on("value", function(snap) {
         updateFbBadge(true);
         var s = snap.val();
         if (s && typeof s.vergrendeld === "boolean") {
-          var nieuwSlot = { vergrendeld: s.vergrendeld, datum: s.datum || "", toelichting: s.toelichting || "" };
-          if (JSON.stringify(nieuwSlot) !== JSON.stringify(jaarSlot)) {
-            jaarSlot = nieuwSlot;
-            renderSlotBadge();
-            render();
-          }
+          legacySlotWaarde = s.vergrendeld;
+          jaarSlot = Object.assign({}, jaarSlot, { datum: s.datum || "", toelichting: s.toelichting || "" });
+        } else {
+          legacySlotWaarde = null;
         }
+        herberekenJaarSlot();
       });
       _refs.push(rSlot);
-
-      var rVergrendeldMap = db.ref("wedstrijd/vergrendelde_jaren/" + jaar);
-      rVergrendeldMap.on("value", function(snap) {
-        updateFbBadge(true);
-        var v = snap.val();
-        if (typeof v === "boolean" && jaarSlot.vergrendeld !== v) {
-          jaarSlot = Object.assign({}, jaarSlot, { vergrendeld: v });
-          renderSlotBadge();
-          render();
-        }
-      });
-      _refs.push(rVergrendeldMap);
     } catch (e) {
       updateFbBadge(false);
     }
@@ -742,11 +794,8 @@ tbody tr:hover{background:var(--soft)}
 
   function wisselJaar() {
     jaar = selJaarEl.value;
-    bewaarActiefJaar(jaar, true);
+    bewaarJaarInUrl(jaar, true);
     zetJaarLabels(jaar);
-    if (db) {
-      try { db.ref("wedstrijd/actief_jaar").set(jaar); } catch (e) {}
-    }
     laadStandaardJaarStatus();
     startFirebaseListeners();
     render();
@@ -759,13 +808,8 @@ tbody tr:hover{background:var(--soft)}
     toonToast("Jaar " + jaar + " ververst");
   }
 
-  function publiceerActiefJaar() {
-    bewaarActiefJaar(jaar, true);
-    if (db) {
-      try { db.ref("wedstrijd/actief_jaar").set(jaar); } catch (e) {}
-    }
-    toonToast("Actief jaar ingesteld op " + jaar);
-  }
+  window.wisselJaar = wisselJaar;
+  window.verversNu = verversNu;
 
   function kiesStap(nr) {
     actieveStap = nr;
@@ -1732,7 +1776,7 @@ tbody tr:hover{background:var(--soft)}
     renderSlotBadge();
     var berekening = haalBerekening();
     var banner = isVergrendeld()
-      ? '<div class="warn-box"><b>Wedstrijdjaar ' + esc(jaar) + " is afgesloten en vergrendeld (alleen-lezen).</b> Wijzigingen zijn geblokkeerd.</div>"
+      ? '<div class="warn-box"><b>Wedstrijdjaar ' + esc(jaar) + " is afgesloten en vergrendeld (alleen-lezen).</b> Wijzigingen zijn geblokkeerd totdat Beheer / Admin het jaar ontgrendelt.</div>"
       : "";
     var bodyHtml = "";
     if (actieveStap === 1) bodyHtml = renderStap1();
@@ -1764,8 +1808,20 @@ tbody tr:hover{background:var(--soft)}
   var btnVervers = document.getElementById("btnVervers");
   if (btnVervers) btnVervers.addEventListener("click", verversNu);
 
-  var btnActiefJaar = document.getElementById("btnActiefJaar");
-  if (btnActiefJaar) btnActiefJaar.addEventListener("click", publiceerActiefJaar);
+  if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === "function") {
+    window.NNFCJaarNav.installeerTerugEnSyncListeners(function(actueelJaar) {
+      if (actueelJaar && actueelJaar !== jaar && isGeldigJaar(actueelJaar)) {
+        jaar = actueelJaar;
+        selJaarEl.value = jaar;
+        zetJaarLabels(jaar);
+        laadStandaardJaarStatus();
+        startFirebaseListeners();
+        render();
+      } else {
+        zetJaarLabels(jaar);
+      }
+    }, standaardJaar);
+  }
 
   initFirebase();
   zetJaarLabels(jaar);
