@@ -68,7 +68,11 @@ button:hover,.btn-link:hover{background:var(--sf2)}
 .kaart-acties .btn-link{width:100%;min-height:36px;font-size:14px}
 
 .bijlage-box{background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--ink);white-space:pre-line;min-height:66px}
-.pincode-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+.app-baan-kiezer{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.app-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.app-row input[type="text"]{flex:1 1 340px;margin:0;background:var(--sf2);font-size:14px}
+.pincode-box{display:flex;align-items:center;gap:8px;background:var(--sf2);border:1.5px solid var(--ln);border-radius:10px;padding:6px 12px;min-height:38px}
 
 .chip{display:inline-block;background:var(--soft);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
 .chip-ok{display:inline-block;background:rgba(31,122,77,0.15);color:var(--ok);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
@@ -169,6 +173,7 @@ tbody tr:hover{background:var(--soft)}
 
   var db = null;
   var actieveBaan = "ALLE";
+  var appBaan = "1";
   var zoekTekst = "";
   var deelnemers = [];
   var baanIndeling = {
@@ -568,6 +573,9 @@ tbody tr:hover{background:var(--soft)}
 
   function kiesBaan(bNr) {
     actieveBaan = String(bNr);
+    if (["1", "2", "3", "4", "5"].indexOf(actieveBaan) !== -1) {
+      appBaan = actieveBaan;
+    }
     document.querySelectorAll(".baan-tabs .baan-tab").forEach(function(btn) {
       btn.classList.toggle("on", btn.getAttribute("data-baan") === actieveBaan);
     });
@@ -598,6 +606,25 @@ tbody tr:hover{background:var(--soft)}
     return String(base % 10000).padStart(4, "0");
   }
 
+  function klokkerUrl(bNr) {
+    try {
+      var u = new URL("klokker.html", window.location.href);
+      u.searchParams.set("jaar", String(jaar));
+      u.searchParams.set("baan", String(bNr));
+      u.searchParams.set("pin", baanPincode(bNr));
+      return u.toString();
+    } catch (e) {
+      return "klokker.html?jaar=" + encodeURIComponent(jaar) + "&baan=" + encodeURIComponent(bNr) + "&pin=" + encodeURIComponent(baanPincode(bNr));
+    }
+  }
+
+  function whatsappUrl(bNr) {
+    var pin = baanPincode(bNr);
+    var url = klokkerUrl(bNr);
+    var tekst = "NNFC Waterwerk (" + jaar + ") – Klokkerslink Baan " + bNr + ": " + url + " | Pincode: " + pin;
+    return "https://wa.me/?text=" + encodeURIComponent(tekst);
+  }
+
   function baanOefeningLabel(bNr, lijstBaan) {
     var kl = (baanIndeling.banen && baanIndeling.banen[bNr]) || [];
     var heeftBrevet = lijstBaan.some(function(h) {
@@ -615,6 +642,36 @@ tbody tr:hover{background:var(--soft)}
     if (typeof r.totaalCs === "number" && !isNaN(r.totaalCs)) return true;
     if (td.brevetUitslag && td.brevetUitslag !== "Nog niet gezwommen") return true;
     return false;
+  }
+
+  function renderKlokkerAppBlok() {
+    var pin = baanPincode(appBaan);
+    var url = klokkerUrl(appBaan);
+    var waHref = whatsappUrl(appBaan);
+
+    var baanKnoppen = ["1", "2", "3", "4", "5"].map(function(bNr) {
+      var actief = appBaan === bNr ? " pri" : "";
+      return '<button type="button" class="sm js-app-baan' + actief + '" data-app-baan="' + esc(bNr) + '">Baan ' + esc(bNr) + '</button>';
+    }).join("");
+
+    return '' +
+      '<div class="box">' +
+        '<div class="box-head">' +
+          '<div>' +
+            '<h2>Klokker-link &amp; pincode appen (' + esc(jaar) + ')</h2>' +
+            '<div class="sub">Elke baan krijgt elk wedstrijdjaar een eigen 4-cijferige pincode.</div>' +
+          '</div>' +
+          '<div class="pincode-box"><span>Pincode Baan ' + esc(appBaan) + ':</span><b>' + esc(pin) + '</b></div>' +
+        '</div>' +
+        '<div class="app-baan-kiezer" role="group" aria-label="Kies baan voor klokker-link">' + baanKnoppen + '</div>' +
+        '<div class="app-row">' +
+          '<input type="text" id="inpKlokkerUrl" value="' + esc(url) + '" readonly aria-label="Klokker URL">' +
+          '<button type="button" class="sm js-kopieer-url">Kopieer link</button>' +
+          '<button type="button" class="sm js-kopieer-pin">Kopieer pincode</button>' +
+          '<a href="' + esc(waHref) + '" target="_blank" rel="noopener noreferrer" class="btn-link ok sm">App via WhatsApp</a>' +
+          '<a href="' + esc(url) + '" class="btn-link pri sm">Open klokker</a>' +
+        '</div>' +
+      '</div>';
   }
 
   function renderOverzichtAlleBanen(berekening) {
@@ -647,15 +704,12 @@ tbody tr:hover{background:var(--soft)}
         '</div>' +
         '<div class="kaart-acties">' +
           '<a href="banen.html?jaar=' + encodeURIComponent(jaar) + '&amp;baan=' + encodeURIComponent(bNr) + '" class="btn-link pri js-open-baan" data-baan="' + esc(bNr) + '">Open Baan ' + esc(bNr) + ' lijst →</a>' +
-          '<a href="klokker.html?jaar=' + encodeURIComponent(jaar) + '&amp;baan=' + encodeURIComponent(bNr) + '" class="btn-link">Klokkerscherm Baan ' + esc(bNr) + ' →</a>' +
+          '<a href="' + esc(klokkerUrl(bNr)) + '" class="btn-link">Klokkerscherm Baan ' + esc(bNr) + ' →</a>' +
         '</div>' +
       '</div>';
     }).join("");
 
     var bij = baanIndeling.bijlagen || {};
-    var pincodesHtml = ["1", "2", "3", "4", "5"].map(function(bNr) {
-      return '<span class="chip">Baan ' + esc(bNr) + ': ' + esc(baanPincode(bNr)) + '</span>';
-    }).join("");
 
     return '' +
       '<div class="box">' +
@@ -681,16 +735,7 @@ tbody tr:hover{background:var(--soft)}
           '<div class="kaart"><b>Bijlage 3</b><div class="bijlage-box">' + esc(bij.b3 || "Geen bijlage 3 ingevuld.") + '</div></div>' +
         '</div>' +
       '</div>' +
-      '<div class="box">' +
-        '<div class="box-head">' +
-          '<div>' +
-            '<h2>Klokker-link &amp; pincode appen (' + esc(jaar) + ')</h2>' +
-            '<div class="sub">Elke baan krijgt elk wedstrijdjaar een eigen 4-cijferige pincode.</div>' +
-          '</div>' +
-          '<span class="chip">Pincode Baan 1: ' + esc(baanPincode("1")) + '</span>' +
-        '</div>' +
-        '<div class="pincode-grid">' + pincodesHtml + '</div>' +
-      '</div>';
+      renderKlokkerAppBlok();
   }
 
   function renderEnkeleBaan(berekening) {
@@ -736,7 +781,7 @@ tbody tr:hover{background:var(--soft)}
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<button type="button" class="sm js-terug-alle">← Alle 5 Banen</button>' +
-            '<a href="klokker.html?jaar=' + encodeURIComponent(jaar) + '&amp;baan=' + encodeURIComponent(actieveBaan) + '" class="btn-link pri">Klokkerscherm Baan ' + esc(actieveBaan) + ' →</a>' +
+            '<a href="' + esc(klokkerUrl(actieveBaan)) + '" class="btn-link pri">Klokkerscherm Baan ' + esc(actieveBaan) + ' →</a>' +
           '</div>' +
         '</div>' +
         '<div class="toolbar">' +
@@ -750,7 +795,20 @@ tbody tr:hover{background:var(--soft)}
         '</tr></thead><tbody>' +
         (rows || '<tr><td colspan="8" class="sub" style="padding:14px">Geen honden ingedeeld op Baan ' + esc(actieveBaan) + ' voor ' + esc(jaar) + '.</td></tr>') +
         '</tbody></table></div>' +
-      '</div>';
+      '</div>' +
+      renderKlokkerAppBlok();
+  }
+
+  function kopieerTekst(tekst, melding) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(tekst).then(function() {
+        toonToast(melding);
+      }).catch(function() {
+        toonToast(melding);
+      });
+    } else {
+      toonToast(melding);
+    }
   }
 
   function render() {
@@ -764,6 +822,28 @@ tbody tr:hover{background:var(--soft)}
     var appContent = document.getElementById("appContent");
     if (appContent) {
       appContent.innerHTML = banner + (actieveBaan === "ALLE" ? renderOverzichtAlleBanen(berekening) : renderEnkeleBaan(berekening));
+
+      appContent.querySelectorAll(".js-app-baan").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var b = this.getAttribute("data-app-baan");
+          if (b) {
+            appBaan = String(b);
+            render();
+          }
+        });
+      });
+
+      appContent.querySelectorAll(".js-kopieer-url").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          kopieerTekst(klokkerUrl(appBaan), "Link Baan " + appBaan + " gekopieerd");
+        });
+      });
+
+      appContent.querySelectorAll(".js-kopieer-pin").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          kopieerTekst(baanPincode(appBaan), "Pincode " + baanPincode(appBaan) + " gekopieerd");
+        });
+      });
 
       appContent.querySelectorAll(".js-open-baan").forEach(function(link) {
         link.addEventListener("click", function(ev) {
@@ -818,7 +898,7 @@ tbody tr:hover{background:var(--soft)}
 
       if (isVergrendeld()) {
         appContent.querySelectorAll("input,select").forEach(function(el) {
-          el.disabled = true;
+          if (!el.readOnly) el.disabled = true;
         });
       }
     }
@@ -829,6 +909,7 @@ tbody tr:hover{background:var(--soft)}
     var initBaan = initParams.get("baan");
     if (initBaan && ["1", "2", "3", "4", "5"].indexOf(String(initBaan)) !== -1) {
       actieveBaan = String(initBaan);
+      appBaan = String(initBaan);
       document.querySelectorAll(".baan-tabs .baan-tab").forEach(function(btn) {
         btn.classList.toggle("on", btn.getAttribute("data-baan") === actieveBaan);
       });
