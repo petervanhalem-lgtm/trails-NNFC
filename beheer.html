@@ -226,20 +226,43 @@ function toonToast(msg) {
   window._toastTimer = setTimeout(function() { el.style.display = 'none'; }, 1800);
 }
 
+var firebaseVerbonden = false;
+var _verbindingGekoppeld = false;
+
 function updateFbBadge(verbonden) {
+  firebaseVerbonden = !!verbonden;
   var el = document.getElementById('fbStatusBadge');
   if (!el) return;
-  el.innerHTML = verbonden
-    ? '<span class="chip-ok">Live Firebase</span>'
-    : '<span class="chip-warn">Geen Firebase</span>';
+  if (firebaseVerbonden) {
+    el.innerHTML = '<span class="chip-ok">Live Firebase</span>';
+  } else if (db) {
+    el.innerHTML = '<span class="chip">Firebase bezig...</span>';
+  } else {
+    el.innerHTML = '<span class="chip-warn">Geen Firebase</span>';
+  }
+}
+
+function koppelVerbindingsStatus() {
+  if (!db || _verbindingGekoppeld) return;
+  _verbindingGekoppeld = true;
+  try {
+    db.ref('.info/connected').on('value', function(snap) {
+      updateFbBadge(!!snap.val());
+    });
+  } catch (e) {}
 }
 
 function initFirebase() {
   try {
     if (typeof firebase !== 'undefined' && typeof firebaseConfig !== 'undefined' && firebaseConfig.apiKey && firebaseConfig.apiKey !== "JOUW_API_KEY") {
+      var wasLeeg = !db;
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       db = firebase.database();
+      koppelVerbindingsStatus();
       updateFbBadge(true);
+      if (wasLeeg && typeof jaar !== 'undefined' && typeof startFirebaseListeners === 'function') {
+        startFirebaseListeners();
+      }
       return;
     }
   } catch (e) {}
@@ -796,30 +819,71 @@ function verwerkCsvTekst(tekst, modus) {
     return;
   }
   var sep = regels[0].indexOf(';') !== -1 ? ';' : ',';
-  var eersteVelden = splitCsvRegel(regels[0], sep).map(function(v) { return v.toLowerCase(); });
-  var heeftKop = eersteVelden.some(function(v) {
-    return v.indexOf('roepnaam') !== -1 || v.indexOf('naam') !== -1 || v.indexOf('hond') !== -1 || v.indexOf('eigenaar') !== -1 || v.indexOf('klasse') !== -1;
-  });
+  var kopRegelIdx = -1;
+  for (var kIdx = 0; kIdx < Math.min(regels.length, 5); kIdx++) {
+    var vTest = splitCsvRegel(regels[kIdx], sep).map(function(v) { return v.toLowerCase().trim(); });
+    if (vTest.some(function(v) {
+      return v.indexOf('roepnaam') !== -1 || v === 'naam' || v.indexOf('hond') !== -1 ||
+             v.indexOf('eigenaar') !== -1 || v.indexOf('klasse') !== -1 || v.indexOf('nhsb') !== -1;
+    })) {
+      kopRegelIdx = kIdx;
+      break;
+    }
+  }
 
-  var startIdx = heeftKop ? 1 : 0;
+  var kopMap = {};
+  if (kopRegelIdx !== -1) {
+    var kopVelden = splitCsvRegel(regels[kopRegelIdx], sep).map(function(v) {
+      return v.toLowerCase().replace(/[^a-z0-9]/g, '');
+    });
+    kopVelden.forEach(function(k, idx) {
+      if (!k) return;
+      if (k.indexOf('roepnaam') !== -1 || k === 'hond') kopMap.roepnaam = idx;
+      else if (k === 'naam' || k.indexOf('stamboom') !== -1) kopMap.stamboom = idx;
+      else if (k.indexOf('eigenaar') !== -1) kopMap.eigenaar = idx;
+      else if (k.indexOf('district') !== -1) kopMap.district = idx;
+      else if (k.indexOf('nhsb') !== -1 || k.indexOf('lidnr') !== -1 || k.indexOf('stamboomnr') !== -1) kopMap.lidnr = idx;
+      else if (k.indexOf('teef') !== -1 || k.indexOf('reu') !== -1 || k.indexOf('geslacht') !== -1) kopMap.geslacht = idx;
+      else if (k.indexOf('klasse') !== -1) kopMap.klasse = idx;
+      else if (k.indexOf('brevet') !== -1 && k.indexOf('opvolg') === -1) kopMap.brevet = idx;
+      else if (k.indexOf('opvolg') !== -1) kopMap.opvolgend = idx;
+      else if (k === 'baan') kopMap.baan = idx;
+      else if (k.indexOf('startnr') !== -1 || k === 'nr') kopMap.startnr = idx;
+    });
+  }
+
+  function leesKolom(cols, sleutel, standaardIdx) {
+    if (kopRegelIdx !== -1 && typeof kopMap[sleutel] === 'number') {
+      return cols[kopMap[sleutel]] || '';
+    }
+    if (kopRegelIdx === -1 && typeof standaardIdx === 'number') {
+      return cols[standaardIdx] || '';
+    }
+    return '';
+  }
+
+  var startIdx = kopRegelIdx !== -1 ? kopRegelIdx + 1 : 0;
   var geïmporteerd = [];
 
   for (var i = startIdx; i < regels.length; i++) {
     var cols = splitCsvRegel(regels[i], sep);
-    if (!cols.length || !cols[0]) continue;
-    var roepnaam = cols[0] || 'Onbekend';
-    var stamboom = cols[1] || roepnaam;
-    var eigenaar = cols[2] || '—';
-    var district = normaliseerDistrict(cols[3] || '');
-    var lidnr = cols[4] || '—';
-    var geslacht = (cols[5] && cols[5].toLowerCase().indexOf('teef') !== -1) ? 'Teef' : 'Reu';
-    var klasseRaw = cols[6] || 'Open';
+    if (!cols.length || cols.every(function(c) { return !String(c || '').trim(); })) continue;
+    var roepnaam = String(leesKolom(cols, 'roepnaam', 0) || '').trim() || String(leesKolom(cols, 'stamboom', 1) || '').trim();
+    if (!roepnaam) continue;
+    var stamboom = String(leesKolom(cols, 'stamboom', 1) || '').trim() || roepnaam;
+    var eigenaar = String(leesKolom(cols, 'eigenaar', 2) || '').trim() || '—';
+    var district = normaliseerDistrict(leesKolom(cols, 'district', 3) || '');
+    var lidnr = String(leesKolom(cols, 'lidnr', 4) || '').trim() || '—';
+    var geslachtRaw = String(leesKolom(cols, 'geslacht', 5) || '').toLowerCase();
+    var geslacht = geslachtRaw.indexOf('teef') !== -1 ? 'Teef' : 'Reu';
+    var klasseRaw = String(leesKolom(cols, 'klasse', 6) || 'Open').trim();
     var klasse = KLASSEN_OPTIES.find(function(k) { return k.toLowerCase() === klasseRaw.toLowerCase(); }) || 'Open';
-    var rawHuidig = String(cols[7] || 'Geen').trim();
+    var rawHuidig = String(leesKolom(cols, 'brevet', 7) || 'Geen').trim();
     var huidigBrevet = verwerkBrevetWaarde(rawHuidig, 'regel ' + (i + 1) + ', ' + roepnaam);
-    var opvolgendBrevet = cols[8] || bepaalMinimaalVolgendBrevet(huidigBrevet, klasse);
-    var baan = ['1','2','3','4','5'].indexOf(String(cols[9] || '').trim()) !== -1 ? String(cols[9]).trim() : '1';
-    var nr = parseInt(cols[10], 10);
+    var opvolgendBrevet = String(leesKolom(cols, 'opvolgend', 8) || '').trim() || bepaalMinimaalVolgendBrevet(huidigBrevet, klasse);
+    var baanRaw = String(leesKolom(cols, 'baan', 9) || '').trim();
+    var baan = ['1','2','3','4','5'].indexOf(baanRaw) !== -1 ? baanRaw : '1';
+    var nr = parseInt(leesKolom(cols, 'startnr', 10), 10);
     if (isNaN(nr) || nr <= 0) nr = volgendeStartnummer(klasse);
 
     geïmporteerd.push(normaliseerDeelnemer({
@@ -902,25 +966,25 @@ function handleJsonHerstel(inputEl) {
       var ls = (data && data.localStorageKeys && typeof data.localStorageKeys === 'object') ? data.localStorageKeys : {};
       var bronDeelnemers = Array.isArray(data.deelnemers)
         ? data.deelnemers
-        : (Array.isArray(ls['nnfc_deelnemers_' + jaar]) ? ls['nnfc_deelnemers_' + jaar] : (Array.isArray(ls.nnfc_deelnemers_2027) ? ls.nnfc_deelnemers_2027 : null));
+        : (Array.isArray(ls['nnfc_deelnemers_' + jaar]) ? ls['nnfc_deelnemers_' + jaar] : null);
 
       var bronBaanIndeling = (data && data.baanIndeling && data.baanIndeling.banen)
         ? data.baanIndeling
         : ((ls['nnfc_baanindeling_' + jaar] && ls['nnfc_baanindeling_' + jaar].banen)
             ? ls['nnfc_baanindeling_' + jaar]
-            : ((ls.nnfc_baanindeling_2027 && ls.nnfc_baanindeling_2027.banen) ? ls.nnfc_baanindeling_2027 : null));
+            : null);
 
       var bronTafel = (data && data.tafelData && typeof data.tafelData === 'object')
         ? data.tafelData
         : ((ls['nnfc_tafel_' + jaar] && typeof ls['nnfc_tafel_' + jaar] === 'object')
             ? ls['nnfc_tafel_' + jaar]
-            : ((ls.nnfc_tafel_2027 && typeof ls.nnfc_tafel_2027 === 'object') ? ls.nnfc_tafel_2027 : null));
+            : null);
 
       var bronSlot = (data && data.slot && typeof data.slot === 'object')
         ? data.slot
         : ((ls['nnfc_slot_' + jaar] && typeof ls['nnfc_slot_' + jaar] === 'object')
             ? ls['nnfc_slot_' + jaar]
-            : ((ls.nnfc_slot_2027 && typeof ls.nnfc_slot_2027 === 'object') ? ls.nnfc_slot_2027 : null));
+            : null);
 
       if (!bronDeelnemers && !bronBaanIndeling) {
         toonToast('Geen herkende deelnemers of baanindeling in JSON');
@@ -992,7 +1056,7 @@ function renderDeel1() {
     '<div class="grid2">' +
       '<div class="kaart">' +
         '<h3>CSV-bestand uploaden</h3>' +
-        '<div class="sub" style="margin-bottom:8px">Kolommen: Roepnaam; Stamboom; Eigenaar; District; Lidnr; Geslacht; Klasse; HuidigBrevet; OpvolgendBrevet; Baan; Startnr</div>' +
+        '<div class="sub" style="margin-bottom:8px">Herkenbare kolommen o.a.: Roepnaam / Hond, NAAM / Stamboom, Eigenaar, District, NHSB / Lidnr, Teef /Reu / Geslacht, Klasse, heeft brevet? / Brevet, Baan, Startnr (mailadres wordt niet opgeslagen)</div>' +
         '<label>Importmodus</label>' +
         '<select id="selImportModus"><option value="AANVULLEN">Aanvullen op bestaande lijst</option><option value="VERVANG">Bestaande lijst vervangen</option></select>' +
         '<label>Kies CSV-bestand</label>' +
