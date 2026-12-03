@@ -525,6 +525,25 @@ tbody tr:hover{background:var(--soft)}
       : '<span class="chip">Jaar ' + esc(jaar) + " open</span>";
   }
 
+  function parseDrijfvest(val) {
+    if (typeof val === "boolean") return val;
+    var s = String(val == null ? "" : val).trim().toLowerCase();
+    return s === "ja" || s === "true" || s === "1" || s === "x" || s === "yes" || s === "drijfvest";
+  }
+
+  function isUitgeslotenEindklasseringDrijfvest(h) {
+    if (!h || !h.drijfvest) return false;
+    return h.klasse === "Jeugd" || h.klasse === "Open";
+  }
+
+  function drijfvestBadgeHtml(h) {
+    if (!h || !h.drijfvest) return "";
+    if (isUitgeslotenEindklasseringDrijfvest(h)) {
+      return ' <span class="chip-slot" title="Drijfvest: uitgesloten voor eindklassering (brevet wel mogelijk)">Drijfvest · geen klassering</span>';
+    }
+    return ' <span class="chip" title="Drijfvest">Drijfvest</span>';
+  }
+
   function normaliseerDeelnemer(h, fallbackId) {
     if (!h || typeof h !== "object") return null;
     var nr = parseInt(h.startnummer != null ? h.startnummer : h.nr, 10);
@@ -544,6 +563,7 @@ tbody tr:hover{background:var(--soft)}
       huidigBrevet: normBrevet(h.huidigBrevet),
       opvolgendBrevet: normBrevet(h.opvolgendBrevet),
       kcm: String(h.kcm || "GEEN"),
+      drijfvest: parseDrijfvest(h.drijfvest),
       buitenMededinging: !!h.buitenMededinging,
       baan: String(h.baan || "1"),
       aanwezig: !!h.aanwezig,
@@ -896,7 +916,7 @@ tbody tr:hover{background:var(--soft)}
     var rows = lijst.map(function(h) {
       return '<tr data-id="' + esc(h.id) + '">' +
         '<td><input type="number" min="1" class="js-startnr" data-orig-nr="' + esc(h.startnummer != null ? h.startnummer : "") + '" value="' + esc(h.startnummer != null ? h.startnummer : "") + '" style="width:82px;margin:0;min-height:34px;font-weight:700"></td>' +
-        '<td><div class="hond-main">' + esc(h.roepnaam) + (h.buitenMededinging ? ' <span class="chip">*</span>' : "") + '</div><div class="hond-sub">' + esc(h.stamboom) + '</div></td>' +
+        '<td><div class="hond-main">' + esc(h.roepnaam) + drijfvestBadgeHtml(h) + (h.buitenMededinging ? ' <span class="chip">*</span>' : "") + '</div><div class="hond-sub">' + esc(h.stamboom) + '</div></td>' +
         '<td><div>' + esc(h.eigenaar) + '</div><div class="hond-sub">' + esc(h.district || "—") + '</div></td>' +
         '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
         '<td>Baan ' + esc(h.baan) + '</td>' +
@@ -1147,7 +1167,7 @@ tbody tr:hover{background:var(--soft)}
 
       return '<tr data-id="' + esc(h.id) + '">' +
         '<td><span class="chip">' + (h.startnummer != null ? ("#" + esc(h.startnummer)) : "—") + '</span>' + rangBadge + '</td>' +
-        '<td><div class="hond-main">' + esc(h.roepnaam) + '</div><div class="hond-sub">' + esc(h.klasse) + ' · ' + esc(h.geslacht) + ' · Baan ' + esc(h.baan) + '</div></td>' +
+        '<td><div class="hond-main">' + esc(h.roepnaam) + drijfvestBadgeHtml(h) + '</div><div class="hond-sub">' + esc(h.klasse) + ' · ' + esc(h.geslacht) + ' · Baan ' + esc(h.baan) + '</div></td>' +
         '<td><input type="text" class="js-tijd" data-oef="tijdA" value="' + esc(aTxt) + '" placeholder="A" style="width:78px;margin:0;min-height:34px"></td>' +
         '<td><input type="text" class="js-tijd" data-oef="tijdB" value="' + esc(bTxt) + '" placeholder="B" style="width:78px;margin:0;min-height:34px"></td>' +
         '<td><input type="text" class="js-tijd" data-oef="tijdC" value="' + esc(cTxt) + '" placeholder="C" style="width:78px;margin:0;min-height:34px"></td>' +
@@ -1227,14 +1247,17 @@ tbody tr:hover{background:var(--soft)}
       var klokkerUitslag = td.brevetUitslag && td.brevetUitslag !== "Nog niet gezwommen"
         ? ' <span class="chip">' + esc(td.brevetUitslag) + '</span>'
         : "";
+      var vestBrevetOpmerking = isUitgeslotenEindklasseringDrijfvest(h)
+        ? '<div class="hond-sub" style="margin-top:3px">Brevet mogelijk (met drijfvest-aantekening); uitgesloten van eindklassering</div>'
+        : "";
 
       return '<tr data-id="' + esc(h.id) + '">' +
         '<td><span class="chip">' + (h.startnummer != null ? ("#" + esc(h.startnummer)) : "—") + '</span></td>' +
-        '<td><div class="hond-main">' + esc(h.roepnaam) + '</div><div class="hond-sub">' + esc(h.klasse) + ' · ' + esc(h.eigenaar) + '</div></td>' +
+        '<td><div class="hond-main">' + esc(h.roepnaam) + drijfvestBadgeHtml(h) + '</div><div class="hond-sub">' + esc(h.klasse) + ' · ' + esc(h.eigenaar) + '</div></td>' +
         '<td><span class="chip">' + esc(h.district || "—") + '</span></td>' +
         '<td><select class="js-huidig-brevet" style="width:auto;min-width:130px;margin:0;min-height:34px">' + hudOpts + '</select></td>' +
         '<td><select class="js-opvolgend-brevet" style="width:auto;min-width:140px;margin:0;min-height:34px;font-weight:700">' + opvOpts + '</select></td>' +
-        '<td><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" class="js-geslaagd"' + (u.geslaagd ? " checked" : "") + ' style="width:auto;min-height:auto;margin:0"> Geslaagd</label>' + klokkerUitslag + (brevetWaarschuwingen[h.id] ? '<div class="hond-sub" style="color:var(--bad);font-weight:700;margin-top:3px">' + esc(brevetWaarschuwingen[h.id]) + '</div>' : '') + '</td>' +
+        '<td><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" class="js-geslaagd"' + (u.geslaagd ? " checked" : "") + ' style="width:auto;min-height:auto;margin:0"> Geslaagd</label>' + klokkerUitslag + vestBrevetOpmerking + (brevetWaarschuwingen[h.id] ? '<div class="hond-sub" style="color:var(--bad);font-weight:700;margin-top:3px">' + esc(brevetWaarschuwingen[h.id]) + '</div>' : '') + '</td>' +
       '</tr>';
     }).join("");
 
@@ -1287,27 +1310,38 @@ tbody tr:hover{background:var(--soft)}
 
     var besteReu = basisLijst.find(function(h) {
       var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
-      return h.geslacht === "Reu" && !h.buitenMededinging && typeof r.totaalCs === "number";
+      return h.geslacht === "Reu" && !h.buitenMededinging && !isUitgeslotenEindklasseringDrijfvest(h) && typeof r.totaalCs === "number";
     });
     var besteTeef = basisLijst.find(function(h) {
       var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
-      return h.geslacht === "Teef" && !h.buitenMededinging && typeof r.totaalCs === "number";
+      return h.geslacht === "Teef" && !h.buitenMededinging && !isUitgeslotenEindklasseringDrijfvest(h) && typeof r.totaalCs === "number";
     });
+
+    var geklasseerdeLijst = basisLijst.filter(function(h) {
+      var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+      return !h.buitenMededinging && !isUitgeslotenEindklasseringDrijfvest(h) && typeof r.totaalCs === "number";
+    });
+    var rangMap = {};
+    geklasseerdeLijst.forEach(function(h, i) { rangMap[h.id] = i + 1; });
 
     var rows = basisLijst.map(function(h) {
       var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
-      var isBeste = (besteReu && besteReu.id === h.id) || (besteTeef && besteTeef.id === h.id);
+      var uitgesloten = isUitgeslotenEindklasseringDrijfvest(h);
+      var isBeste = !uitgesloten && ((besteReu && besteReu.id === h.id) || (besteTeef && besteTeef.id === h.id));
+      var rangTekst = uitgesloten
+        ? '<span class="chip-warn">Uitgesloten (drijfvest)</span>'
+        : (rangMap[h.id] != null ? ("#" + rangMap[h.id]) : (r.rangInGroep != null ? ("#" + r.rangInGroep) : "—"));
       var kcmOpts = KCM_OPTIES.map(function(k) {
         return '<option value="' + esc(k) + '"' + (h.kcm === k ? " selected" : "") + '>' + esc(k) + '</option>';
       }).join("");
 
       return '<tr data-id="' + esc(h.id) + '">' +
         '<td><span class="chip">' + (h.startnummer != null ? ("#" + esc(h.startnummer)) : "—") + '</span></td>' +
-        '<td><div class="hond-main">' + esc(h.roepnaam) + (isBeste ? ' <span class="chip-ok">Beste</span>' : "") + '</div><div class="hond-sub">' + esc(h.eigenaar) + '</div></td>' +
+        '<td><div class="hond-main">' + esc(h.roepnaam) + drijfvestBadgeHtml(h) + (isBeste ? ' <span class="chip-ok">Beste</span>' : "") + '</div><div class="hond-sub">' + esc(h.eigenaar) + '</div></td>' +
         '<td>' + esc(h.geslacht) + '</td>' +
         '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
         '<td><b>' + esc(r.totaalTekst || "—") + '</b></td>' +
-        '<td>' + (r.rangInGroep != null ? ("#" + r.rangInGroep) : "—") + '</td>' +
+        '<td>' + rangTekst + '</td>' +
         '<td><select class="js-kcm" style="width:auto;margin:0;min-height:34px">' + kcmOpts + '</select></td>' +
       '</tr>';
     }).join("");
@@ -1400,13 +1434,13 @@ tbody tr:hover{background:var(--soft)}
       var puntenTxt = r.berekendePunten != null ? String(r.berekendePunten) : (u.punten || "—");
       return '<tr>' +
         '<td>#' + esc(h.startnummer != null ? h.startnummer : "—") + '</td>' +
-        '<td><b>' + esc(h.roepnaam) + '</b> (' + esc(h.eigenaar) + ')</td>' +
+        '<td><b>' + esc(h.roepnaam) + '</b>' + drijfvestBadgeHtml(h) + ' (' + esc(h.eigenaar) + ')</td>' +
         '<td><span class="chip">' + esc(h.district || "—") + '</span></td>' +
         '<td>' + esc(h.klasse) + '</td>' +
         '<td>' + esc(h.opvolgendBrevet) + '</td>' +
         '<td>' + esc(r.totaalTekst || u.tijd || "—") + '</td>' +
         '<td>' + esc(puntenTxt) + '</td>' +
-        '<td>' + (u.geslaagd ? "Geslaagd" : "—") + '</td>' +
+        '<td>' + (u.geslaagd ? "Geslaagd" : "—") + (isUitgeslotenEindklasseringDrijfvest(h) ? ' <span class="hond-sub">(geen eindklassering)</span>' : "") + '</td>' +
       '</tr>';
     }).join("");
 
@@ -1527,7 +1561,7 @@ tbody tr:hover{background:var(--soft)}
 
       return '<tr data-id="' + esc(h.id) + '">' +
         '<td><span class="chip">' + (h.startnummer != null ? ("#" + esc(h.startnummer)) : "—") + '</span></td>' +
-        '<td><div class="hond-main">' + esc(h.roepnaam) + ' (' + esc(h.geslacht) + ')</div><div class="hond-sub">' + esc(h.eigenaar) + '</div></td>' +
+        '<td><div class="hond-main">' + esc(h.roepnaam) + drijfvestBadgeHtml(h) + ' (' + esc(h.geslacht) + ')</div><div class="hond-sub">' + esc(h.eigenaar) + '</div></td>' +
         '<td><span class="chip">' + esc(h.district || "—") + '</span></td>' +
         '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
         '<td>' + esc(r.totaalTekst || u.tijd || "—") + '</td>' +
