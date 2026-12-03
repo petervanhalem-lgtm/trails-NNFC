@@ -678,7 +678,12 @@ tbody tr:hover{background:var(--soft)}
     var kaarten = ["1", "2", "3", "4", "5"].map(function(bNr) {
       var lijstBaan = deelnemers
         .filter(function(h) { return String(h.baan || "1") === bNr; })
-        .sort(function(a, b) { return (a.startnummer || 999999) - (b.startnummer || 999999); });
+        .sort(function(a, b) {
+          var aanA = a.aanwezig ? 0 : 1;
+          var aanB = b.aanwezig ? 0 : 1;
+          if (aanA !== aanB) return aanA - aanB;
+          return (a.startnummer || 999999) - (b.startnummer || 999999);
+        });
 
       var klaarCnt = lijstBaan.filter(function(h) { return isHondKlaar(h, berekening); }).length;
       var aanwezigCnt = lijstBaan.filter(function(h) { return h.aanwezig; }).length;
@@ -750,6 +755,9 @@ tbody tr:hover{background:var(--soft)}
         return woorden.every(function(w) { return hay.indexOf(w) !== -1; });
       })
       .sort(function(a, b) {
+        var aanA = a.aanwezig ? 0 : 1;
+        var aanB = b.aanwezig ? 0 : 1;
+        if (aanA !== aanB) return aanA - aanB;
         return (a.startnummer || 999999) - (b.startnummer || 999999);
       });
 
