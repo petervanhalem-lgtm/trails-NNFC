@@ -1205,7 +1205,7 @@ function renderDeel4() {
       '<td><div>' + esc(h.eigenaar) + '</div><div class="hond-sub">' + esc(h.district ? (h.district + ' · ') : '') + 'Lid ' + esc(h.lidnr || '—') + '</div></td>' +
       '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
       '<td>' + esc(h.huidigBrevet) + ' → <b>' + esc(h.opvolgendBrevet) + '</b></td>' +
-      '<td><label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer"><input type="checkbox" ' + (h.drijfvest ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="werkDeelnemerBij('' + esc(h.id) + '','drijfvest',this.checked)"> Vest</label></td>' +
+      '<td><label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer"><input type="checkbox" ' + (h.drijfvest ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="werkDeelnemerBij(\x27' + esc(h.id) + '\x27,\x27drijfvest\x27,this.checked)"> Vest</label></td>' +
       '<td><select style="width:105px;min-height:34px;margin:0;padding:4px 8px" onchange="werkDeelnemerBij(\x27' + esc(h.id) + '\x27,\x27baan\x27,this.value)">' +
         ['1','2','3','4','5'].map(function(b) { return '<option value="' + b + '" ' + (String(h.baan) === b ? 'selected' : '') + '>Baan ' + b + '</option>'; }).join('') +
       '</select></td>' +
