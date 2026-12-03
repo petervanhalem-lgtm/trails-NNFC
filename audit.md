@@ -1,56 +1,47 @@
-# NNFC Waterwerk – Technische Audit & Actieplan
+# Audit & Statusoverzicht – NNFC Waterwerk App (trails-NNFC)
 
-**Datum:** 1 december 2026  
-**Repository:** NNFC Waterwerk (Beheer, Wedstrijdtafel, Banen, Klokker, Startscherm)  
-**Status:** In voorbereiding op consolidatie en release
-
----
-
-## 1. Doel en scope van deze audit
-Dit document geeft een feitelijk overzicht van de huidige technische stand van de applicatie na de recente aanpassingen, legt de resterende afwijkingen en risico's vast, en definieert concrete werkpakketten voor verdere uitwerking, testen en releasebeheer.
+**Status:** Bijgewerkt tot en met release/tag `v2027-stap4`  
+**Actieve branch:** `main`  
 
 ---
 
-## 2. Huidige technische stand
+## 1. Wat er is gebouwd en opgeleverd (Gereed)
 
-### 2.1 Uitgevoerde wijzigingen
-- **Rekenmodule-koppeling in schermen:** `wedstrijdtafel.html`, `banen.html` en `klokker.html` zijn omgezet van `nnfc-rekenen-v2.js` naar `nnfc-rekenen.js`.
-- **Brevetweergave & uitslagen in Wedstrijdtafel:** Onbekende of verouderde brevetnamen worden gemeld met behoud van de originele waarde; `brevetUitslag` uit `tafel[id]` wordt meegenomen.
-- **Tijdinvoer en lokale registraties:** `banen.html` en `klokker.html` gebruiken `parseTijdNaarCs`, `formatCs` en registratiehelpers van `NNFCRekenen` (waar aanwezig) en geven `?jaar=` door in navigatielinks.
-- **Beheer (`beheer.html`):** De navigatie naar delen 3, 4 en 5 in `render()` is hersteld (`actiefDeel === 3/4/5`), zodat baanindeling & bijlagen, deelnemerslijst en back-up/vergrendeling weer bereikbaar zijn.
+### A. Jaarvergrendeling & Toegangsbeheer (Optie 2)
+* **Exclusief schrijfrecht voor Beheer / Admin (`beheer.html`):** Alleen vanuit `beheer.html` kan een wedstrijdjaar worden vergrendeld of ontkoppeld (met dubbele bevestiging en optionele toelichting).
+* **Primaire opslaglocatie:** Vergrendelstatussen worden geschreven naar `wedstrijd/vergrendelde_jaren/<jaar>` en elke actie wordt vastgelegd in `wedstrijd/logboek`.
+* **Terugval-ondersteuning in alle schermen:** `beheer.html`, `index.html`, `wedstrijdtafel.html`, `banen.html` en `klokker.html` lezen eerst `wedstrijd/vergrendelde_jaren/<jaar>` uit en vallen alleen terug op het verouderde `wedstrijd/slot_<jaar>` als er voor dat jaar nog geen boolean aanwezig is.
+* **Alleen-lezen beveiliging:** Zodra een jaar vergrendeld is, worden invoervelden en actieknoppen op de wedstrijdschermen geblokkeerd.
 
-### 2.2 Nog niet geverifieerd of niet aangesloten
-- **Inhoudelijke werking van `nnfc-rekenen.js`:** Nog niet volledig geverifieerd op de eerder gesignaleerde reken- en parserpunten (zie sectie 3.1).
-- **Jaar-navigatie en Firebase-paden:** `nnfc-jaar-nav.js`, eventuele gedeelde Firebase-datalagen en de gehanteerde paden voor actief jaar en jaarvergrendeling zijn nog niet eenduidig op één model vastgelegd.
-- **Testdata & versiebeheer:** Consolidatie naar één canonieke rekenmodule, één testset en opschoning van dubbele/verouderde bestanden en testdata is nog open.
+### B. Rekenmodule & Brevetafhandeling (`nnfc-rekenen.js` & `wedstrijdtafel.html`)
+* **Centrale rekenlogica:** Eenduidige berekening voor tijdnotatie (`parseTijdNaarCs`, `formatCs`), weigeringen/DNF (`60000` cs), puntenstaffel (`250, 245, 240, ...`), gelijke eindtijden (laagste startnummer wint), en bekervoorstellen (`Neptunus`, `Ceasar`, `Junior Spetter`, `Spetter`, `Oldest Colony`, `Special`, `Jongste honden`).
+* **Veilige brevetvalidatie:** Verouderde of onbekende brevetnamen (zoals *Trialsbrevet* of *Brevet F*) geven `null` terug bij `normaliseerBrevet`. In `wedstrijdtafel.html` blijft de oorspronkelijke waarde behouden en wordt een zichtbare waarschuwing getoond in plaats van een stille omzetting.
+* **Klokker-synchronisatie:** Klokkerregistraties (inclusief `BREVET`-uitslagen) worden gecombineerd met de wedstrijdtafel zonder bestaande tijden te overschrijven.
+* **Stamboomloos-correctie:** Voorbereidende hersteldata voor 2027 bijgewerkt zodat Stamboomloos-deelnemers zonder voorgaand brevet op `Brevet A` staan.
 
----
+### C. Banen, Klokkers & Sorteerlogica (`banen.html` & `klokker.html`)
+* **Consistente sortering op aanwezigheid:** In zowel het totaaloverzicht van alle 5 banen als de losse baanlijsten (Banen 1 t/m 5) staan deelnemers met status **Aanwezig** altijd bovenaan (oplopend op startnummer) en deelnemers met status **Niet gemeld** altijd onderaan (eveneens oplopend op startnummer).
+* **Klokker-koppeling per baan:** Jaar- en baanspecifieke 4-cijferige pincode, kopieerknoppen en directe WhatsApp-deellink voor de klokkers langs de waterkant.
 
-## 3. Bevindingen & aandachtspunten
-
-### 3.1 Rekenmodule & testsuites
-1. **Spetter en Junior Spetter (KCM-weging):** Moet KCM-punten meewegen in plaats van uitsluitend te selecteren op de snelste tijd.
-2. **De Neptunus (reu en teef):** Moet voorstellen/kandidaten voor zowel reu als teef opleveren in plaats van één kandidaat.
-3. **Tijdparser (`parseTijdNaarCs`):** Moet invoer zoals `83` (onderscheid seconden vs. honderdsten) en waarden boven 10 minuten eenduidig en realistisch afhandelen.
-4. **Behoud van bestaande functionaliteit:** Klasse-afhankelijke brevetopvolging (`volgendBrevetNa(huidig, klasse)`), detectie/normalisatie van verouderde brevetnamen (`isVerouderdBrevet`) en uitzonderingen zoals Ceasar zonder weigering moeten behouden blijven.
-5. **Eén module & één testset:** Meerdere rekenmodules en testbestanden naast elkaar vergroten het risico op scheefgroei. Consolideer naar één module en één testset, inclusief randgevallen (gelijke tijd op startnummer, buiten mededinging, veteraan met weigering).
-
-### 3.2 Actief jaar & jaarvergrendeling (Firebase)
-- **Mogelijke pad- en contractconflicten:** Er worden verschillende paden/structuren genoemd (`wedstrijd/slot_<jaar>`, `wedstrijd/vergrendelde_jaren/<jaar>` en `wedstrijd/actief_jaar`) en helperfuncties in `nnfc-jaar-nav.js`.
-- **Risico op foutief jaar:** Zonder consistente `?jaar=`-doorgifte of eenduidige fallback kan een scherm (zoals de klokker) terugvallen op een verkeerd of vergrendeld jaar (zoals `2026`).
-- **Beheer als bron voor actief jaar:** Het wijzigen van het actieve jaar hoort gecontroleerd vanuit Beheer te verlopen en eenduidig door de overige schermen te worden gevolgd.
-
-### 3.3 Testdata & repository-hygiëne
-- **Testdataset:** Gebruik `testdata_2027_nnfc.json` met de zes officiële districten (`Betuwe`, `Bollenstreek`, `Den Haag`, `Limburg`, `Noord`, `Rotterdam`), in plaats van datasets met verouderde districtnamen.
-- **Stamboomloze honden:** De zes stamboomloze honden (nrs. 70 t/m 75) horen op `"Brevet A"` te staan als opvolgend brevet, tenzij bewust anders gedefinieerd.
-- **Slotstatus bij testen:** Zorg dat het testjaar open staat (`vergrendeld: false`).
-- **Bestandsbeheer:** Houd één bestand per module aan en werk met Git-tags per stabiele, geteste stand.
+### D. Testsuite & Versiebeheer
+* **Geautomatiseerde en browser-tests (`test-rekenen.js` & `browser-test.html`):** 23 unit- en randgevaltests die zowel via Node.js als direct in de browser gedraaid kunnen worden om de rekenregels en bekerlogica te verifiëren.
+* **GitHub Release & Tag:** Vastgelegd als release/tag `v2027-stap4` op `main`.
 
 ---
 
-## 4. Concrete werkpakketten voor uitvoering
+## 2. Openstaande punten & To-Do (Roadmap)
 
-- [ ] **WP1 – Rekenmodule & tests consolideren:** Breng alle gewenste rekenregels (Spetter/Junior Spetter met KCM, Neptunus reu & teef, tijdparser, `isVerouderdBrevet`, `volgendBrevetNa`) samen in één rekenmodule en draai één volledige testset inclusief randgevallen groen.
-- [ ] **WP2 – Jaar- en slotmodel harmoniseren:** Leg één eenduidig model vast voor `actief_jaar` en jaarvergrendeling in Firebase en `nnfc-jaar-nav.js`, en controleer `?jaar=`-doorgifte over alle schermen (inclusief `klokker.html`).
-- [ ] **WP3 – Testdata & schermen verifiëren:** Valideer `testdata_2027_nnfc.json` (districten, stamboomlozen 70–75, open slot) en test de volledige flow in de browser (Beheer, Banen/Klokker, Wedstrijdtafel, Startscherm).
-- [ ] **WP4 – Opschonen & release taggen:** Verwijder verouderde/dubbele bestanden en testdata die niet meer worden gebruikt, en zet een Git-tag op de geverifieerde werkende stand.
+### Prioriteit 1: Gebruiksvriendelijkheid & Import voor vrijwilligers (`beheer.html`)
+* [ ] **Laagdrempelige taal in Deel 1 (Importeren):** Technische termen zoals *CSV-tekst* en *CSV-regels* herschrijven naar gewone taal (bijv. *"Deelnemersbestand inlezen (Excel / CSV)"* en *"Snel plakken vanuit Excel (1 of enkele regels)"*).
+* [ ] **Kant-en-klaar Excel/CSV-sjabloon:** Een downloadknop toevoegen voor een leeg voorbeeldbestand met de juiste kolomkoppen zodat vrijwilligers zonder technische kennis een deelnemerslijst kunnen aanleveren.
+* [ ] **Import-voorvertoning & foutcontrole:** Vóór het definitief opslaan een overzicht tonen van het aantal herkende honden en eventuele waarschuwingen (bijv. ontbrekend startnummer of afwijkende brevetnaam).
+
+### Prioriteit 2: Inschrijfformulier-verwerking (Lessen uit 2026-analyse)
+* [ ] **Meerdere honden per eigenaar/geleider:** Bij het importeren en bij de baanindeling rekening houden met geleiders die met meerdere honden inschrijven (waarschuwing als dezelfde eigenaar/lidnummer tegelijk op twee verschillende banen ingedeeld dreigt te worden).
+* [ ] **Regio- en districtnormalisatie uitbreiden:** Zorgen dat varianten uit het inschrijfformulier zoals `"Baywatch -Limburg"`, `"Baywatch"` en `"Lim"` allemaal automatisch worden herkend als district **Limburg** (en vergelijkbare schrijfwijzen voor *Betuwe*, *Bollenstreek*, *Den Haag*, *Noord* en *Rotterdam*).
+* [ ] **Formulierkolommen mappen:** Ondersteuning inbouwen voor de exacte veldnamen uit het inschrijfmailtje (*Volledige naam van de hond*, *Roepnaam hond*, *Heeft nu Brevet*, *Stamboomnummer (NHSB, overig of geen)*, *Traint in Regio / Disctrict*) en overbodige velden (zoals *Kleur* of e-mailadres) netjes negeren.
+
+### Prioriteit 3: Testen & Livegang
+* [ ] **Browser-test draaien:** `browser-test.html` openen vanaf GitHub Pages (of lokaal) en verifiëren dat alle 23 tests groen zijn (`23 geslaagd, 0 mislukt`).
+* [ ] **2027-proefdraai met schone testdata:** Een volledige wedstrijddag (aanmelden, klokken op baan 1–5, brevetten, finale, bekers en jaarvergrendeling) doorlopen met een schone 2027-lijst en daarna de testdata weer opschonen.
+* [ ] **Eigen domein koppelen (optioneel in de toekomst):** Zodra een eigen domeinnaam (bijv. `www.nnfc-trails.nl`) wordt geregistreerd, de DNS-records koppelen aan GitHub Pages (geen codewijzigingen nodig omdat alle interne links relatief zijn).
