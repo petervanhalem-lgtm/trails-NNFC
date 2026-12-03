@@ -266,6 +266,7 @@ tbody tr:hover{background:var(--soft)}
   var brevetWaarschuwingen = {};
   var stap5SortOrder = "STARTNR";
   var stap6SortOrder = "STARTNR";
+  var stap1SortOrder = "STARTNR";
   var stap2SortOrder = "STARTNR";
   var klasseFilter = "ALLE";
   var brevetFilter = "ALLE";
@@ -841,6 +842,32 @@ tbody tr:hover{background:var(--soft)}
       .sort(function(a, b) { return (a.startnummer || 999999) - (b.startnummer || 999999); });
   }
 
+  function gesorteerdeStap1Lijst() {
+    var lijst = gesorteerdeLijst().slice();
+    return lijst.sort(function(a, b) {
+      if (stap1SortOrder === "NIET_GEMELD_EERST") {
+        var rA = a.aanwezig ? 1 : 0;
+        var rB = b.aanwezig ? 1 : 0;
+        if (rA !== rB) return rA - rB;
+      } else if (stap1SortOrder === "AANWEZIG_EERST") {
+        var pA = a.aanwezig ? 0 : 1;
+        var pB = b.aanwezig ? 0 : 1;
+        if (pA !== pB) return pA - pB;
+      }
+      return (a.startnummer || 999999) - (b.startnummer || 999999);
+    });
+  }
+
+  function wisselStap1StatusSort() {
+    if (stap1SortOrder === "NIET_GEMELD_EERST") {
+      stap1SortOrder = "AANWEZIG_EERST";
+    } else if (stap1SortOrder === "AANWEZIG_EERST") {
+      stap1SortOrder = "STARTNR";
+    } else {
+      stap1SortOrder = "NIET_GEMELD_EERST";
+    }
+  }
+
   function zoekFilterBalk() {
     var baanOpties = ['<option value="ALLE"' + (baanFilter === "ALLE" ? " selected" : "") + '>Alle banen</option>'];
     ["1", "2", "3", "4", "5"].forEach(function(b) {
@@ -864,11 +891,11 @@ tbody tr:hover{background:var(--soft)}
   }
 
   function renderStap1() {
-    var lijst = gesorteerdeLijst();
+    var lijst = gesorteerdeStap1Lijst();
     var aanwezigCnt = deelnemers.filter(function(h) { return h.aanwezig; }).length;
     var rows = lijst.map(function(h) {
       return '<tr data-id="' + esc(h.id) + '">' +
-        '<td><input type="number" min="1" class="js-startnr" value="' + esc(h.startnummer != null ? h.startnummer : "") + '" style="width:82px;margin:0;min-height:34px;font-weight:700"></td>' +
+        '<td><input type="number" min="1" class="js-startnr" data-orig-nr="' + esc(h.startnummer != null ? h.startnummer : "") + '" value="' + esc(h.startnummer != null ? h.startnummer : "") + '" style="width:82px;margin:0;min-height:34px;font-weight:700"></td>' +
         '<td><div class="hond-main">' + esc(h.roepnaam) + (h.buitenMededinging ? ' <span class="chip">*</span>' : "") + '</div><div class="hond-sub">' + esc(h.stamboom) + '</div></td>' +
         '<td><div>' + esc(h.eigenaar) + '</div><div class="hond-sub">' + esc(h.district || "—") + '</div></td>' +
         '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
@@ -878,11 +905,29 @@ tbody tr:hover{background:var(--soft)}
       '</tr>';
     }).join("");
 
+    var statusSorted = (stap1SortOrder === "NIET_GEMELD_EERST" || stap1SortOrder === "AANWEZIG_EERST");
+    var statusIndicator = stap1SortOrder === "NIET_GEMELD_EERST"
+      ? " (Niet gemeld ↑)"
+      : (stap1SortOrder === "AANWEZIG_EERST" ? " (Aanwezig ↑)" : " ↕");
+
+    var sortBalk = '<div class="toolbar">' +
+      '<span class="sub">Sortering:</span>' +
+      '<select class="js-stap1-sort" style="width:auto;margin:0;min-height:36px">' +
+        '<option value="STARTNR"' + (stap1SortOrder === "STARTNR" ? " selected" : "") + '>Startnummer (basis)</option>' +
+        '<option value="NIET_GEMELD_EERST"' + (stap1SortOrder === "NIET_GEMELD_EERST" ? " selected" : "") + '>Niet gemeld bovenaan</option>' +
+        '<option value="AANWEZIG_EERST"' + (stap1SortOrder === "AANWEZIG_EERST" ? " selected" : "") + '>Aanwezig bovenaan</option>' +
+      '</select>' +
+      (statusSorted
+        ? '<button type="button" class="sm js-reset-stap1-sort" title="Terug naar basisvolgorde op startnummer">↺ Startnummer</button>'
+        : '') +
+    '</div>';
+
     return '<div class="box">' +
-      '<div class="box-head"><div><h2>1. Aanmelden &amp; Startnummer (' + esc(jaar) + ')</h2><div class="sub">Controleer startnummers en meld honden aan op de wedstrijddag</div></div></div>' +
+      '<div class="box-head"><div><h2>1. Aanmelden &amp; Startnummer (' + esc(jaar) + ')</h2><div class="sub">Controleer startnummers en meld honden aan op de wedstrijddag · Klik op Status om te sorteren</div></div></div>' +
       '<div class="stats-pill"><span>Totaal: <b>' + deelnemers.length + '</b></span><span>Aanwezig: <b style="color:var(--ok)">' + aanwezigCnt + '</b></span><span>Getoond: <b>' + lijst.length + '</b></span></div>' +
       zoekFilterBalk() +
-      '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Baan</th><th>Status</th><th>Actie</th></tr></thead><tbody>' +
+      sortBalk +
+      '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Baan</th><th class="th-sort' + (statusSorted ? ' sorted' : '') + ' js-stap1-status-sort" title="Klik om te sorteren op status">Status' + esc(statusIndicator) + '</th><th>Actie</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="7" class="sub" style="padding:14px">Geen deelnemers gevonden voor ' + esc(jaar) + '.</td></tr>') +
       '</tbody></table></div></div>';
   }
@@ -1558,9 +1603,79 @@ tbody tr:hover{background:var(--soft)}
         var id = tr && tr.getAttribute("data-id");
         var h = deelnemers.find(function(x) { return x.id === id; });
         if (!h) return;
-        var nr = parseInt(this.value, 10);
-        h.startnummer = (!isNaN(nr) && nr > 0) ? nr : null;
-        bewaarAlles("Startnummer bijgewerkt");
+        var vorigNr = h.startnummer;
+        var raw = String(this.value || "").trim();
+        var nr = parseInt(raw, 10);
+        var nieuwNr = (!isNaN(nr) && nr > 0) ? nr : null;
+
+        if (nieuwNr != null) {
+          var dubbel = deelnemers.find(function(x) {
+            return x.id !== h.id && x.startnummer === nieuwNr;
+          });
+          if (dubbel) {
+            this.value = vorigNr != null ? String(vorigNr) : "";
+            toonToast("Startnummer " + nieuwNr + " is al in gebruik bij " + dubbel.roepnaam);
+            return;
+          }
+        }
+
+        h.startnummer = nieuwNr;
+        var updates = {};
+        deelnemers.forEach(function(d) { updates[d.id] = d; });
+        Promise.all([
+          schrijfJaarPad("beheer_deelnemers_" + jaar, updates),
+          schrijfJaarPad("baan_lijsten_" + jaar, (function() {
+            var map = {};
+            ["1", "2", "3", "4", "5"].forEach(function(bNr) {
+              map[bNr] = deelnemers
+                .filter(function(x) { return String(x.baan || "1") === bNr; })
+                .sort(function(a, b) { return (a.startnummer || 999999) - (b.startnummer || 999999); })
+                .map(function(x) {
+                  return {
+                    id: x.id,
+                    startnummer: x.startnummer,
+                    roepnaam: x.roepnaam,
+                    stamboom: x.stamboom,
+                    eigenaar: x.eigenaar,
+                    district: x.district || "",
+                    klasse: x.klasse,
+                    geslacht: x.geslacht,
+                    buitenMededinging: !!x.buitenMededinging,
+                    aanwezig: !!x.aanwezig
+                  };
+                });
+            });
+            return map;
+          })())
+        ]).then(function() {
+          toonToast("Startnummer bijgewerkt");
+          render();
+        }).catch(function(err) {
+          h.startnummer = vorigNr;
+          toonToast("Startnummer niet opgeslagen: " + ((err && err.message) ? err.message : "geen rechten of geblokkeerd"));
+          render();
+        });
+      });
+    });
+
+    content.querySelectorAll(".js-stap1-sort").forEach(function(sel) {
+      sel.addEventListener("change", function() {
+        stap1SortOrder = this.value || "STARTNR";
+        render();
+      });
+    });
+
+    content.querySelectorAll(".js-reset-stap1-sort").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        stap1SortOrder = "STARTNR";
+        render();
+      });
+    });
+
+    content.querySelectorAll(".js-stap1-status-sort").forEach(function(th) {
+      th.addEventListener("click", function() {
+        wisselStap1StatusSort();
+        render();
       });
     });
 
