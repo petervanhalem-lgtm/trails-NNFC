@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>NNFC Rekenen – Browsertest (23 tests)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; background: #eef3f5; color: #0e2a3a; }
+    .samenvatting { padding: 14px 18px; border-radius: 12px; font-weight: 700; margin-bottom: 18px; background: #fff; border: 2px solid #c3d3db; }
+    .ok { color: #1f7a4d; }
+    .fout { color: #b3261e; }
+    ul { background: #fff; padding: 16px 24px; border-radius: 12px; border: 2px solid #c3d3db; }
+    li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <h1>NNFC Rekenen – Browsertest</h1>
+  <div id="samenvatting" class="samenvatting">Tests uitvoeren...</div>
+  <ul id="resultaten"></ul>
+
+  <script src="nnfc-rekenen.js"></script>
+  <script>
+    (function () {
+      var R = window.NNFCRekenen;
+      var passed = 0;
+      var failed = 0;
+      var lijst = document.getElementById("resultaten");
+
+      function assert(conditie, bericht) {
+        if (!conditie) throw new Error(bericht || "Assertie mislukt");
+      }
+
+      function assertEq(a, b, bericht) {
+        if (a !== b) throw new Error((bericht ? bericht + ": " : "") + "verwacht " + String(b) + ", kreeg " + String(a));
+      }
+
+      function test(naam, fn) {
+        var li = document.createElement("li");
+        try {
+          fn();
+          passed++;
+          li.className = "ok";
+          li.textContent = "OK — " + naam;
+        } catch (e) {
+          failed++;
+          li.className = "fout";
+          li.textContent = "FOUT — " + naam + " (" + (e && e.message ? e.message : e) + ")";
+        }
+        lijst.appendChild(li);
+      }
+
+      test("1. volgendBrevetNa Geen in Jeugd -> Jeugdbrevet", function () {
+        assertEq(R.volgendBrevetNa("Geen", "Jeugd"), "Jeugdbrevet");
+      });
+      test("2. volgendBrevetNa Geen in Open -> Brevet A", function () {
+        assertEq(R.volgendBrevetNa("Geen", "Open"), "Brevet A");
+      });
+      test("3. volgendBrevetNa Geen in Stamboomloos -> Brevet A", function () {
+        assertEq(R.volgendBrevetNa("Geen", "Stamboomloos"), "Brevet A");
+      });
+      test("4. volgendBrevetNa Brevet B -> Brevet C", function () {
+        assertEq(R.volgendBrevetNa("Brevet B", "Open"), "Brevet C");
+      });
+      test("5. isVerouderdBrevet herkent Trialsbrevet", function () {
+        assertEq(R.isVerouderdBrevet("Trialsbrevet"), true);
+      });
+      test("6. isVerouderdBrevet herkent Brevet F", function () {
+        assertEq(R.isVerouderdBrevet("Brevet F"), true);
+      });
+      test("7. normaliseerBrevet geeft null bij verouderde naam", function () {
+        assertEq(R.normaliseerBrevet("Trialsbrevet"), null);
+        assertEq(R.normaliseerBrevet("Brevet F"), null);
+      });
+      test("8. parseTijdNaarCs getal onder 1000 als seconden", function () {
+        assertEq(R.parseTijdNaarCs("83"), 8300);
+      });
+      test("9. parseTijdNaarCs getal 1000..60000 als honderdsten", function () {
+        assertEq(R.parseTijdNaarCs("8345"), 8345);
+      });
+      test("10. parseTijdNaarCs komma en dubbele punt", function () {
+        assertEq(R.parseTijdNaarCs("1:23,45"), 8345);
+        assertEq(R.parseTijdNaarCs("83,45"), 8345);
+      });
+      test("11. parseTijdNaarCs boven 60000 ongeldig (null)", function () {
+        assertEq(R.parseTijdNaarCs("60001"), null);
+        assertEq(R.parseTijdNaarCs("10:00,01"), null);
+      });
+      test("12. parseTijdNaarCs weigering/DNF -> 60000 cs", function () {
+        assertEq(R.parseTijdNaarCs("W"), 60000);
+        assertEq(R.parseTijdNaarCs("WEIGERING"), 60000);
+        assertEq(R.parseTijdNaarCs("DNF"), 60000);
+      });
+      test("13. formatCs opmaak en WEIGERING", function () {
+        assertEq(R.formatCs(8345), "1:23,45");
+        assertEq(R.formatCs(60000), "WEIGERING");
+      });
+      test("14. Puntenstaffel 250, 245, 240", function () {
+        var d = [
+          { id: "1", startnummer: 1, klasse: "Jeugd", geslacht: "Reu", buitenMededinging: false },
+          { id: "2", startnummer: 2, klasse: "Jeugd", geslacht: "Teef", buitenMededinging: false },
+          { id: "3", startnummer: 3, klasse: "Jeugd", geslacht: "Reu", buitenMededinging: false }
+        ];
+        var t = {
+          "1": { tijdA: 1000, tijdB: 1000, tijdC: 1000 },
+          "2": { tijdA: 1100, tijdB: 1000, tijdC: 1000 },
+          "3": { tijdA: 1200, tijdB: 1000, tijdC: 1000 }
+        };
+        var r = R.berekenTijdenEnPunten(d, t, []);
+        assertEq(r.perId["1"].berekendePunten, 250);
+        assertEq(r.perId["2"].berekendePunten, 245);
+        assertEq(r.perId["3"].berekendePunten, 240);
+      });
+      test("15. Onvolledige tijden krijgen geen rang of punten", function () {
+        var d = [{ id: "1", startnummer: 1, klasse: "Jeugd", geslacht: "Reu", buitenMededinging: false }];
+        var r = R.berekenTijdenEnPunten(d, { "1": { tijdA: 1000, tijdB: 1000, tijdC: null } }, []);
+        assertEq(r.perId["1"].berekendePunten, null);
+      });
+      test("16. Buiten mededinging krijgt geen punten", function () {
+        var d = [{ id: "1", startnummer: 1, klasse: "Jeugd", geslacht: "Reu", buitenMededinging: true }];
+        var r = R.berekenTijdenEnPunten(d, { "1": { tijdA: 1000, tijdB: 1000, tijdC: 1000 } }, []);
+        assertEq(r.perId["1"].berekendePunten, null);
+      });
+      test("17. Gelijke totaaltijd beslist op laagste startnummer", function () {
+        var d = [
+          { id: "a", startnummer: 20, klasse: "Jeugd", geslacht: "Reu", buitenMededinging: false },
+          { id: "b", startnummer: 5, klasse: "Jeugd", geslacht: "Teef", buitenMededinging: false }
+        ];
+        var t = {
+          "a": { tijdA: 1000, tijdB: 1000, tijdC: 1000 },
+          "b": { tijdA: 1000, tijdB: 1000, tijdC: 1000 }
+        };
+        var r = R.berekenTijdenEnPunten(d, t, []);
+        assertEq(r.perId["b"].rangInGroep, 1);
+      });
+      test("18. Laatste registratie per oefening wint", function () {
+        var d = [{ id: "h1", startnummer: 81, klasse: "Open", geslacht: "Reu" }];
+        var regs = [
+          { deelnemerId: "h1", oefening: "A", tijd: 5000, timestamp: "2027-05-01T10:00:00Z", seq: 1 },
+          { deelnemerId: "h1", oefening: "A", tijd: 4200, timestamp: "2027-05-01T10:02:00Z", seq: 2 }
+        ];
+        var comb = R.combineerTafelMetRegistraties(d, {}, regs);
+        assertEq(comb.h1.tijdA.cs, 4200);
+      });
+      test("19. BREVET-registratie werkt brevetUitslag bij zonder tijden te raken", function () {
+        var d = [{ id: "h1", startnummer: 81, klasse: "Open", geslacht: "Reu" }];
+        var comb = R.combineerTafelMetRegistraties(
+          d,
+          { h1: { tijdA: 2000, tijdB: 2100, tijdC: 2200 } },
+          [{ deelnemerId: "h1", oefening: "BREVET", type: "BREVET_OK", timestamp: "2027-05-01T11:00:00Z" }]
+        );
+        assertEq(comb.h1.brevetUitslag, "Geslaagd");
+        assertEq(comb.h1.tijdA.cs, 2000);
+      });
+      test("20. Neptunus kiest snelste Open reu en Open teef", function () {
+        var d = [
+          { id: "r1", startnummer: 81, klasse: "Open", geslacht: "Reu", buitenMededinging: false },
+          { id: "t1", startnummer: 82, klasse: "Open", geslacht: "Teef", buitenMededinging: false }
+        ];
+        var t = {
+          r1: { tijdA: 1500, tijdB: 1500, tijdC: 1500 },
+          t1: { tijdA: 1600, tijdB: 1600, tijdC: 1600 }
+        };
+        var b = R.maakBekerVoorstellen(R.berekenTijdenEnPunten(d, t, []));
+        assertEq(b.neptunus.reu.id, "r1");
+        assertEq(b.neptunus.teef.id, "t1");
+      });
+      test("21. Ceasar Beker sluit Veteraan met weigering uit", function () {
+        var d = [
+          { id: "v1", startnummer: 31, klasse: "Veteranen", geslacht: "Reu", buitenMededinging: false },
+          { id: "v2", startnummer: 32, klasse: "Veteranen", geslacht: "Teef", buitenMededinging: false }
+        ];
+        var t = {
+          v1: { tijdA: 60000, tijdB: 1000, tijdC: 1000 },
+          v2: { tijdA: 2500, tijdB: 2500, tijdC: 2500 }
+        };
+        var b = R.maakBekerVoorstellen(R.berekenTijdenEnPunten(d, t, []));
+        assertEq(b.ceasar.id, "v2");
+      });
+      test("22. Spetter gebruikt klasse-punten plus KCM-bonus", function () {
+        var d = [
+          { id: "s1", startnummer: 81, klasse: "Open", geslacht: "Reu", kcm: "GEEN", buitenMededinging: false },
+          { id: "s2", startnummer: 82, klasse: "Open", geslacht: "Teef", kcm: "BOB", buitenMededinging: false }
+        ];
+        var t = {
+          s1: { tijdA: 1000, tijdB: 1000, tijdC: 1000 },
+          s2: { tijdA: 1500, tijdB: 1500, tijdC: 1500 }
+        };
+        var b = R.maakBekerVoorstellen(R.berekenTijdenEnPunten(d, t, []));
+        assertEq(b.spetter.id, "s2");
+      });
+      test("23. oldest_colony kiest breverthouder op hoogste KCM-bonus en snelste tijd", function () {
+        var d = [
+          { id: "o1", startnummer: 81, klasse: "Open", geslacht: "Reu", huidigBrevet: "Brevet A", kcm: "U1", buitenMededinging: false },
+          { id: "o2", startnummer: 82, klasse: "Open", geslacht: "Teef", huidigBrevet: "Brevet B", kcm: "CAC", buitenMededinging: false }
+        ];
+        var t = {
+          o1: { tijdA: 1000, tijdB: 1000, tijdC: 1000 },
+          o2: { tijdA: 1200, tijdB: 1200, tijdC: 1200 }
+        };
+        var b = R.maakBekerVoorstellen(R.berekenTijdenEnPunten(d, t, []));
+        assertEq(b.oldest_colony.id, "o2");
+      });
+
+      var sam = document.getElementById("samenvatting");
+      sam.textContent = passed + " geslaagd, " + failed + " mislukt";
+      sam.className = "samenvatting " + (failed === 0 ? "ok" : "fout");
+    })();
+  </script>
+</body>
+</html>

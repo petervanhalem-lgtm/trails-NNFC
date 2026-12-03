@@ -418,17 +418,39 @@ h3{font-size:20px;margin:0;font-weight:700}
     } catch (e) {
       done();
     }
+    var _onceMap = null;
+    var _onceSlot = null;
+    var _onceDoneCount = 0;
+    function _finishOnce() {
+      _onceDoneCount++;
+      if (_onceDoneCount >= 2) {
+        if (typeof _onceMap === "boolean") {
+          slotPerJaar[yStr] = _onceMap;
+        } else if (typeof _onceSlot === "boolean") {
+          slotPerJaar[yStr] = _onceSlot;
+        }
+        done();
+      }
+    }
+    try {
+      db.ref("wedstrijd/vergrendelde_jaren/" + yStr).once("value", function(snap) {
+        updateFbBadge(true);
+        var v = snap.val();
+        _onceMap = (typeof v === "boolean") ? v : null;
+        _finishOnce();
+      }, _finishOnce);
+    } catch (e) {
+      _finishOnce();
+    }
     try {
       db.ref("wedstrijd/slot_" + yStr).once("value", function(snap) {
         updateFbBadge(true);
         var s = snap.val();
-        if (s && typeof s.vergrendeld === "boolean") {
-          slotPerJaar[yStr] = !!s.vergrendeld;
-        }
-        done();
-      }, done);
+        _onceSlot = (s && typeof s.vergrendeld === "boolean") ? !!s.vergrendeld : null;
+        _finishOnce();
+      }, _finishOnce);
     } catch (e) {
-      done();
+      _finishOnce();
     }
   }
 
@@ -446,14 +468,32 @@ h3{font-size:20px;margin:0;font-weight:700}
         });
         _jaarStatusRefs.push(rD);
 
+        var _liveMap = null;
+        var _liveSlot = null;
+        function _pasLiveSlotToe() {
+          if (typeof _liveMap === "boolean") {
+            slotPerJaar[yStr] = _liveMap;
+            renderStartscherm();
+          } else if (typeof _liveSlot === "boolean") {
+            slotPerJaar[yStr] = _liveSlot;
+            renderStartscherm();
+          }
+        }
+        var rV = db.ref("wedstrijd/vergrendelde_jaren/" + yStr);
+        rV.on("value", function(snap) {
+          updateFbBadge(true);
+          var v = snap.val();
+          _liveMap = (typeof v === "boolean") ? v : null;
+          _pasLiveSlotToe();
+        });
+        _jaarStatusRefs.push(rV);
+
         var rS = db.ref("wedstrijd/slot_" + yStr);
         rS.on("value", function(snap) {
           updateFbBadge(true);
           var s = snap.val();
-          if (s && typeof s.vergrendeld === "boolean") {
-            slotPerJaar[yStr] = !!s.vergrendeld;
-            renderStartscherm();
-          }
+          _liveSlot = (s && typeof s.vergrendeld === "boolean") ? !!s.vergrendeld : null;
+          _pasLiveSlotToe();
         });
         _jaarStatusRefs.push(rS);
       } catch (e) {}

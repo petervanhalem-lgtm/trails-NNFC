@@ -553,7 +553,6 @@ function schrijfSlotStatus(vergrendeld, toelichting) {
   };
   if (db) {
     try {
-      db.ref('wedstrijd/slot_' + jaar).set(jaarSlot);
       db.ref('wedstrijd/vergrendelde_jaren/' + jaar).set(stand);
       schrijfLogboekActie(stand ? 'JAAR_VERGRENDELD' : 'JAAR_ONTGRENDELD', {
         jaar: String(jaar),
@@ -644,32 +643,50 @@ function startFirebaseListeners() {
     });
     _refs.push(rBanen);
 
-    var rSlot = db.ref('wedstrijd/slot_' + jaar);
-    rSlot.on('value', function(snap) {
-      updateFbBadge(true);
-      var s = snap.val();
-      if (s && typeof s.vergrendeld === 'boolean') {
-        var nieuwSlot = { vergrendeld: s.vergrendeld, datum: s.datum || '', toelichting: s.toelichting || '' };
-        if (JSON.stringify(nieuwSlot) !== JSON.stringify(jaarSlot)) {
-          jaarSlot = nieuwSlot;
-          renderSlotBadge();
-          render();
-        }
+    var _vergrendeldMapWaarde = null;
+    var _legacySlotWaarde = null;
+    var _legacySlotMeta = { datum: '', toelichting: '' };
+
+    function pasBeheerSlotToe() {
+      var stand = (typeof _vergrendeldMapWaarde === 'boolean')
+        ? _vergrendeldMapWaarde
+        : ((typeof _legacySlotWaarde === 'boolean') ? _legacySlotWaarde : (String(jaar) === '2026'));
+      var nieuwSlot = {
+        vergrendeld: stand,
+        datum: _legacySlotMeta.datum || '',
+        toelichting: _legacySlotMeta.toelichting || ''
+      };
+      if (JSON.stringify(nieuwSlot) !== JSON.stringify(jaarSlot)) {
+        jaarSlot = nieuwSlot;
+        renderSlotBadge();
+        render();
+      } else {
+        renderSlotBadge();
       }
-    });
-    _refs.push(rSlot);
+    }
 
     var rVergrendeldMap = db.ref('wedstrijd/vergrendelde_jaren/' + jaar);
     rVergrendeldMap.on('value', function(snap) {
       updateFbBadge(true);
       var v = snap.val();
-      if (typeof v === 'boolean' && jaarSlot.vergrendeld !== v) {
-        jaarSlot = Object.assign({}, jaarSlot, { vergrendeld: v });
-        renderSlotBadge();
-        render();
-      }
+      _vergrendeldMapWaarde = (typeof v === 'boolean') ? v : null;
+      pasBeheerSlotToe();
     });
     _refs.push(rVergrendeldMap);
+
+    var rSlot = db.ref('wedstrijd/slot_' + jaar);
+    rSlot.on('value', function(snap) {
+      updateFbBadge(true);
+      var s = snap.val();
+      if (s && typeof s.vergrendeld === 'boolean') {
+        _legacySlotWaarde = s.vergrendeld;
+        _legacySlotMeta = { datum: s.datum || '', toelichting: s.toelichting || '' };
+      } else {
+        _legacySlotWaarde = null;
+      }
+      pasBeheerSlotToe();
+    });
+    _refs.push(rSlot);
   } catch (e) {
     updateFbBadge(false);
   }
@@ -1019,7 +1036,6 @@ function handleJsonHerstel(inputEl) {
             datum: new Date().toISOString().slice(0, 10),
             toelichting: String(bronSlot.notitie || bronSlot.toelichting || '')
           };
-          db.ref('wedstrijd/slot_' + jaar).set(jaarSlot);
           db.ref('wedstrijd/vergrendelde_jaren/' + jaar).set(!!bronSlot.vergrendeld);
           renderSlotBadge();
         } catch (errSlot) {}

@@ -263,6 +263,7 @@ tbody tr:hover{background:var(--soft)}
   var baanFilter = "ALLE";
   var bekerFilter = "ALLE";
   var brevetSortOrder = "VOLGORDE";
+  var brevetWaarschuwingen = {};
   var stap5SortOrder = "STARTNR";
   var stap6SortOrder = "STARTNR";
   var stap2SortOrder = "STARTNR";
@@ -413,9 +414,12 @@ tbody tr:hover{background:var(--soft)}
     });
   }
 
-  function normBrevetMetWaarschuwing(val, contextLabel) {
+  function normBrevetMetWaarschuwing(val, contextLabel, deelnemerId) {
     var raw = String(val == null ? "" : val).trim();
-    if (!raw) return "Geen";
+    if (!raw) {
+      if (deelnemerId) delete brevetWaarschuwingen[deelnemerId];
+      return "Geen";
+    }
     if (window.NNFCRekenen && typeof window.NNFCRekenen.normaliseerBrevet === "function") {
       var genorm = window.NNFCRekenen.normaliseerBrevet(raw);
       if (genorm == null) {
@@ -423,9 +427,11 @@ tbody tr:hover{background:var(--soft)}
         var melding = verouderd
           ? ('Let op' + (contextLabel ? ' (' + contextLabel + ')' : '') + ': "' + raw + '" is een verouderde brevetnaam. De originele waarde blijft behouden.')
           : ('Let op' + (contextLabel ? ' (' + contextLabel + ')' : '') + ': "' + raw + '" is geen bekende brevetnaam. De originele waarde blijft behouden.');
-        alert(melding);
+        if (deelnemerId) brevetWaarschuwingen[deelnemerId] = melding;
+        if (typeof toonToast === "function") toonToast(melding);
         return raw;
       }
+      if (deelnemerId) delete brevetWaarschuwingen[deelnemerId];
       return genorm;
     }
     return raw;
@@ -1183,7 +1189,7 @@ tbody tr:hover{background:var(--soft)}
         '<td><span class="chip">' + esc(h.district || "—") + '</span></td>' +
         '<td><select class="js-huidig-brevet" style="width:auto;min-width:130px;margin:0;min-height:34px">' + hudOpts + '</select></td>' +
         '<td><select class="js-opvolgend-brevet" style="width:auto;min-width:140px;margin:0;min-height:34px;font-weight:700">' + opvOpts + '</select></td>' +
-        '<td><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" class="js-geslaagd"' + (u.geslaagd ? " checked" : "") + ' style="width:auto;min-height:auto;margin:0"> Geslaagd</label>' + klokkerUitslag + '</td>' +
+        '<td><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" class="js-geslaagd"' + (u.geslaagd ? " checked" : "") + ' style="width:auto;min-height:auto;margin:0"> Geslaagd</label>' + klokkerUitslag + (brevetWaarschuwingen[h.id] ? '<div class="hond-sub" style="color:var(--bad);font-weight:700;margin-top:3px">' + esc(brevetWaarschuwingen[h.id]) + '</div>' : '') + '</td>' +
       '</tr>';
     }).join("");
 
@@ -1612,7 +1618,7 @@ tbody tr:hover{background:var(--soft)}
         var id = tr && tr.getAttribute("data-id");
         var h = deelnemers.find(function(x) { return x.id === id; });
         if (!h) return;
-        var genorm = normBrevetMetWaarschuwing(this.value, h.roepnaam);
+        var genorm = normBrevetMetWaarschuwing(this.value, h.roepnaam, h.id);
         h.huidigBrevet = genorm;
         h.opvolgendBrevet = volgendeBrevet(genorm, h.klasse);
         bewaarAlles("Brevet bijgewerkt");
@@ -1626,7 +1632,7 @@ tbody tr:hover{background:var(--soft)}
         var id = tr && tr.getAttribute("data-id");
         var h = deelnemers.find(function(x) { return x.id === id; });
         if (!h) return;
-        h.opvolgendBrevet = normBrevetMetWaarschuwing(this.value, h.roepnaam);
+        h.opvolgendBrevet = normBrevetMetWaarschuwing(this.value, h.roepnaam, h.id);
         bewaarAlles("Brevet bijgewerkt");
       });
     });
