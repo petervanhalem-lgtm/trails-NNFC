@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NNFC Waterwerk – Startscherm</title>
+<title>NNFC Trials – Startscherm</title>
 <style>
 :root{
   --bg:#EEF3F5;--sf:#FFFFFF;--sf2:#F7FAFC;--ink:#0E2A3A;--mut:#4D6573;--ac:#0B6E8F;--acink:#FFFFFF;
   --ok:#1F7A4D;--bad:#B3261E;--ln:#C3D3DB;--soft:#DDE8ED;--warn:#B45309;
+  --boei:#E85D04;--boei-donker:#B84300;--boei-wit:#F8FAFC;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -18,6 +19,36 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow Semi Condensed',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:17px;line-height:1.35}
 .wrap{max-width:1380px;margin:0 auto;padding:14px 18px 60px}
+
+/* HERO MET HOMEPAGE-BEELD */
+.hero{
+  position:relative;
+  overflow:hidden;
+  border-radius:18px;
+  border:2px solid var(--ln);
+  background:linear-gradient(135deg, rgba(11,110,143,0.82), rgba(14,42,58,0.88));
+  color:#FFFFFF;
+  padding:18px 20px;
+  margin-bottom:14px;
+}
+.hero-bg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:0.32;
+  pointer-events:none;
+}
+.hero-inner{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+}
 
 /* UNIFORME BOVENSTE BALK */
 .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;flex-wrap:wrap;background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:12px 16px}
@@ -66,17 +97,116 @@ h3{font-size:20px;margin:0;font-weight:700}
 .klok-rij{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 .open-btn{width:100%;min-height:44px;font-size:16px;font-weight:700}
 
+/* REDDINGSBOEI INLOGVLAK (GEÏNSPIREERD OP IMG_2897.jpeg & IMG_1280.jpg) */
+.boei-login-wrap{
+  min-height:calc(100vh - 36px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+}
+.boei-ring{
+  width:min(450px, 94vw);
+  aspect-ratio:1 / 1;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at center, var(--bg) 0 36%, transparent 36.4%),
+    conic-gradient(
+      var(--boei) 0 42deg,
+      var(--boei-wit) 42deg 54deg,
+      var(--boei) 54deg 132deg,
+      var(--boei-wit) 132deg 144deg,
+      var(--boei) 144deg 222deg,
+      var(--boei-wit) 222deg 234deg,
+      var(--boei) 234deg 312deg,
+      var(--boei-wit) 312deg 324deg,
+      var(--boei) 324deg 360deg
+    );
+  box-shadow:
+    0 18px 36px rgba(14,42,58,0.22),
+    inset 0 6px 14px rgba(255,255,255,0.45),
+    inset 0 -8px 18px rgba(0,0,0,0.25);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+}
+.boei-binnen{
+  width:68%;
+  height:68%;
+  border-radius:50%;
+  background:var(--sf2);
+  box-shadow:
+    inset 4px 4px 10px rgba(14,42,58,0.14),
+    inset -4px -4px 10px rgba(255,255,255,0.85),
+    0 6px 16px rgba(0,0,0,0.12);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:18px 22px;
+  text-align:center;
+}
+.boei-titel{margin:0 0 4px;font-size:20px;font-weight:700;color:var(--ink)}
+.boei-sub{margin:0 0 10px;font-size:12px;color:var(--mut)}
+.boei-inp{
+  width:100%;
+  min-height:36px;
+  padding:5px 10px;
+  margin-bottom:7px;
+  border-radius:999px;
+  border:1.5px solid var(--ln);
+  background:var(--sf);
+  color:var(--ink);
+  font:inherit;
+  font-size:14px;
+  box-shadow:inset 2px 2px 5px rgba(14,42,58,0.08);
+}
+.boei-btn{
+  width:100%;
+  min-height:38px;
+  border-radius:999px;
+  border:none;
+  background:var(--boei);
+  color:#FFFFFF;
+  font:inherit;
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+  box-shadow:0 4px 10px rgba(184,67,0,0.35);
+}
+.boei-btn:hover{background:var(--boei-donker)}
+.boei-fout{
+  font-size:12px;
+  color:var(--bad);
+  font-weight:700;
+  margin-bottom:6px;
+}
+
 .toast{position:fixed;bottom:18px;right:18px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.22);z-index:99;display:none}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="hoofdInhoud" style="display:none">
+  <section class="hero" aria-label="NNFC Trials banner">
+    <!-- Vervang eventueel 'homepage.jpg' door het exacte pad/bestand van je homepage-afbeelding -->
+    <img src="homepage.jpg" alt="NNFC Trials" class="hero-bg" onerror="this.style.display='none'">
+    <div class="hero-inner">
+      <div>
+        <div class="chip" style="background:rgba(255,255,255,0.18);color:#fff;margin-bottom:6px">NNFC Trials</div>
+        <h2 style="color:#fff;font-size:24px">Waterwerk &amp; Trials – Overzicht (<span id="lblHeroJaar">2027</span>)</h2>
+        <div style="font-size:14px;opacity:.92">Alleen toegankelijk voor geautoriseerde medewerkers van NNFC Trials</div>
+      </div>
+      <div id="gebruikerInfo" style="font-size:14px;text-align:right"></div>
+    </div>
+  </section>
+
   <!-- UNIFORME BOVENSTE BALK -->
   <header class="top">
     <div class="top-l">
-      <img src="nnfc-logo.png" alt="NNFC" onerror="this.style.display='none'">
+      <img src="nnfc-logo.png" alt="NNFC Trials" onerror="this.style.display='none'">
       <div>
-        <h1>NNFC Waterwerk – Startscherm (<span id="lblJaar">2027</span>)</h1>
+        <h1>NNFC Trials – Startscherm (<span id="lblJaar">2027</span>)</h1>
         <div class="sub">Kies een wedstrijdjaar met beschikbare data en open het gewenste onderdeel</div>
       </div>
     </div>
@@ -88,6 +218,7 @@ h3{font-size:20px;margin:0;font-weight:700}
       <a href="banen.html" class="btn-link">Banen / Klokkers</a>
       <span class="top-sep" aria-hidden="true"></span>
       <button type="button" id="btnVervers" onclick="verversNu()">Ververs</button>
+      <button type="button" id="btnUitloggen" onclick="window.NNFCAuth && window.NNFCAuth.uitloggen()">Uitloggen</button>
     </div>
   </header>
 
@@ -121,7 +252,7 @@ h3{font-size:20px;margin:0;font-weight:700}
           <h3>Banen / Klokkers</h3>
           <span class="badge">Baan 1–5</span>
         </div>
-        <p>Startvolgorde per baan, stopwatch, punten per oefening en de 3 bijlagen bij het waterwerkreglement.</p>
+        <p>Startvolgorde per baan, stopwatch, punten per oefening en de 3 bijlagen bij het NNFC Trials-reglement.</p>
         <ul>
           <li>Live tijdregistratie en puntoptelling per oefening</li>
           <li>Directe inzage in de 3 bijlagen langs de waterkant</li>
@@ -146,7 +277,7 @@ h3{font-size:20px;margin:0;font-weight:700}
           <h3>Wedstrijdtafel</h3>
           <span class="badge">Uitslagen</span>
         </div>
-        <p>Aanwezigheid, oefenpunten, brevetuitslagen en bekers per klasse volgens het reglement.</p>
+        <p>Aanwezigheid, oefenpunten, brevetuitslagen en bekers per klasse volgens het NNFC Trials-reglement.</p>
         <ul>
           <li>Overzicht van aanwezigheid en klasse-uitslagen</li>
           <li>Brevetuitslagen en bekerverdeling per klasse</li>
@@ -176,6 +307,7 @@ h3{font-size:20px;margin:0;font-weight:700}
 
 <script src="config.js"></script>
 <script src="nnfc-jaar-nav.js"></script>
+<script src="nnfc-auth.js"></script>
 <script>
 (function() {
   "use strict";
@@ -185,6 +317,9 @@ h3{font-size:20px;margin:0;font-weight:700}
   var dbActiefJaar = null;
   var aantalPerJaar = {};
   var slotPerJaar = {};
+  var _jaarStatusRefs = [];
+  var _actiefJaarRef = null;
+  var _listenersGestart = false;
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -205,7 +340,6 @@ h3{font-size:20px;margin:0;font-weight:700}
   }
 
   var firebaseVerbonden = false;
-  var _jaarStatusRefs = [];
 
   function updateFbBadge(live) {
     firebaseVerbonden = !!live;
@@ -232,14 +366,10 @@ h3{font-size:20px;margin:0;font-weight:700}
   function initFirebase() {
     try {
       if (typeof firebase !== "undefined" && typeof firebaseConfig !== "undefined" && firebaseConfig.apiKey && firebaseConfig.apiKey !== "JOUW_API_KEY") {
-        var wasLeeg = !db;
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         db = firebase.database();
         koppelVerbindingsStatus();
         updateFbBadge(true);
-        if (wasLeeg) {
-          laadOverzichtJaren();
-        }
         return;
       }
     } catch (e) {}
@@ -247,7 +377,6 @@ h3{font-size:20px;margin:0;font-weight:700}
   }
 
   window.initFirebase = initFirebase;
-  initFirebase();
 
   function isGeldigJaar(y) {
     return /^20\d{2}$/.test(String(y == null ? "" : y).trim());
@@ -308,6 +437,8 @@ h3{font-size:20px;margin:0;font-weight:700}
   function updateLinks(yStr) {
     var lbl = document.getElementById("lblJaar");
     if (lbl) lbl.textContent = yStr;
+    var heroLbl = document.getElementById("lblHeroJaar");
+    if (heroLbl) heroLbl.textContent = yStr;
     var stLbl = document.getElementById("lblJaarStatus");
     if (stLbl) stLbl.textContent = yStr;
     if (window.NNFCJaarNav && typeof window.NNFCJaarNav.werkLinksBij === "function") {
@@ -504,21 +635,24 @@ h3{font-size:20px;margin:0;font-weight:700}
     if (!db) initFirebase();
     if (!db) return;
     koppelVerbindingsStatus();
-    try {
-      db.ref("wedstrijd/actief_jaar").on("value", function(snap) {
-        updateFbBadge(true);
-        var v = snap.val();
-        if (v && isGeldigJaar(v)) {
-          dbActiefJaar = String(v).trim();
-          var params = new URLSearchParams(window.location.search || "");
-          if (!params.get("jaar") && !params.get("y") && !params.get("year")) {
-            jaar = dbActiefJaar;
-            bewaarActiefJaar(jaar, false);
+    if (!_actiefJaarRef) {
+      try {
+        _actiefJaarRef = db.ref("wedstrijd/actief_jaar");
+        _actiefJaarRef.on("value", function(snap) {
+          updateFbBadge(true);
+          var v = snap.val();
+          if (v && isGeldigJaar(v)) {
+            dbActiefJaar = String(v).trim();
+            var params = new URLSearchParams(window.location.search || "");
+            if (!params.get("jaar") && !params.get("y") && !params.get("year")) {
+              jaar = dbActiefJaar;
+              bewaarActiefJaar(jaar, false);
+            }
           }
-        }
-        renderStartscherm();
-      });
-    } catch (e) {}
+          renderStartscherm();
+        });
+      } catch (e) {}
+    }
     var doeljaren = toonAlleJaren
       ? Array.from({ length: 15 }, function(_, idx) { return String(2026 + idx); })
       : ["2026", "2027", "2028"];
@@ -552,8 +686,47 @@ h3{font-size:20px;margin:0;font-weight:700}
     });
   };
 
+  function pasToegangOpHomepageToe(user, prof) {
+    var hoofd = document.getElementById("hoofdInhoud");
+    var info = document.getElementById("gebruikerInfo");
+    if (!user || !prof) {
+      if (hoofd) hoofd.style.display = "none";
+      return;
+    }
+    if (hoofd) hoofd.style.display = "block";
+    if (info) {
+      var rolLabel = prof.rol === "admin" ? "Beheer / Admin" : (prof.rol === "tafel" ? "Wedstrijdtafel" : (prof.rol === "klokker" ? ("Klokker Baan " + (prof.baan || "")) : prof.rol));
+      info.innerHTML = "Ingelogd als <b>" + esc(prof.email || user.email || "") + "</b><br><span style='opacity:.9'>Rol: " + esc(rolLabel || "onbekend") + "</span>";
+    }
+
+    var linkBeheer = document.getElementById("linkBeheer");
+    var navBeheer = document.querySelector('header.top a[href^="beheer.html"]');
+    var verbergBeheer = prof.rol !== "admin";
+    if (linkBeheer) {
+      var kaart = linkBeheer.closest("article.kaart");
+      if (kaart) kaart.style.display = verbergBeheer ? "none" : "";
+    }
+    if (navBeheer) navBeheer.style.display = verbergBeheer ? "none" : "";
+
+    if (!_listenersGestart) {
+      _listenersGestart = true;
+      renderStartscherm();
+      laadOverzichtJaren();
+    }
+  }
+
+  initFirebase();
   renderStartscherm();
-  laadOverzichtJaren();
+
+  if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === "function") {
+    window.NNFCAuth.bewaakPagina({ vereisteRol: "", jaar: jaar }, function(user, prof) {
+      pasToegangOpHomepageToe(user, prof);
+    });
+  } else {
+    var hoofdFallback = document.getElementById("hoofdInhoud");
+    if (hoofdFallback) hoofdFallback.style.display = "block";
+    laadOverzichtJaren();
+  }
 
   if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === "function") {
     window.NNFCJaarNav.installeerTerugEnSyncListeners(function(actueelJaar) {
