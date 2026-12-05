@@ -32,6 +32,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow Semi Con
 .top-r button:hover,.top-r .btn-link:hover{background:var(--sf2)}
 .top-r .btn-link.active{background:var(--soft);border-color:var(--ac);color:var(--ink)}
 .top-sep{width:10px;flex:none}
+.gebruiker-badge{font-size:13px;line-height:1.25;text-align:right;background:var(--sf2);border:1.5px solid var(--ln);border-radius:10px;padding:5px 11px;color:var(--ink)}
 
 button,.btn-link{font:inherit;color:inherit;border:1.5px solid var(--ln);background:var(--sf);border-radius:10px;min-height:40px;padding:6px 13px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
 button:hover,.btn-link:hover{background:var(--sf2)}
@@ -92,7 +93,7 @@ tbody tr:hover{background:var(--soft)}
 <script src="nnfc-rekenen.js"></script>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="beheerInhoud" style="display:none">
   <header class="top">
     <div class="top-l">
       <img src="nnfc-logo.png" alt="NNFC" onerror="this.style.display='none'">
@@ -102,6 +103,7 @@ tbody tr:hover{background:var(--soft)}
       </div>
     </div>
     <div class="top-r" role="navigation" aria-label="Hoofdnavigatie">
+      <div id="gebruikerInfoBeheer" class="gebruiker-badge"></div>
       <select id="selJaar" onchange="wisselJaar()" aria-label="Selecteer wedstrijdjaar"></select>
       <a href="beheer.html" class="btn-link active" aria-current="page">Beheer / Admin</a>
       <a href="index.html" class="btn-link">Startscherm</a>
@@ -109,6 +111,7 @@ tbody tr:hover{background:var(--soft)}
       <a href="banen.html" class="btn-link">Banen / Klokkers</a>
       <span class="top-sep" aria-hidden="true"></span>
       <button type="button" id="btnVervers" onclick="verversNu()">Ververs</button>
+      <button type="button" id="btnUitloggen" onclick="window.NNFCAuth && window.NNFCAuth.uitloggen()">Uitloggen</button>
     </div>
   </header>
 
@@ -165,6 +168,7 @@ tbody tr:hover{background:var(--soft)}
 <div id="toast" class="toast">Opgeslagen</div>
 
 <script src="config.js"></script>
+<script src="nnfc-auth.js"></script>
 <script>
 var db = null;
 var KLASSEN_OPTIES = ["Jeugd", "Open", "Veteranen", "Stamboomloos", "Specials"];
@@ -208,6 +212,7 @@ var VOORBEELD_CSV = "Roepnaam;Stamboom;Eigenaar;District;Lidnr;Geslacht;Klasse;H
 var actiefDeel = 1;
 var dbActiefJaar = null;
 var filterBaanLijst = 'ALLES';
+var _beheerGestart = false;
 
 function esc(str) {
   return String(str == null ? '' : str)
@@ -260,7 +265,7 @@ function initFirebase() {
       db = firebase.database();
       koppelVerbindingsStatus();
       updateFbBadge(true);
-      if (wasLeeg && typeof jaar !== 'undefined' && typeof startFirebaseListeners === 'function') {
+      if (wasLeeg && _beheerGestart && typeof jaar !== 'undefined' && typeof startFirebaseListeners === 'function') {
         startFirebaseListeners();
       }
       return;
@@ -268,7 +273,7 @@ function initFirebase() {
   } catch (e) {}
   updateFbBadge(false);
 }
-initFirebase();
+window.initFirebase = initFirebase;
 
 function isGeldigJaar(y) {
   return /^20\d{2}$/.test(String(y == null ? '' : y).trim());
@@ -1276,9 +1281,42 @@ function render() {
   document.getElementById('appContent').innerHTML = banner + deelHtml;
 }
 
-laadStandaardJaarStatus();
-startFirebaseListeners();
-render();
+function pasToegangOpBeheerToe(user, prof) {
+  var inhoud = document.getElementById('beheerInhoud');
+  var info = document.getElementById('gebruikerInfoBeheer');
+  if (!user || !prof) {
+    if (inhoud) inhoud.style.display = 'none';
+    return;
+  }
+  if (inhoud) inhoud.style.display = 'block';
+  if (info) {
+    var rolLabel = prof.rol === 'admin'
+      ? 'Beheer / Admin'
+      : (prof.rol === 'tafel'
+          ? 'Wedstrijdtafel'
+          : (prof.rol === 'klokker' ? ('Klokker Baan ' + (prof.baan || '')) : prof.rol));
+    info.innerHTML = 'Ingelogd als <b>' + esc(prof.email || user.email || '') + '</b><br><span style="opacity:.85">Rol: ' + esc(rolLabel || 'onbekend') + '</span>';
+  }
+  if (!_beheerGestart) {
+    _beheerGestart = true;
+    laadStandaardJaarStatus();
+    startFirebaseListeners();
+    render();
+  }
+}
+
+if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === 'function') {
+  window.NNFCAuth.bewaakPagina({ vereisteRol: 'admin', jaar: jaar }, function(user, prof) {
+    pasToegangOpBeheerToe(user, prof);
+  });
+} else {
+  var inhoudFallback = document.getElementById('beheerInhoud');
+  if (inhoudFallback) inhoudFallback.style.display = 'block';
+  _beheerGestart = true;
+  laadStandaardJaarStatus();
+  startFirebaseListeners();
+  render();
+}
 </script>
 </body>
 </html>
