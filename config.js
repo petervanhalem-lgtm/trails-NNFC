@@ -1,7 +1,7 @@
 var project = 'nnfc-trails';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAEAitVKVQ5LkFHBeUh4WdHFSamYcBNEbI",
+  apiKey: "AIzaSyBAQmFUjwYn_412SUSJHJF3SuvHS7n212k",
   authDomain: project + ".firebaseapp.com",
   databaseURL: "https://" + project + "-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: project
