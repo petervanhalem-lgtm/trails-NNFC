@@ -2010,7 +2010,7 @@ tbody tr:hover{background:var(--soft)}
   }
 
   if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === "function") {
-    window.NNFCAuth.bewaakPagina({ vereisteRol: "", jaar: jaar }, function(user, prof) {
+    window.NNFCAuth.bewaakPagina({ vereisteRol: "tafel", jaar: jaar }, function(user, prof) {
       pasToegangOpTafelToe(user, prof);
     });
   } else {
