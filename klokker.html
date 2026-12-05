@@ -17,7 +17,9 @@ h1{font-size:24px;margin:0;font-weight:700;line-height:1.1}
 .sub{color:var(--mut);font-size:15px;margin:2px 0 0}
 .sync{font-size:14px;font-weight:700;padding:4px 10px;border-radius:10px;background:var(--ok);color:#fff;white-space:nowrap}
 .sync.pend{background:var(--warn)}
+.gebruiker-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:7px 11px;margin-bottom:8px;font-size:14px}
 button,.btn-link{font:inherit;color:inherit;border:2px solid var(--ln);background:var(--sf);border-radius:12px;min-height:48px;padding:6px 12px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.sm,.btn-link.sm{min-height:36px;padding:4px 10px;font-size:14px;border-radius:10px}
 button:disabled{opacity:.4;cursor:default}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
@@ -64,9 +66,10 @@ input,select{font:inherit;color:var(--ink);background:var(--sf);border:2px solid
 <script src="nnfc-rekenen.js"></script>
 <script src="nnfc-firebase-data.js"></script>
 <script src="nnfc-jaar-nav.js"></script>
+<script src="nnfc-auth.js"></script>
 </head>
 <body>
-<div id="app"></div>
+<div id="app" style="display:none"></div>
 <script>
 var STANDAARD_JAAR = '2027';
 var params = new URLSearchParams(window.location.search);
@@ -88,6 +91,8 @@ function esc(str) {
 
 var db = null;
 var firebaseInitialized = false;
+var _klokkerGestart = false;
+var _huidigeGebruikerInfo = '';
 var DOGS = [];
 
 function mk() { return { q: [], res: {}, skip: {} }; }
@@ -350,7 +355,7 @@ function pasKlokkerLockToe() {
     appEl.querySelectorAll('input,select,textarea').forEach(function(el) { el.disabled = true; });
     appEl.querySelectorAll('button').forEach(function(btn) {
       var act = btn.dataset.a || '';
-      var navActies = ['ex', 'tab'];
+      var navActies = ['ex', 'tab', 'uitloggen'];
       if (navActies.indexOf(act) !== -1) return;
       btn.disabled = true;
     });
@@ -373,6 +378,10 @@ function render() {
     '<div><h1>Baan ' + esc(BAAN_NR) + (klassen ? ', ' + esc(klassen) : '') + '</h1>' +
     '<p class="sub">' + (DOGS.length ? ('Oefening ' + esc(S.ex) + ': ' + done + ' van ' + relDogs.length + ' gedaan') : 'Wacht op aanmelding bij tafel') + '</p></div></div>' +
     '<div style="display:flex;gap:6px;align-items:center"><span id="syncBadge" class="sync ' + (boxLen ? 'pend' : '') + '">' + (boxLen ? 'Wachtrij: ' + boxLen : (db ? 'Live' : 'Lokaal')) + '</span>' + menuLink + '</div></div>';
+
+  if (_huidigeGebruikerInfo) {
+    h += '<div class="gebruiker-strip"><span>' + _huidigeGebruikerInfo + '</span><button type="button" class="sm" data-a="uitloggen">Uitloggen</button></div>';
+  }
 
   if (uiMelding) {
     h += '<div class="ui-melding" role="alert">' + esc(uiMelding) + '</div>';
@@ -480,6 +489,14 @@ document.getElementById('app').addEventListener('click', function(e) {
   if (!b) return;
   wisMelding();
   var a = b.dataset.a, v = b.dataset.v, o = S.ox[S.ex];
+
+  if (a === 'uitloggen') {
+    if (window.NNFCAuth && typeof window.NNFCAuth.uitloggen === 'function') {
+      window.NNFCAuth.uitloggen();
+    }
+    return;
+  }
+
   var mutatieActies = ['k', 'del', 'clr', 'ct', 'cok', 'cw', 'step2', 'yes', 'mv', 'msgopen', 'msgsend', 'corropen', 'corrsend'];
   if (mutatieActies.indexOf(a) !== -1 && waarschuwVergrendeld()) {
     render();
@@ -579,14 +596,47 @@ document.getElementById('app').addEventListener('click', function(e) {
   render();
 });
 
-initFirebase();
-render();
-flushOutbox();
+function pasToegangOpKlokkerToe(user, prof) {
+  var appEl = document.getElementById('app');
+  if (!user || !prof) {
+    if (appEl) appEl.style.display = 'none';
+    return;
+  }
+  if (appEl) appEl.style.display = 'block';
+  var rolLabel = prof.rol === 'admin'
+    ? 'Beheer / Admin'
+    : (prof.rol === 'tafel'
+        ? 'Wedstrijdtafel'
+        : (prof.rol === 'klokker' ? ('Klokker Baan ' + (prof.baan || '')) : prof.rol));
+  _huidigeGebruikerInfo = 'Ingelogd als <b>' + esc(prof.email || user.email || '') + '</b> · Rol: <b>' + esc(rolLabel || 'onbekend') + '</b>';
 
-if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === 'function') {
+  if (!_klokkerGestart) {
+    _klokkerGestart = true;
+    initFirebase();
+    render();
+    flushOutbox();
+  } else {
+    render();
+  }
+}
+
+if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === "function") {
+  window.NNFCAuth.bewaakPagina({ vereisteRol: '', jaar: JAAR }, function(user, prof) {
+    pasToegangOpKlokkerToe(user, prof);
+  });
+} else {
+  var appFallback = document.getElementById('app');
+  if (appFallback) appFallback.style.display = 'block';
+  _klokkerGestart = true;
+  initFirebase();
+  render();
+  flushOutbox();
+}
+
+if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === "function") {
   window.NNFCJaarNav.werkLinksBij(JAAR);
   window.NNFCJaarNav.installeerTerugEnSyncListeners(function (actueelJaar) {
-    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.werkLinksBij === 'function') {
+    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.werkLinksBij === "function") {
       window.NNFCJaarNav.werkLinksBij(JAAR || actueelJaar);
     }
   }, fallbackJaar);
