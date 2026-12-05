@@ -1,1 +1,473 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inloggen – NNFC</title>
+<style>
+:root {
+  --bg: #0c1a22;
+  --sf: rgba(255, 255, 255, 0.94);
+  --sf2: rgba(244, 248, 250, 0.96);
+  --ink: #0e2a3a;
+  --mut: #4d6573;
+  --ac: #0b6e8f;
+  --ac-hover: #095873;
+  --acink: #ffffff;
+  --bad: #b3261e;
+  --bad-bg: rgba(179, 38, 30, 0.12);
+  --ln: #c3d3db;
+  --overlay-top: rgba(10, 28, 38, 0.56);
+  --overlay-bot: rgba(8, 20, 28, 0.72);
+}
 
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+body.login-page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 14px;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(180deg, var(--overlay-top) 0%, var(--overlay-bot) 100%),
+    url('homepage.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+.login-shell {
+  width: 100%;
+  max-width: 430px;
+  background: var(--sf);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 20px;
+  padding: 24px 22px 22px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.brand-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.boei-wrap {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--ac);
+  box-shadow: 0 6px 18px rgba(14, 42, 58, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.boei-wrap img {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  border-radius: 50%;
+  display: block;
+}
+
+.brand-head h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.brand-head .sub {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--mut);
+}
+
+.jaar-pil {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(11, 110, 143, 0.12);
+  color: var(--ac);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fout-box {
+  display: none;
+  background: var(--bad-bg);
+  border: 1.5px solid var(--bad);
+  color: var(--bad);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fout-box.zichtbaar {
+  display: block;
+}
+
+.veld {
+  margin-bottom: 13px;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 5px;
+}
+
+input[type="email"],
+input[type="password"],
+input[type="text"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--sf2);
+  border: 1.5px solid var(--ln);
+  border-radius: 11px;
+  transition: border-color 0.14s, box-shadow 0.14s, background 0.14s;
+}
+
+input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--ac);
+  box-shadow: 0 0 0 3px rgba(11, 110, 143, 0.16);
+}
+
+.wachtwoord-rij {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.wachtwoord-rij input {
+  padding-right: 54px;
+}
+
+.toggle-ww {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 44px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.toggle-ww:hover {
+  color: var(--ink);
+  background: rgba(14, 42, 58, 0.06);
+}
+
+.btn-login {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--acink);
+  background: var(--ac);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.14s, opacity 0.14s;
+}
+
+.btn-login:hover:not(:disabled) {
+  background: var(--ac-hover);
+}
+
+.btn-login:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.voet {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ln);
+  text-align: center;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+@media (max-width: 480px) {
+  body.login-page {
+    background-attachment: scroll;
+    padding: 14px 12px;
+  }
+  .login-shell {
+    padding: 20px 16px 18px;
+    border-radius: 16px;
+  }
+}
+</style>
+</head>
+<body class="login-page">
+  <main class="login-shell" aria-labelledby="loginTitel">
+    <div class="brand-head">
+      <div class="boei-wrap">
+        <img src="nnfc-logo.png" alt="NNFC reddingsboei" onerror="this.style.display='none'">
+      </div>
+      <h1 id="loginTitel">NNFC Wedstrijdsysteem</h1>
+      <p class="sub">Inloggen voor medewerkers, wedstrijdtafel en klokkers</p>
+      <span id="jaarBadge" class="jaar-pil" style="display:none"></span>
+    </div>
+
+    <div id="foutMelding" class="fout-box" role="alert" aria-live="polite"></div>
+
+    <form id="loginForm" novalidate>
+      <div class="veld">
+        <label for="emailInput">E-mailadres</label>
+        <input
+          id="emailInput"
+          name="email"
+          type="email"
+          autocomplete="username"
+          placeholder="naam@voorbeeld.nl"
+          required
+        >
+      </div>
+
+      <div class="veld">
+        <label for="wachtwoordInput">Wachtwoord</label>
+        <div class="wachtwoord-rij">
+          <input
+            id="wachtwoordInput"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Vul je wachtwoord in"
+            required
+          >
+          <button type="button" id="toggleWachtwoord" class="toggle-ww" aria-label="Toon of verberg wachtwoord">Toon</button>
+        </div>
+      </div>
+
+      <button type="submit" id="btnInloggen" class="btn-login">Inloggen</button>
+    </form>
+
+    <div class="voet">
+      Nederlandse Newfoundlander Club · Alleen voor geautoriseerde medewerkers
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="nnfc-jaar-nav.js"></script>
+  <script src="nnfc-auth.js"></script>
+  <script>
+  (function() {
+    "use strict";
+
+    var form = document.getElementById("loginForm");
+    var emailInput = document.getElementById("emailInput");
+    var wachtwoordInput = document.getElementById("wachtwoordInput");
+    var toggleBtn = document.getElementById("toggleWachtwoord");
+    var submitBtn = document.getElementById("btnInloggen");
+    var foutBox = document.getElementById("foutMelding");
+    var jaarBadge = document.getElementById("jaarBadge");
+
+    function leesQueryParam(naam) {
+      try {
+        return new URLSearchParams(window.location.search || "").get(naam) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    var jaarParam = leesQueryParam("jaar").trim();
+    var geldigeJaar = /^20\d{2}$/.test(jaarParam)
+      ? jaarParam
+      : ((window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJaar === "function")
+          ? window.NNFCJaarNav.bepaalStartJaar("2027")
+          : "2027");
+
+    if (/^20\d{2}$/.test(geldigeJaar) && jaarBadge) {
+      jaarBadge.textContent = "Wedstrijdjaar " + geldigeJaar;
+      jaarBadge.style.display = "inline-block";
+    }
+
+    function toonFout(tekst) {
+      if (!foutBox) return;
+      foutBox.textContent = tekst;
+      foutBox.classList.add("zichtbaar");
+    }
+
+    function verbergFout() {
+      if (!foutBox) return;
+      foutBox.textContent = "";
+      foutBox.classList.remove("zichtbaar");
+    }
+
+    function zetBezig(bezig) {
+      if (!submitBtn) return;
+      submitBtn.disabled = !!bezig;
+      submitBtn.textContent = bezig ? "Bezig met inloggen..." : "Inloggen";
+    }
+
+    function bepaalDoelUrl(profiel) {
+      var terug = leesQueryParam("terug") || leesQueryParam("redirect") || leesQueryParam("next");
+      if (terug && !/^https?:\/\//i.test(terug) && !terug.startsWith("//")) {
+        if (/^20\d{2}$/.test(geldigeJaar) && terug.indexOf("jaar=") === -1) {
+          terug += (terug.indexOf("?") === -1 ? "?" : "&") + "jaar=" + encodeURIComponent(geldigeJaar);
+        }
+        return terug;
+      }
+
+      if (window.NNFCAuth && typeof window.NNFCAuth.standaardUrlVoorProfiel === "function") {
+        return window.NNFCAuth.standaardUrlVoorProfiel(profiel, geldigeJaar);
+      }
+
+      var doel = "index.html";
+      var rol = profiel && profiel.rol ? String(profiel.rol).toLowerCase() : "";
+      if (rol === "klokker") {
+        var baan = profiel && profiel.baan ? String(profiel.baan) : "1";
+        doel = "klokker.html?baan=" + encodeURIComponent(baan);
+      } else if (rol === "tafel") {
+        doel = "wedstrijdtafel.html";
+      } else if (rol === "admin") {
+        doel = "beheer.html";
+      }
+
+      if (/^20\d{2}$/.test(geldigeJaar) && doel.indexOf("jaar=") === -1) {
+        doel += (doel.indexOf("?") === -1 ? "?" : "&") + "jaar=" + encodeURIComponent(geldigeJaar);
+      }
+      return doel;
+    }
+
+    function vertaalAuthFout(err) {
+      var code = err && err.code ? String(err.code) : "";
+      if (code === "auth/invalid-email") return "Vul een geldig e-mailadres in.";
+      if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") {
+        return "Onbekend e-mailadres of onjuist wachtwoord.";
+      }
+      if (code === "auth/too-many-requests") {
+        return "Te veel pogingen. Wacht even en probeer het opnieuw.";
+      }
+      if (code === "auth/network-request-failed") {
+        return "Geen verbinding met de server. Controleer je internetverbinding.";
+      }
+      return (err && err.message) ? err.message : "Inloggen is niet gelukt.";
+    }
+
+    if (toggleBtn && wachtwoordInput) {
+      toggleBtn.addEventListener("click", function() {
+        var isWachtwoord = wachtwoordInput.type === "password";
+        wachtwoordInput.type = isWachtwoord ? "text" : "password";
+        toggleBtn.textContent = isWachtwoord ? "Verberg" : "Toon";
+      });
+    }
+
+    if (form) {
+      form.addEventListener("submit", async function(e) {
+        e.preventDefault();
+        verbergFout();
+
+        var email = (emailInput && emailInput.value ? emailInput.value : "").trim();
+        var wachtwoord = wachtwoordInput && wachtwoordInput.value ? wachtwoordInput.value : "";
+
+        if (!email) {
+          toonFout("Vul je e-mailadres in.");
+          if (emailInput) emailInput.focus();
+          return;
+        }
+        if (!wachtwoord) {
+          toonFout("Vul je wachtwoord in.");
+          if (wachtwoordInput) wachtwoordInput.focus();
+          return;
+        }
+
+        zetBezig(true);
+        try {
+          if (!window.NNFCAuth || typeof window.NNFCAuth.laadFirebaseAuthSdk !== "function") {
+            throw new Error("Authenticatie is nog niet geladen.");
+          }
+
+          var auth = await window.NNFCAuth.laadFirebaseAuthSdk();
+          var cred = await auth.signInWithEmailAndPassword(email, wachtwoord);
+          var user = cred && cred.user ? cred.user : null;
+          if (!user || !user.uid) {
+            throw new Error("Gebruikerssessie ontbreekt na inloggen.");
+          }
+
+          var prof = (typeof window.NNFCAuth.leesGebruikersProfiel === "function")
+            ? await window.NNFCAuth.leesGebruikersProfiel(user.uid, user.email)
+            : { uid: user.uid, email: user.email || email, rol: "", actief: true };
+
+          if (!prof || !prof.rol || prof.actief === false) {
+            await auth.signOut();
+            throw new Error("Dit account heeft nog geen actieve rol in het systeem.");
+          }
+
+          try {
+            if (typeof window.initFirebase === "function") {
+              window.initFirebase();
+            }
+            if (typeof firebase !== "undefined" && typeof firebase.database === "function") {
+              await firebase.database().ref("wedstrijd/logboek").push({
+                tijdstip: new Date().toISOString(),
+                actie: "INLOGGEN",
+                uid: prof.uid,
+                email: prof.email || user.email || "",
+                rol: prof.rol || "",
+                baan: prof.baan || ""
+              });
+            }
+          } catch (logErr) {}
+
+          window.location.href = bepaalDoelUrl(prof);
+        } catch (err) {
+          toonFout(vertaalAuthFout(err));
+          zetBezig(false);
+        }
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
