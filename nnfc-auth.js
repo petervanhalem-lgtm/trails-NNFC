@@ -160,7 +160,7 @@
     return "index.html?jaar=" + j;
   }
 
-  function renderInlogScherm(foutMelding) {
+  function renderInlogScherm(foutMelding, infoMelding) {
     var wrap = document.createElement("div");
     wrap.id = "nnfcAuthOverlay";
     wrap.style.cssText = "position:fixed;inset:0;z-index:9999;background:var(--bg,#EEF3F5);color:var(--ink,#0E2A3A);display:flex;align-items:center;justify-content:center;padding:16px;";
@@ -169,18 +169,54 @@
         '<h1 style="margin:0 0 6px;font-size:24px">NNFC Trials – Inloggen</h1>' +
         '<p style="margin:0 0 14px;color:var(--mut,#4D6573);font-size:15px">Log in met jouw persoonlijke NNFC Trials-account.</p>' +
         (foutMelding ? '<div style="background:rgba(179,38,30,0.12);border:1.5px solid var(--bad,#B3261E);color:var(--bad,#B3261E);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:700">' + esc(foutMelding) + "</div>" : "") +
+        (infoMelding ? '<div style="background:rgba(11,110,143,0.12);border:1.5px solid var(--ac,#0B6E8F);color:var(--ink,#0E2A3A);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:700">' + esc(infoMelding) + "</div>" : "") +
         '<form id="nnfcLoginForm">' +
           '<label style="display:block;font-weight:700;font-size:14px;margin-bottom:4px">E-mailadres</label>' +
           '<input id="nnfcLoginEmail" type="email" required autocomplete="username" style="width:100%;min-height:42px;padding:8px 10px;border:1.5px solid var(--ln,#C3D3DB);border-radius:10px;margin-bottom:10px;font:inherit">' +
           '<label style="display:block;font-weight:700;font-size:14px;margin-bottom:4px">Wachtwoord</label>' +
-          '<input id="nnfcLoginPass" type="password" required autocomplete="current-password" style="width:100%;min-height:42px;padding:8px 10px;border:1.5px solid var(--ln,#C3D3DB);border-radius:10px;margin-bottom:14px;font:inherit">' +
+          '<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">' +
+            '<input id="nnfcLoginPass" type="password" required autocomplete="current-password" style="flex:1;min-width:0;min-height:42px;padding:8px 10px;border:1.5px solid var(--ln,#C3D3DB);border-radius:10px;font:inherit">' +
+            '<button type="button" id="nnfcTogglePass" aria-label="Wachtwoord tonen of verbergen" style="min-height:42px;padding:0 12px;border:1.5px solid var(--ln,#C3D3DB);border-radius:10px;background:var(--sf,#FFFFFF);color:var(--ink,#0E2A3A);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap">Toon</button>' +
+          '</div>' +
           '<button type="submit" style="width:100%;min-height:44px;border:none;border-radius:10px;background:var(--ac,#0B6E8F);color:var(--acink,#FFFFFF);font:inherit;font-weight:700;font-size:16px;cursor:pointer">Inloggen</button>' +
+          '<div style="margin-top:12px;text-align:center">' +
+            '<button type="button" id="nnfcResetPassBtn" style="background:none;border:none;padding:4px 6px;color:var(--ac,#0B6E8F);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer">Wachtwoord vergeten?</button>' +
+          '</div>' +
         "</form>" +
       "</div>";
 
     var bestaand = document.getElementById("nnfcAuthOverlay");
     if (bestaand && bestaand.parentNode) bestaand.parentNode.removeChild(bestaand);
     document.body.appendChild(wrap);
+
+    var toggleBtn = document.getElementById("nnfcTogglePass");
+    var passInput = document.getElementById("nnfcLoginPass");
+    if (toggleBtn && passInput) {
+      toggleBtn.addEventListener("click", function () {
+        var isGeheim = passInput.type === "password";
+        passInput.type = isGeheim ? "text" : "password";
+        toggleBtn.textContent = isGeheim ? "Verberg" : "Toon";
+      });
+    }
+
+    var resetBtn = document.getElementById("nnfcResetPassBtn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        var emailVeld = document.getElementById("nnfcLoginEmail");
+        var em = emailVeld ? String(emailVeld.value || "").trim() : "";
+        if (!em) {
+          renderInlogScherm("Vul eerst je e-mailadres in en klik dan op Wachtwoord vergeten?.");
+          return;
+        }
+        laadFirebaseAuthSdk().then(function (auth) {
+          return auth.sendPasswordResetEmail(em);
+        }).then(function () {
+          renderInlogScherm("", "Als dit e-mailadres bekend is, is er een mail verstuurd om het wachtwoord opnieuw in te stellen.");
+        }).catch(function () {
+          renderInlogScherm("Kon geen wachtwoordreset versturen. Controleer het e-mailadres en probeer het opnieuw.");
+        });
+      });
+    }
 
     var form = document.getElementById("nnfcLoginForm");
     if (form) {
