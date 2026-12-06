@@ -289,6 +289,8 @@ input:focus {
   }
 }
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 </head>
 <body class="login-page">
   <main class="login-shell" aria-labelledby="loginTitel">
@@ -377,6 +379,9 @@ input:focus {
 
     function zorgVoorFirebaseApp() {
       try {
+        if (typeof window.initFirebase === "function") {
+          try { window.initFirebase(); } catch (eInit) {}
+        }
         if (typeof firebase === "undefined" || !firebase || typeof firebase.initializeApp !== "function") {
           return false;
         }
