@@ -93,7 +93,6 @@ var db = null;
 var firebaseInitialized = false;
 var _klokkerGestart = false;
 var _huidigeGebruikerInfo = '';
-var _huidigeRol = '';
 var DOGS = [];
 
 function mk() { return { q: [], res: {}, skip: {} }; }
@@ -137,7 +136,6 @@ function verwerkBaanLijst(nieuw) {
       nr: nrVal,
       roep: h.roepnaam || h.roep || '',
       stam: h.stamboom || h.stam || '',
-      eigenaar: h.eigenaar || h.begeleider || '',
       klasse: h.klasse || '',
       geslacht: h.geslacht || '',
       opvolgendBrevet: h.opvolgendBrevet || '',
@@ -173,7 +171,6 @@ function mapBeheerDeelnemersNaarBaan(val) {
       nr: h.startnummer,
       roepnaam: h.roepnaam,
       stamboom: h.stamboom || '',
-      eigenaar: h.eigenaar || '',
       klasse: h.klasse || '',
       geslacht: h.geslacht || '',
       opvolgendBrevet: h.opvolgendBrevet || '',
@@ -376,14 +373,11 @@ function render() {
   var klassen = Array.from(new Set(DOGS.map(function(d) { return d.klasse; }).filter(Boolean))).join(', ');
   var boxLen = outbox.length;
 
-  var magNaarBanen = (_huidigeRol === 'admin' || _huidigeRol === 'tafel' || IS_ADMIN);
-  var banenLink = magNaarBanen
-    ? '<a href="banen.html?baan=' + encodeURIComponent(BAAN_NR) + '&jaar=' + encodeURIComponent(JAAR) + '" class="btn-link">← Banen</a>'
-    : '';
+  var menuLink = IS_ADMIN ? '<a href="index.html?jaar=' + encodeURIComponent(JAAR) + '" class="btn-link">← Startscherm</a>' : '';
   var h = '<div class="top"><div class="top-l"><img src="' + LOGO + '" alt="NNFC" onerror="this.style.display=\'none\'">' +
     '<div><h1>Baan ' + esc(BAAN_NR) + (klassen ? ', ' + esc(klassen) : '') + '</h1>' +
     '<p class="sub">' + (DOGS.length ? ('Oefening ' + esc(S.ex) + ': ' + done + ' van ' + relDogs.length + ' gedaan') : 'Wacht op aanmelding bij tafel') + '</p></div></div>' +
-    '<div style="display:flex;gap:6px;align-items:center"><span id="syncBadge" class="sync ' + (boxLen ? 'pend' : '') + '">' + (boxLen ? 'Wachtrij: ' + boxLen : (db ? 'Live' : 'Lokaal')) + '</span>' + banenLink + '</div></div>';
+    '<div style="display:flex;gap:6px;align-items:center"><span id="syncBadge" class="sync ' + (boxLen ? 'pend' : '') + '">' + (boxLen ? 'Wachtrij: ' + boxLen : (db ? 'Live' : 'Lokaal')) + '</span>' + menuLink + '</div></div>';
 
   if (_huidigeGebruikerInfo) {
     h += '<div class="gebruiker-strip"><span>' + _huidigeGebruikerInfo + '</span><button type="button" class="sm" data-a="uitloggen">Uitloggen</button></div>';
@@ -413,7 +407,7 @@ function reg(o, cd, nd) {
     return '<div class="cur"><div><div class="nm">Klaar</div><div class="st">Alle honden hebben oefening ' + esc(S.ex) + ' gedaan. Kies een andere oefening hierboven.</div></div></div>';
   }
 
-  var h = '<div class="cur"><div><small>Nu aan de beurt</small><div class="nm">' + esc(cd.roep) + '</div><div class="st">' + esc(cd.eigenaar || cd.stam) + '</div><div class="br">' + esc(cd.opvolgendBrevet) + '</div></div><div class="nr"><small>nr</small><br>' + esc(cd.nr) + '</div></div>';
+  var h = '<div class="cur"><div><small>Nu aan de beurt</small><div class="nm">' + esc(cd.roep) + '</div><div class="st">' + esc(cd.stam) + '</div><div class="br">' + esc(cd.opvolgendBrevet) + '</div></div><div class="nr"><small>nr</small><br>' + esc(cd.nr) + '</div></div>';
   h += '<div class="nxt"><span>Volgende</span>' + (nd ? '<span><b>' + esc(nd.roep) + '</b> nr ' + esc(nd.nr) + '</span>' : '<span>Laatste hond</span>') + '</div>';
 
   if (S.ex === 'BREVET') {
@@ -609,7 +603,6 @@ function pasToegangOpKlokkerToe(user, prof) {
     return;
   }
   if (appEl) appEl.style.display = 'block';
-  _huidigeRol = prof.rol ? String(prof.rol).trim().toLowerCase() : '';
   var rolLabel = prof.rol === 'admin'
     ? 'Beheer / Admin'
     : (prof.rol === 'tafel'
