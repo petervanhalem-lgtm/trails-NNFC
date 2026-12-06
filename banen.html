@@ -172,6 +172,47 @@ tbody tr:hover{background:var(--soft)}
 <script src="nnfc-jaar-nav.js"></script>
 <script src="nnfc-auth.js"></script>
 <script>
+window.gaNaarLoginScherm = function() {
+  var huidigJaar = "2027";
+  try {
+    var params = new URLSearchParams(window.location.search || "");
+    var q = params.get("jaar") || params.get("y") || params.get("year");
+    if (q && /^20\d{2}$/.test(String(q).trim())) {
+      huidigJaar = String(q).trim();
+    } else if (window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJaar === "function") {
+      var navJaar = window.NNFCJaarNav.bepaalStartJaar("2027");
+      if (navJaar && /^20\d{2}$/.test(String(navJaar).trim())) {
+        huidigJaar = String(navJaar).trim();
+      }
+    }
+  } catch (e) {}
+
+  var huidigeUrl = "";
+  try {
+    huidigeUrl = window.location.href || "";
+  } catch (e) {}
+
+  var doel = "login.html?jaar=" + encodeURIComponent(huidigJaar);
+  if (huidigeUrl && huidigeUrl.indexOf("login.html") === -1) {
+    doel += "&terug=" + encodeURIComponent(huidigeUrl);
+  }
+  window.location.href = doel;
+};
+
+window.logUitEnGaNaarLogin = function() {
+  try {
+    if (window.NNFCAuth && typeof window.NNFCAuth.uitloggen === "function") {
+      var res = window.NNFCAuth.uitloggen();
+      if (res && typeof res.then === "function") {
+        res.then(window.gaNaarLoginScherm).catch(window.gaNaarLoginScherm);
+        return;
+      }
+    }
+  } catch (e) {}
+  window.gaNaarLoginScherm();
+};
+</script>
+<script>
 (function() {
   "use strict";
 
@@ -198,34 +239,6 @@ tbody tr:hover{background:var(--soft)}
   var _toastTimer = null;
   var _verbindingGekoppeld = false;
   var _banenGestart = false;
-
-  function gaNaarLoginScherm() {
-    var huidigJaar = (typeof jaar !== "undefined" && isGeldigJaar(jaar)) ? String(jaar) : "2027";
-    var huidigeUrl = "";
-    try {
-      huidigeUrl = window.location.href || "";
-    } catch (e) {}
-    var doel = "login.html?jaar=" + encodeURIComponent(huidigJaar);
-    if (huidigeUrl && huidigeUrl.indexOf("login.html") === -1) {
-      doel += "&terug=" + encodeURIComponent(huidigeUrl);
-    }
-    window.location.href = doel;
-  }
-
-  function logUitEnGaNaarLogin() {
-    try {
-      if (window.NNFCAuth && typeof window.NNFCAuth.uitloggen === "function") {
-        var res = window.NNFCAuth.uitloggen();
-        if (res && typeof res.then === "function") {
-          res.then(gaNaarLoginScherm).catch(gaNaarLoginScherm);
-          return;
-        }
-      }
-    } catch (e) {}
-    gaNaarLoginScherm();
-  }
-  window.logUitEnGaNaarLogin = logUitEnGaarLogin;
-
 
   function esc(str) {
     return String(str == null ? "" : str)
