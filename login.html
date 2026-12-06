@@ -386,6 +386,19 @@ input:focus {
     var foutBox = document.getElementById("foutMelding");
     var jaarBadge = document.getElementById("jaarBadge");
 
+    
+    function metTimeout(promise, ms, foutMelding) {
+      return new Promise(function(resolve, reject) {
+        var timer = setTimeout(function() {
+          reject(new Error(foutMelding || "Time-out bij verbinden."));
+        }, ms);
+        Promise.resolve(promise).then(
+          function(val) { clearTimeout(timer); resolve(val); },
+          function(err) { clearTimeout(timer); reject(err); }
+        );
+      });
+    }
+
     function leesQueryParam(naam) {
       try {
         return new URLSearchParams(window.location.search || "").get(naam) || "";
@@ -556,11 +569,15 @@ input:focus {
           }
 
           var prof = (typeof window.NNFCAuth.leesGebruikersProfiel === "function")
-            ? await window.NNFCAuth.leesGebruikersProfiel(user.uid, user.email)
+            ? await metTimeout(
+                window.NNFCAuth.leesGebruikersProfiel(user.uid, user.email),
+                10000,
+                "Ophalen van gebruikersprofiel duurt te lang. Probeer het opnieuw."
+              )
             : { uid: user.uid, email: user.email || email, rol: "", actief: true };
 
           if (!prof || !prof.rol || prof.actief === false) {
-            await auth.signOut();
+            try { await auth.signOut(); } catch (signOutErr) {}
             throw new Error("Dit account heeft nog geen actieve rol in het systeem.");
           }
 
@@ -569,14 +586,18 @@ input:focus {
               window.initFirebase();
             }
             if (typeof firebase !== "undefined" && typeof firebase.database === "function") {
-              await firebase.database().ref("wedstrijd/logboek").push({
-                tijdstip: new Date().toISOString(),
-                actie: "INLOGGEN",
-                uid: prof.uid,
-                email: prof.email || user.email || "",
-                rol: prof.rol || "",
-                baan: prof.baan || ""
-              });
+              await metTimeout(
+                firebase.database().ref("wedstrijd/logboek").push({
+                  tijdstip: new Date().toISOString(),
+                  actie: "INLOGGEN",
+                  uid: prof.uid,
+                  email: prof.email || user.email || "",
+                  rol: prof.rol || "",
+                  baan: prof.baan || ""
+                }),
+                2500,
+                "Logboek overslaan na time-out"
+              );
             }
           } catch (logErr) {}
 
