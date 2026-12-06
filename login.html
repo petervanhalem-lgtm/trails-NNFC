@@ -42,39 +42,9 @@ body.login-page {
   justify-content: center;
   padding: 20px 14px;
   background-color: var(--bg);
-  background-image:
-    linear-gradient(180deg, var(--overlay-top) 0%, var(--overlay-bot) 100%),
-    url('homepage.jpg');
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background: linear-gradient(180deg, #0e2a3a 0%, #174359 100%);
 }
 
-
-.bg-laag {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  background-color: var(--bg);
-}
-
-.bg-laag img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center center;
-  display: block;
-}
-
-.bg-laag::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, var(--overlay-top) 0%, var(--overlay-bot) 100%);
-}
 
 .login-shell {
   position: relative;
