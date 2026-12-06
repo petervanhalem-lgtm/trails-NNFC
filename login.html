@@ -255,6 +255,45 @@ input:focus {
   cursor: default;
 }
 
+
+.reset-rij {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.btn-reset {
+  background: transparent;
+  border: none;
+  color: var(--ac);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 8px;
+  min-height: 32px;
+}
+
+.btn-reset:hover {
+  color: var(--ac-hover);
+}
+
+.melding-box {
+  display: none;
+  background: rgba(31, 122, 77, 0.14);
+  border: 1.5px solid #1f7a4d;
+  color: #165a38;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.melding-box.zichtbaar {
+  display: block;
+}
+
 .voet {
   margin-top: 16px;
   padding-top: 12px;
@@ -291,6 +330,7 @@ input:focus {
     </div>
 
     <div id="foutMelding" class="fout-box" role="alert" aria-live="polite"></div>
+    <div id="infoMelding" class="melding-box" role="status" aria-live="polite"></div>
 
     <form id="loginForm" novalidate>
       <div class="veld">
@@ -321,6 +361,9 @@ input:focus {
       </div>
 
       <button type="submit" id="btnInloggen" class="btn-login">Inloggen</button>
+      <div class="reset-rij">
+        <button type="button" id="btnWachtwoordVergeten" class="btn-reset">Wachtwoord vergeten?</button>
+      </div>
     </form>
 
     <div class="voet">
@@ -424,6 +467,52 @@ input:focus {
         return "Geen verbinding met de server. Controleer je internetverbinding.";
       }
       return (err && err.message) ? err.message : "Inloggen is niet gelukt.";
+    }
+
+
+    var resetBtn = document.getElementById("btnWachtwoordVergeten");
+    var infoBox = document.getElementById("infoMelding");
+
+    function toonInfo(tekst) {
+      if (!infoBox) return;
+      infoBox.textContent = tekst;
+      infoBox.classList.add("zichtbaar");
+    }
+
+    function verbergInfo() {
+      if (!infoBox) return;
+      infoBox.textContent = "";
+      infoBox.classList.remove("zichtbaar");
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", async function() {
+        verbergFout();
+        verbergInfo();
+        verbergInfo();
+        var email = (emailInput && emailInput.value ? emailInput.value : "").trim();
+        if (!email) {
+          toonFout("Vul eerst je e-mailadres in om een wachtwoordreset te versturen.");
+          if (emailInput) emailInput.focus();
+          return;
+        }
+        resetBtn.disabled = true;
+        var origineleTekst = resetBtn.textContent;
+        resetBtn.textContent = "Bezig met verzenden...";
+        try {
+          if (!window.NNFCAuth || typeof window.NNFCAuth.laadFirebaseAuthSdk !== "function") {
+            throw new Error("Authenticatie is nog niet geladen.");
+          }
+          var auth = await window.NNFCAuth.laadFirebaseAuthSdk();
+          await auth.sendPasswordResetEmail(email);
+          toonInfo("Er is een e-mail verstuurd naar " + email + " om je wachtwoord opnieuw in te stellen.");
+        } catch (err) {
+          toonFout(vertaalAuthFout(err));
+        } finally {
+          resetBtn.disabled = false;
+          resetBtn.textContent = origineleTekst;
+        }
+      });
     }
 
     if (toggleBtn && wachtwoordInput) {

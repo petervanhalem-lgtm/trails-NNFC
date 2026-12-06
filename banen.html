@@ -119,7 +119,7 @@ tbody tr:hover{background:var(--soft)}
       <a href="banen.html" class="btn-link active" aria-current="page">Banen / Klokkers</a>
       <span class="top-sep" aria-hidden="true"></span>
       <button type="button" id="btnVervers" onclick="verversNu()">Ververs</button>
-      <button type="button" id="btnUitloggen" onclick="window.NNFCAuth && window.NNFCAuth.uitloggen()">Uitloggen</button>
+      <button type="button" id="btnUitloggen" onclick="window.logUitEnGaNaarLogin()">Uitloggen</button>
     </div>
   </header>
 
@@ -198,6 +198,34 @@ tbody tr:hover{background:var(--soft)}
   var _toastTimer = null;
   var _verbindingGekoppeld = false;
   var _banenGestart = false;
+
+  function gaNaarLoginScherm() {
+    var huidigJaar = (typeof jaar !== "undefined" && isGeldigJaar(jaar)) ? String(jaar) : "2027";
+    var huidigeUrl = "";
+    try {
+      huidigeUrl = window.location.href || "";
+    } catch (e) {}
+    var doel = "login.html?jaar=" + encodeURIComponent(huidigJaar);
+    if (huidigeUrl && huidigeUrl.indexOf("login.html") === -1) {
+      doel += "&terug=" + encodeURIComponent(huidigeUrl);
+    }
+    window.location.href = doel;
+  }
+
+  function logUitEnGaNaarLogin() {
+    try {
+      if (window.NNFCAuth && typeof window.NNFCAuth.uitloggen === "function") {
+        var res = window.NNFCAuth.uitloggen();
+        if (res && typeof res.then === "function") {
+          res.then(gaNaarLoginScherm).catch(gaNaarLoginScherm);
+          return;
+        }
+      }
+    } catch (e) {}
+    gaNaarLoginScherm();
+  }
+  window.logUitEnGaNaarLogin = logUitEnGaarLogin;
+
 
   function esc(str) {
     return String(str == null ? "" : str)
