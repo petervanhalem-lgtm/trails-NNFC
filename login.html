@@ -359,6 +359,41 @@ input:focus {
     var jaarBadge = document.getElementById("jaarBadge");
 
     
+    function zoekFirebaseConfig() {
+      var kandidaten = [
+        typeof window.firebaseConfig !== "undefined" ? window.firebaseConfig : null,
+        typeof window.FIREBASE_CONFIG !== "undefined" ? window.FIREBASE_CONFIG : null,
+        (window.NNFC_CONFIG && window.NNFC_CONFIG.firebase) ? window.NNFC_CONFIG.firebase : null,
+        (window.NNFCConfig && window.NNFCConfig.firebase) ? window.NNFCConfig.firebase : null
+      ];
+      for (var i = 0; i < kandidaten.length; i++) {
+        var c = kandidaten[i];
+        if (c && typeof c === "object" && c.apiKey) {
+          return c;
+        }
+      }
+      return null;
+    }
+
+    function zorgVoorFirebaseApp() {
+      try {
+        if (typeof firebase === "undefined" || !firebase || typeof firebase.initializeApp !== "function") {
+          return false;
+        }
+        if (Array.isArray(firebase.apps) && firebase.apps.length > 0) {
+          return true;
+        }
+        var cfg = zoekFirebaseConfig();
+        if (cfg) {
+          firebase.initializeApp(cfg);
+          return Array.isArray(firebase.apps) && firebase.apps.length > 0;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    zorgVoorFirebaseApp();
+
     function metTimeout(promise, ms, foutMelding) {
       return new Promise(function(resolve, reject) {
         var timer = setTimeout(function() {
@@ -488,7 +523,11 @@ input:focus {
           if (!window.NNFCAuth || typeof window.NNFCAuth.laadFirebaseAuthSdk !== "function") {
             throw new Error("Authenticatie is nog niet geladen.");
           }
+          zorgVoorFirebaseApp();
+          zorgVoorFirebaseApp();
           var auth = await window.NNFCAuth.laadFirebaseAuthSdk();
+          zorgVoorFirebaseApp();
+          zorgVoorFirebaseApp();
           await auth.sendPasswordResetEmail(email);
           toonInfo("Er is een e-mail verstuurd naar " + email + " om je wachtwoord opnieuw in te stellen.");
         } catch (err) {
@@ -542,7 +581,7 @@ input:focus {
 
           var prof = (typeof window.NNFCAuth.leesGebruikersProfiel === "function")
             ? await metTimeout(
-                window.NNFCAuth.leesGebruikersProfiel(user.uid, user.email),
+                (zorgVoorFirebaseApp(), window.NNFCAuth.leesGebruikersProfiel(user.uid, user.email)),
                 10000,
                 "Ophalen van gebruikersprofiel duurt te lang. Probeer het opnieuw."
               )
