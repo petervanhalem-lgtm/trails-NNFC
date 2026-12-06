@@ -145,12 +145,12 @@ function isBrevetHond(d) {
 }
 
 function getBrevetLabel(br) {
-  if (br === 'Brevet B') return 'Oefening E: Object bij Drenkeling (30m)';
-  if (br === 'Brevet C') return 'Oefening F: Losse lijn bij boot (30m)';
-  if (br === 'Brevet D') return 'Oefening G: Springen & andere boot (30m)';
-  if (br === 'Brevet E') return 'Oefening H: Peddel naar boot (30m)';
-  if (br === 'Seaman Brevet') return 'Oefening J: Pop achter boot (30m)';
-  return 'Vervolgoefening';
+  if (br === 'Brevet B') return 'Oefening E: Object bij Drenkeling ophalen (30m)';
+  if (br === 'Brevet C') return 'Oefening F: Losse lijn met object bij afgedreven boot ophalen (30m)';
+  if (br === 'Brevet D') return 'Oefening G: Springen uit de boot en object bij de andere boot ophalen (30m)';
+  if (br === 'Brevet E') return 'Oefening H: Peddel naar de boot brengen (30m)';
+  if (br === 'Seaman Brevet') return 'Oefening J: Pop achter de boot ophalen (30m)';
+  return 'Geen extra brevetoefening (alleen basisoefeningen A, B, C)';
 }
 
 function verwerkBaanLijst(nieuw) {
@@ -436,7 +436,10 @@ function reg(o, cd, nd) {
     return '<div class="cur"><div><small>Wachten</small><div class="nm">Geen honden</div><div class="st">Zodra het secretariaat deelnemers voor Baan ' + esc(BAAN_NR) + ' op Aanwezig zet, verschijnen ze hier.</div></div></div>';
   }
   if (!cd) {
-    return '<div class="cur"><div><div class="nm">Klaar</div><div class="st">Alle honden hebben oefening ' + esc(S.ex) + ' gedaan. Kies een andere oefening hierboven.</div></div></div>';
+    var leegMelding = S.ex === 'BREVET'
+      ? 'Geen honden met brevetoefening (Brevet B t/m Seaman Brevet) open op deze baan.'
+      : ('Alle honden hebben oefening ' + esc(S.ex) + ' gedaan. Kies een andere oefening hierboven.');
+    return '<div class="cur"><div><div class="nm">Klaar</div><div class="st">' + esc(leegMelding) + '</div></div></div>';
   }
 
   var h = '<div class="cur"><div><small>Nu aan de beurt</small><div class="nm">' + esc(cd.roep) + '</div><div class="st">' + esc(cd.stam) + '</div><div class="br">' + esc(cd.opvolgendBrevet) + '</div></div><div class="nr"><small>nr</small><br>' + esc(cd.nr) + '</div></div>';
