@@ -1,47 +1,34 @@
-# Audit & Statusoverzicht – NNFC Waterwerk App (trails-NNFC)
+Technische Audit & Overdrachtsrapport — NNFC Trials Webapplicatie
+1. Doel en context van de overdracht
+Deze audit vormt het volledige en schone overdrachtsdocument voor de voortzetting van het werk aan de NNFC Trials webapplicatie in een nieuwe chatsessie. In de vorige chatsessie liep de uitvoer op het einde vast, verschenen er ongewenste bronmarkeringen (cite...) in de output en zijn er meerdere iteraties gedaan op banen.html, klokker.html en nnfc-auth.js.
+Je zet een eerdere versie van klokker.html terug waarin de subregel bij de actieve hond nog de stamboomnaam (met NHSB-nummer) weergeeft, en start vanuit een gecontroleerde basis verder.
+2. Overzicht per bestand en actuele status
+banen.html
+De volledige indeling met 6 baantabs (Alle 5 Banen en Baan 1 t/m Baan 5), 5 baankaarten, het blok met 3 reglementsbijlagen en het klokker-link/pincode-blok is visueel hersteld en zichtbaar weergegeven.   
+banen.html
++ 1
+De badges voor de Firebase-verbinding (#fbStatusBadge) en de jaarvergrendeling (#slotStatusBadge) zijn in de pagina aanwezig.   
+banen.html
++ 1
+De koppelingslogica voor de verbindingsbadge (updateFbBadge / koppelVerbindingsStatus), de rolbewaking via NNFCAuth.bewaakPagina en de asynchrone feedback bij het kopiëren van link en pincode zijn in de revisieronde besproken en moeten na opslaan gecontroleerd blijven functioneren.   
+banen.html
+klokker.html / klokker_2.html
+In klokker_2.html is de subregel onder de roepnaam in de kaart "Nu aan de beurt" aangepast van cd.stam naar cd.eigenaar || cd.stam. Op het bijbehorende screenshot is zichtbaar dat daar de naam van de begeleider/eigenaar (C. Willems) onder de roepnaam (Sam) verschijnt.   
+klokker.html
++ 1
+Je zet nu bewust een eerdere versie van klokker.html terug waarin de stamboomnaam met nummer nog wordt getoond.
+In de revisies van klokker.html ontstond onrust rond de knop ← Banen in de kop en de zichtbaarheid daarvan voor rollen (admin en tafel). Daarnaast verscheen bij verversen kort ongewenste cite-tekst uit gekopieerde output. Bij het terugzetten van de eerdere versie is het van belang dat de kop, de rolweergave en de registratie- en wachtrijfuncties (outbox, flushOutbox, pushStatus) onbeschadigd zijn.   
+klokker.html
+nnfc-auth.js
+Verzorgt het laden van de Firebase Auth SDK (10.14.1), het uitlezen van het gebruikersprofiel onder wedstrijd/gebruikers/{uid}, het loggen van INLOGGEN en UITLOGGEN onder wedstrijd/logboek, het tonen van het inlogscherm (inclusief wachtwoord tonen/verbergen en wachtwoordreset) en het bewaken van pagina's via NNFCAuth.bewaakPagina.
+Controleert rollen (admin, tafel, klokker) en baankoppeling (profiel.baan) en toont een scherm "Geen toegang tot dit scherm" met een link naar het standaardsherm voor dat profiel en een uitlogknop wanneer toegang wordt geweigerd.
 
-**Status:** Bijgewerkt tot en met release/tag `v2027-stap4`  
-**Actieve branch:** `main`  
-
----
-
-## 1. Wat er is gebouwd en opgeleverd (Gereed)
-
-### A. Jaarvergrendeling & Toegangsbeheer (Optie 2)
-* **Exclusief schrijfrecht voor Beheer / Admin (`beheer.html`):** Alleen vanuit `beheer.html` kan een wedstrijdjaar worden vergrendeld of ontkoppeld (met dubbele bevestiging en optionele toelichting).
-* **Primaire opslaglocatie:** Vergrendelstatussen worden geschreven naar `wedstrijd/vergrendelde_jaren/<jaar>` en elke actie wordt vastgelegd in `wedstrijd/logboek`.
-* **Terugval-ondersteuning in alle schermen:** `beheer.html`, `index.html`, `wedstrijdtafel.html`, `banen.html` en `klokker.html` lezen eerst `wedstrijd/vergrendelde_jaren/<jaar>` uit en vallen alleen terug op het verouderde `wedstrijd/slot_<jaar>` als er voor dat jaar nog geen boolean aanwezig is.
-* **Alleen-lezen beveiliging:** Zodra een jaar vergrendeld is, worden invoervelden en actieknoppen op de wedstrijdschermen geblokkeerd.
-
-### B. Rekenmodule & Brevetafhandeling (`nnfc-rekenen.js` & `wedstrijdtafel.html`)
-* **Centrale rekenlogica:** Eenduidige berekening voor tijdnotatie (`parseTijdNaarCs`, `formatCs`), weigeringen/DNF (`60000` cs), puntenstaffel (`250, 245, 240, ...`), gelijke eindtijden (laagste startnummer wint), en bekervoorstellen (`Neptunus`, `Ceasar`, `Junior Spetter`, `Spetter`, `Oldest Colony`, `Special`, `Jongste honden`).
-* **Veilige brevetvalidatie:** Verouderde of onbekende brevetnamen (zoals *Trialsbrevet* of *Brevet F*) geven `null` terug bij `normaliseerBrevet`. In `wedstrijdtafel.html` blijft de oorspronkelijke waarde behouden en wordt een zichtbare waarschuwing getoond in plaats van een stille omzetting.
-* **Klokker-synchronisatie:** Klokkerregistraties (inclusief `BREVET`-uitslagen) worden gecombineerd met de wedstrijdtafel zonder bestaande tijden te overschrijven.
-* **Stamboomloos-correctie:** Voorbereidende hersteldata voor 2027 bijgewerkt zodat Stamboomloos-deelnemers zonder voorgaand brevet op `Brevet A` staan.
-
-### C. Banen, Klokkers & Sorteerlogica (`banen.html` & `klokker.html`)
-* **Consistente sortering op aanwezigheid:** In zowel het totaaloverzicht van alle 5 banen als de losse baanlijsten (Banen 1 t/m 5) staan deelnemers met status **Aanwezig** altijd bovenaan (oplopend op startnummer) en deelnemers met status **Niet gemeld** altijd onderaan (eveneens oplopend op startnummer).
-* **Klokker-koppeling per baan:** Jaar- en baanspecifieke 4-cijferige pincode, kopieerknoppen en directe WhatsApp-deellink voor de klokkers langs de waterkant.
-
-### D. Testsuite & Versiebeheer
-* **Geautomatiseerde en browser-tests (`test-rekenen.js` & `browser-test.html`):** 23 unit- en randgevaltests die zowel via Node.js als direct in de browser gedraaid kunnen worden om de rekenregels en bekerlogica te verifiëren.
-* **GitHub Release & Tag:** Vastgelegd als release/tag `v2027-stap4` op `main`.
-
----
-
-## 2. Openstaande punten & To-Do (Roadmap)
-
-### Prioriteit 1: Gebruiksvriendelijkheid & Import voor vrijwilligers (`beheer.html`)
-* [ ] **Laagdrempelige taal in Deel 1 (Importeren):** Technische termen zoals *CSV-tekst* en *CSV-regels* herschrijven naar gewone taal (bijv. *"Deelnemersbestand inlezen (Excel / CSV)"* en *"Snel plakken vanuit Excel (1 of enkele regels)"*).
-* [ ] **Kant-en-klaar Excel/CSV-sjabloon:** Een downloadknop toevoegen voor een leeg voorbeeldbestand met de juiste kolomkoppen zodat vrijwilligers zonder technische kennis een deelnemerslijst kunnen aanleveren.
-* [ ] **Import-voorvertoning & foutcontrole:** Vóór het definitief opslaan een overzicht tonen van het aantal herkende honden en eventuele waarschuwingen (bijv. ontbrekend startnummer of afwijkende brevetnaam).
-
-### Prioriteit 2: Inschrijfformulier-verwerking (Lessen uit 2026-analyse)
-* [ ] **Meerdere honden per eigenaar/geleider:** Bij het importeren en bij de baanindeling rekening houden met geleiders die met meerdere honden inschrijven (waarschuwing als dezelfde eigenaar/lidnummer tegelijk op twee verschillende banen ingedeeld dreigt te worden).
-* [ ] **Regio- en districtnormalisatie uitbreiden:** Zorgen dat varianten uit het inschrijfformulier zoals `"Baywatch -Limburg"`, `"Baywatch"` en `"Lim"` allemaal automatisch worden herkend als district **Limburg** (en vergelijkbare schrijfwijzen voor *Betuwe*, *Bollenstreek*, *Den Haag*, *Noord* en *Rotterdam*).
-* [ ] **Formulierkolommen mappen:** Ondersteuning inbouwen voor de exacte veldnamen uit het inschrijfmailtje (*Volledige naam van de hond*, *Roepnaam hond*, *Heeft nu Brevet*, *Stamboomnummer (NHSB, overig of geen)*, *Traint in Regio / Disctrict*) en overbodige velden (zoals *Kleur* of e-mailadres) netjes negeren.
-
-### Prioriteit 3: Testen & Livegang
-* [ ] **Browser-test draaien:** `browser-test.html` openen vanaf GitHub Pages (of lokaal) en verifiëren dat alle 23 tests groen zijn (`23 geslaagd, 0 mislukt`).
-* [ ] **2027-proefdraai met schone testdata:** Een volledige wedstrijddag (aanmelden, klokken op baan 1–5, brevetten, finale, bekers en jaarvergrendeling) doorlopen met een schone 2027-lijst en daarna de testdata weer opschonen.
-* [ ] **Eigen domein koppelen (optioneel in de toekomst):** Zodra een eigen domeinnaam (bijv. `www.nnfc-trails.nl`) wordt geregistreerd, de DNS-records koppelen aan GitHub Pages (geen codewijzigingen nodig omdat alle interne links relatief zijn).
+nnfc-auth.js
+3. Aandachtspunten en spelregels voor de nieuwe chat
+Geen aannames of verzinsels: Alleen werken op basis van de daadwerkelijk meegestuurde bestanden en zichtbare schermbeelden, zonder velden, routes of gedragingen te verzinnen.
+Alleen wijzigen wat gevraagd is: Bestaande lay-out, knoppen en werkende onderdelen intact laten wanneer om een gerichte aanpassing wordt gevraagd.
+Geen cite-markeringen in code of tekst: Zorgen dat de uiteindelijke tekst en codeblokken volledig vrij zijn van interne bronlabels.
+Volledige bestanden bij codewijzigingen: Wanneer een bestand wordt aangepast, een compleet en schoon bestand aanleveren zodat knip- en plakfouten worden voorkomen.
+4. Voorgestelde start in de nieuwe chat
+Bevestig de teruggezette basis: Geef in de nieuwe chat aan welke versie van klokker.html nu actief staat en stuur het bestand mee als je daarop wilt voortbouwen.
+Kies de eerste taak: Geef aan of je eerst een specifiek punt op banen.html of klokker.html wilt vastzetten, of direct wilt starten met de achtergrond van de openingspagina (index.html).
