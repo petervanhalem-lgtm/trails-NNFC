@@ -289,8 +289,6 @@ input:focus {
   }
 }
 </style>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 </head>
 <body class="login-page">
   <main class="login-shell" aria-labelledby="loginTitel">
@@ -374,6 +372,15 @@ input:focus {
           return c;
         }
       }
+      try {
+        var sleutels = Object.keys(window);
+        for (var k = 0; k < sleutels.length; k++) {
+          var val = window[sleutels[k]];
+          if (val && typeof val === "object" && typeof val.apiKey === "string" && val.apiKey.length > 10 && (val.projectId || val.databaseURL)) {
+            return val;
+          }
+        }
+      } catch (e) {}
       return null;
     }
 
