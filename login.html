@@ -360,11 +360,13 @@ input:focus {
 
     
     function zoekFirebaseConfig() {
+      var root = (typeof globalThis !== "undefined") ? globalThis : window;
       var kandidaten = [
-        typeof window.firebaseConfig !== "undefined" ? window.firebaseConfig : null,
-        typeof window.FIREBASE_CONFIG !== "undefined" ? window.FIREBASE_CONFIG : null,
-        (window.NNFC_CONFIG && window.NNFC_CONFIG.firebase) ? window.NNFC_CONFIG.firebase : null,
-        (window.NNFCConfig && window.NNFCConfig.firebase) ? window.NNFCConfig.firebase : null
+        typeof root.firebaseConfig !== "undefined" ? root.firebaseConfig : null,
+        typeof root.FIREBASE_CONFIG !== "undefined" ? root.FIREBASE_CONFIG : null,
+        (root.NNFC_CONFIG && root.NNFC_CONFIG.firebase) ? root.NNFC_CONFIG.firebase : null,
+        (root.NNFCConfig && root.NNFCConfig.firebase) ? root.NNFCConfig.firebase : null,
+        (root.nnfcConfig && root.nnfcConfig.firebase) ? root.nnfcConfig.firebase : null
       ];
       for (var i = 0; i < kandidaten.length; i++) {
         var c = kandidaten[i];
@@ -373,10 +375,10 @@ input:focus {
         }
       }
       try {
-        var sleutels = Object.keys(window);
+        var sleutels = Object.keys(root);
         for (var k = 0; k < sleutels.length; k++) {
-          var val = window[sleutels[k]];
-          if (val && typeof val === "object" && typeof val.apiKey === "string" && val.apiKey.length > 10 && (val.projectId || val.databaseURL)) {
+          var val = root[sleutels[k]];
+          if (val && typeof val === "object" && typeof val.apiKey === "string" && val.apiKey.length > 10 && (val.projectId || val.databaseURL || val.authDomain)) {
             return val;
           }
         }
@@ -386,19 +388,21 @@ input:focus {
 
     function zorgVoorFirebaseApp() {
       try {
-        if (typeof window.initFirebase === "function") {
-          try { window.initFirebase(); } catch (eInit) {}
+        var root = (typeof globalThis !== "undefined") ? globalThis : window;
+        if (typeof root.initFirebase === "function") {
+          try { root.initFirebase(); } catch (eInit) {}
         }
-        if (typeof firebase === "undefined" || !firebase || typeof firebase.initializeApp !== "function") {
+        var fb = root.firebase || ((typeof firebase !== "undefined") ? firebase : null);
+        if (!fb || typeof fb.initializeApp !== "function") {
           return false;
         }
-        if (Array.isArray(firebase.apps) && firebase.apps.length > 0) {
+        if (Array.isArray(fb.apps) && fb.apps.length > 0) {
           return true;
         }
         var cfg = zoekFirebaseConfig();
         if (cfg) {
-          firebase.initializeApp(cfg);
-          return Array.isArray(firebase.apps) && firebase.apps.length > 0;
+          fb.initializeApp(cfg);
+          return Array.isArray(fb.apps) && fb.apps.length > 0;
         }
       } catch (e) {}
       return false;
