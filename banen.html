@@ -3,1001 +3,453 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Banen / Klokkers – NNFC</title>
+<title>NNFC Banenoverzicht</title>
 <style>
-:root{
-  --bg:#EEF3F5;--sf:#FFFFFF;--sf2:#F7FAFC;--ink:#0E2A3A;--mut:#4D6573;--ac:#0B6E8F;--acink:#FFFFFF;
-  --cur:#FFD23F;--curink:#1B1500;--bad:#B3261E;--ok:#1F7A4D;--ln:#C3D3DB;--soft:#DDE8ED;--warn:#B45309;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0C1A22;--sf:#14293A;--sf2:#102230;--ink:#E8F1F5;--mut:#9DB4C1;--ac:#4CC3E6;--acink:#06222E;
-    --cur:#FFD23F;--curink:#1B1500;--bad:#FF8A80;--ok:#6FD6A0;--ln:#2C4558;--soft:#1D3547;--warn:#FBBF6A;
-  }
-}
+:root{--bg:#EEF3F5;--sf:#FFFFFF;--ink:#0E2A3A;--mut:#4D6573;--ac:#0B6E8F;--acink:#FFFFFF;--cur:#FFD23F;--curink:#1B1500;--bad:#B3261E;--ok:#1F7A4D;--ln:#C3D3DB;--soft:#DDE8ED;--warn:#B45309}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1A22;--sf:#14293A;--ink:#E8F1F5;--mut:#9DB4C1;--ac:#4CC3E6;--acink:#06222E;--cur:#FFD23F;--curink:#1B1500;--bad:#FF8A80;--ok:#6FD6A0;--ln:#2C4558;--soft:#1D3547;--warn:#FBBF6A}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow Semi Condensed',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:17px;line-height:1.35}
-.wrap{max-width:1380px;margin:0 auto;padding:14px 18px 60px}
-
-.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;flex-wrap:wrap;background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:12px 16px}
-.top-l{display:flex;align-items:center;gap:12px;min-width:240px;flex:1 1 320px}
-.top img{width:48px;height:48px;border-radius:50%;flex:none}
-h1{font-size:23px;margin:0;font-weight:700;line-height:1.15}
-h2{font-size:19px;margin:0;font-weight:700}
-h3{font-size:16px;margin:0 0 6px;font-weight:700}
+.wrap{max-width:1120px;margin:0 auto;padding:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.top-l{display:flex;align-items:center;gap:10px}
+.top-l img{width:46px;height:46px;border-radius:50%;flex:none}
+h1{margin:0;font-size:26px;font-weight:700}
+h2{margin:18px 0 8px;font-size:20px;font-weight:700}
 .sub{color:var(--mut);font-size:14px}
-
-.top-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.top-r select,.top-r button,.top-r .btn-link{height:40px;min-height:40px;max-height:40px;padding:0 13px;font-size:15px;line-height:1;border-radius:10px;white-space:nowrap}
-.top-r select{width:auto;margin:0;font-weight:700;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink)}
-.top-sep{width:10px;flex:none}
-.gebruiker-badge{font-size:13px;line-height:1.25;text-align:right;background:var(--sf2);border:1.5px solid var(--ln);border-radius:10px;padding:5px 11px;color:var(--ink)}
-
-button,.btn-link{font:inherit;color:inherit;border:1.5px solid var(--ln);background:var(--sf);border-radius:10px;min-height:40px;padding:6px 13px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
-button:hover,.btn-link:hover{background:var(--sf2)}
-.btn-link.active{background:var(--soft);border-color:var(--ac);color:var(--ink)}
-.pri{background:var(--ac)!important;border-color:var(--ac)!important;color:var(--acink)!important}
-.ok{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
-.sm{min-height:36px;padding:4px 10px;font-size:15px}
-
-.baan-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px;background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:10px}
-@media(max-width:1120px){.baan-tabs{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:620px){.baan-tabs{grid-template-columns:repeat(2,1fr)}}
-.baan-tab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:10px 12px;border-radius:11px;background:var(--sf2);border:1.5px solid var(--ln);min-height:74px;height:auto;line-height:1.2}
-.baan-tab .fase{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:4px}
-.baan-tab .naam{font-size:15px;font-weight:700;color:var(--ink)}
-.baan-tab.on{background:var(--ac)!important;border-color:var(--ac)!important}
-.baan-tab.on .fase,.baan-tab.on .naam{color:var(--acink)!important}
-
-.status-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:8px 14px;margin-bottom:12px}
-.status-left,.status-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-
-.box{background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:14px}
-.box-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-@media(max-width:1180px){.grid5{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:740px){.grid5{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:500px){.grid5{grid-template-columns:1fr}}
-
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-@media(max-width:900px){.grid3{grid-template-columns:1fr}}
-
-.kaart{background:var(--sf2);border:1.5px solid var(--ln);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
-.kaart-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
-.nu-op-baan{font-size:18px;font-weight:700;margin:4px 0 6px}
-.kaart-acties{display:flex;flex-direction:column;gap:7px;margin-top:4px}
-.kaart-acties .btn-link{width:100%;min-height:36px;font-size:14px}
-
-.bijlage-box{background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--ink);white-space:pre-line;min-height:66px}
-
-.app-baan-kiezer{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.app-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.app-row input[type="text"]{flex:1 1 340px;margin:0;background:var(--sf2);font-size:14px}
-.pincode-box{display:flex;align-items:center;gap:8px;background:var(--sf2);border:1.5px solid var(--ln);border-radius:10px;padding:6px 12px;min-height:38px}
-
-.chip{display:inline-block;background:var(--soft);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
-.chip-ok{display:inline-block;background:rgba(31,122,77,0.15);color:var(--ok);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
-.chip-warn{display:inline-block;background:rgba(179,38,30,0.14);color:var(--bad);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
-.chip-slot{display:inline-block;background:rgba(255,210,63,0.28);color:var(--ink);border:1px solid rgba(180,83,9,0.45);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
-.warn-box{background:rgba(255,210,63,0.16);border:1.5px solid rgba(180,83,9,0.4);border-radius:12px;padding:12px;margin-bottom:12px}
-
-.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-.search-wrap{flex:1;min-width:220px;display:flex;gap:6px;align-items:center}
-.search-wrap input{margin-bottom:0;border-color:var(--ac)}
-input,select{font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:7px 10px;min-height:38px}
-input:focus,select:focus{outline:none;border-color:var(--ac)}
-
-.table-wrap{overflow-x:auto;max-height:66vh;border:1.5px solid var(--ln);border-radius:12px}
-table{width:100%;border-collapse:collapse}
-thead th{position:sticky;top:0;z-index:2;background:var(--sf2);color:var(--mut);font-weight:700;font-size:14px;text-align:left;padding:9px 10px;border-bottom:2px solid var(--ln);white-space:nowrap}
-tbody td{padding:8px 10px;border-bottom:1px solid var(--ln);font-size:15px;vertical-align:middle}
-tbody tr:nth-child(even){background:var(--sf2)}
-tbody tr:hover{background:var(--soft)}
-
-.hond-main{font-weight:700;font-size:16px}
-.hond-sub{color:var(--mut);font-size:13px}
-
-.toast{position:fixed;bottom:18px;right:18px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.22);z-index:99;display:none}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,.btn-link{font:inherit;color:inherit;background:var(--sf);border:2px solid var(--ln);border-radius:10px;padding:7px 12px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:38px}
+button.pri,.btn-link.pri{background:var(--ac);border-color:var(--ac);color:var(--acink)}
+button.on{background:var(--ac);border-color:var(--ac);color:var(--acink)}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.sm,.btn-link.sm{min-height:32px;padding:4px 9px;font-size:14px;border-radius:8px}
+.gebruiker-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.ui-melding{background:rgba(179,38,30,0.12);border:2px solid var(--bad);color:var(--bad);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:600}
+.ui-info{background:rgba(31,122,77,0.12);border:2px solid var(--ok);color:var(--ok);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.card{background:var(--sf);border:2px solid var(--ln);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.card.cur{border-color:var(--cur)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.badge.live{background:var(--ok);color:#fff}
+.badge.wait{background:var(--warn);color:#fff}
+.box{background:var(--sf);border:2px solid var(--ln);border-radius:14px;padding:14px;margin-top:12px}
+.table-wrap{overflow-x:auto;background:var(--sf);border:2px solid var(--ln);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700}
+tr:last-child td{border-bottom:none}
+.link-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+input[type="text"].url-box{flex:1;min-width:240px;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ln);border-radius:8px;padding:7px 10px}
+.jaar-select{font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:var(--sf);border:2px solid var(--ln);border-radius:10px;padding:6px 10px;min-height:38px}
 </style>
-</head>
-<body>
-<div class="wrap" id="banenInhoud" style="display:none">
-  <header class="top">
-    <div class="top-l">
-      <img src="nnfc-logo.png" alt="NNFC" onerror="this.style.display='none'">
-      <div>
-        <h1>Banen / Klokkers (<span id="lblJaar">2027</span>)</h1>
-        <div class="sub">Startvolgorde, baanoverzicht, oefeningen, 3 bijlagen &amp; directe toegang tot het klokkersscherm</div>
-      </div>
-    </div>
-    <div class="top-r" role="navigation" aria-label="Hoofdnavigatie">
-      <div id="gebruikerInfoBanen" class="gebruiker-badge"></div>
-      <select id="selJaar" onchange="wisselJaar()" aria-label="Selecteer wedstrijdjaar"></select>
-      <a href="beheer.html" class="btn-link">Beheer / Admin</a>
-      <a href="index.html" class="btn-link">Startscherm</a>
-      <a href="wedstrijdtafel.html" class="btn-link">Wedstrijdtafel</a>
-      <a href="banen.html" class="btn-link active" aria-current="page">Banen / Klokkers</a>
-      <span class="top-sep" aria-hidden="true"></span>
-      <button type="button" id="btnVervers" onclick="verversNu()">Ververs</button>
-      <button type="button" id="btnUitloggen" onclick="window.NNFCAuth && window.NNFCAuth.uitloggen()">Uitloggen</button>
-    </div>
-  </header>
-
-  <nav class="baan-tabs" aria-label="Kies baan of alle 5 banen">
-    <button type="button" class="baan-tab on" data-baan="ALLE">
-      <span class="fase">TOTAAL</span>
-      <span class="naam">Alle 5 Banen</span>
-    </button>
-    <button type="button" class="baan-tab" data-baan="1">
-      <span class="fase">BAAN 1</span>
-      <span class="naam" id="tabKlassen1">Open</span>
-    </button>
-    <button type="button" class="baan-tab" data-baan="2">
-      <span class="fase">BAAN 2</span>
-      <span class="naam" id="tabKlassen2">Jeugd</span>
-    </button>
-    <button type="button" class="baan-tab" data-baan="3">
-      <span class="fase">BAAN 3</span>
-      <span class="naam" id="tabKlassen3">Veteranen</span>
-    </button>
-    <button type="button" class="baan-tab" data-baan="4">
-      <span class="fase">BAAN 4</span>
-      <span class="naam" id="tabKlassen4">Stamboomloos</span>
-    </button>
-    <button type="button" class="baan-tab" data-baan="5">
-      <span class="fase">BAAN 5</span>
-      <span class="naam" id="tabKlassen5">Specials</span>
-    </button>
-  </nav>
-
-  <div class="status-strip">
-    <div class="status-left">
-      <span id="fbStatusBadge"></span>
-      <span id="slotStatusBadge"></span>
-      <span class="sub">Live gesynchroniseerd met Beheer &amp; Wedstrijdtafel</span>
-    </div>
-    <div class="status-right">
-      <span class="sub">Jaar <b id="lblJaarStatus">2027</b></span>
-    </div>
-  </div>
-
-  <div id="appContent"></div>
-</div>
-
-<div id="toast" class="toast">Opgeslagen</div>
-
 <script src="config.js"></script>
 <script src="nnfc-rekenen.js"></script>
 <script src="nnfc-firebase-data.js"></script>
 <script src="nnfc-jaar-nav.js"></script>
 <script src="nnfc-auth.js"></script>
+</head>
+<body>
+<div id="app" class="wrap" style="display:none"></div>
 <script>
-(function() {
-  "use strict";
+var STANDAARD_JAAR = '2027';
+var params = new URLSearchParams(window.location.search);
+var rawJaar = params.get('jaar');
+var fallbackJaar = (window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJaar === 'function')
+  ? window.NNFCJaarNav.bepaalStartJaar(STANDAARD_JAAR)
+  : STANDAARD_JAAR;
+var JAAR = (rawJaar && /^20\d{2}$/.test(rawJaar.trim())) ? rawJaar.trim() : fallbackJaar;
+var geselecteerdeBaan = String(params.get('baan') || 'alle').replace(/[^1-5]|alle/g, '') || 'alle';
+if (params.get('baan') === 'alle') geselecteerdeBaan = 'alle';
+else if (params.get('baan') && /^[1-5]$/.test(params.get('baan'))) geselecteerdeBaan = params.get('baan');
 
-  var db = null;
-  var actieveBaan = "ALLE";
-  var appBaan = "1";
-  var zoekTekst = "";
-  var deelnemers = [];
-  var baanIndeling = {
-    banen: { "1": ["Open"], "2": ["Jeugd"], "3": ["Veteranen"], "4": ["Stamboomloos"], "5": ["Specials"] },
-    bijlagen: {
-      b1: "Testdata 2027 geladen: start op volgorde van startnummer; meld bijzonderheden bij de wedstrijdtafel.",
-      b2: "Afstanden conform reglement 2026/2027: Open 50m, Jeugd/Veteranen/Stamboomloos/Specials 30m.",
-      b3: "Tijdwaarneming in seconden/honderdsten; weigering = 600,00s."
-    }
-  };
-  var tafelData = {};
-  var klokkerRegistraties = [];
-  var vergrendeldBronMap = null;
-  var legacySlotWaarde = null;
-  var jaarSlot = { vergrendeld: false, datum: "", toelichting: "" };
-  var dbActiefJaar = "2027";
-  var _refs = [];
-  var _toastTimer = null;
-  var _verbindingGekoppeld = false;
-  var _banenGestart = false;
+var LOGO = 'nnfc-logo.png';
+var db = null;
+var firebaseKlaar = false;
+var _gebruikerInfo = '';
+var _melding = '';
+var _infoMelding = '';
 
-  function esc(str) {
-    return String(str == null ? "" : str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
+var deelnemersLijst = [];
+var baanLijsten = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+var banenStatus = {};
+var registraties = {};
+var vergrendeldJaar = false;
 
-  function toonToast(msg) {
-    var el = document.getElementById("toast");
-    if (!el) return;
-    el.textContent = msg || "Opgeslagen";
-    el.style.display = "block";
-    clearTimeout(_toastTimer);
-    _toastTimer = setTimeout(function() { el.style.display = "none"; }, 1800);
-  }
+function esc(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
-  function updateFbBadge(verbonden) {
-    var el = document.getElementById("fbStatusBadge");
-    if (!el) return;
-    if (verbonden) {
-      el.innerHTML = '<span class="chip-ok">Live Firebase</span>';
-    } else if (db) {
-      el.innerHTML = '<span class="chip">Firebase bezig...</span>';
-    } else {
-      el.innerHTML = '<span class="chip-warn">Geen Firebase</span>';
-    }
-  }
+function baanPincode(jaarStr, bNr) {
+  var j = parseInt(jaarStr, 10) || 2027;
+  var b = parseInt(bNr, 10) || 1;
+  return String((j * 2 + b * 17) % 10000).padStart(4, '0');
+}
 
-  function koppelVerbindingsStatus() {
-    if (!db || _verbindingGekoppeld) return;
-    _verbindingGekoppeld = true;
-    try {
-      db.ref(".info/connected").on("value", function(snap) {
-        updateFbBadge(!!snap.val());
-      });
-    } catch (e) {}
-  }
+function klokkerUrlVoorBaan(bNr) {
+  var basis = window.location.href.split('?')[0].replace(/banen\.html$/i, 'klokker.html');
+  var pin = baanPincode(JAAR, bNr);
+  return basis + '?jaar=' + encodeURIComponent(JAAR) + '&baan=' + encodeURIComponent(bNr) + '&pin=' + encodeURIComponent(pin);
+}
 
-  function initFirebase() {
-    try {
-      if (typeof firebase !== "undefined" && typeof firebaseConfig !== "undefined" && firebaseConfig.apiKey && firebaseConfig.apiKey !== "JOUW_API_KEY") {
-        var wasLeeg = !db;
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
-        koppelVerbindingsStatus();
-        updateFbBadge(true);
-        if (wasLeeg && _banenGestart && typeof startFirebaseListeners === "function" && typeof jaar !== "undefined") {
-          startFirebaseListeners();
-        }
-        return;
-      }
-    } catch (e) {}
-    updateFbBadge(false);
-  }
-  window.initFirebase = initFirebase;
-
-  function isGeldigJaar(y) {
-    return /^20\d{2}$/.test(String(y == null ? "" : y).trim());
-  }
-
-  function leesUrlJaar() {
-    try {
-      var params = new URLSearchParams(window.location.search || "");
-      var q = params.get("jaar") || params.get("y") || params.get("year");
-      if (isGeldigJaar(q)) return String(q).trim();
-    } catch (e) {}
-    return "";
-  }
-
-  function bepaalStartJaar() {
-    var uitUrl = leesUrlJaar();
-    if (uitUrl) return uitUrl;
-    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJaar === "function") {
-      return window.NNFCJaarNav.bepaalStartJaar(dbActiefJaar || "2027");
-    }
-    if (isGeldigJaar(dbActiefJaar)) return String(dbActiefJaar).trim();
-    return "2027";
-  }
-
-  function bewaarJaarInUrl(y, updateUrl) {
-    if (!isGeldigJaar(y)) return;
-    var s = String(y).trim();
-    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.bewaarActiefJaar === "function") {
-      window.NNFCJaarNav.bewaarActiefJaar(s, updateUrl);
-    } else if (updateUrl && window.history && window.history.replaceState) {
-      try {
-        var url = new URL(window.location.href);
-        url.searchParams.set("jaar", s);
-        window.history.replaceState(window.history.state, "", url.toString());
-      } catch (e) {}
-    }
-  }
-
-  var selJaarEl = document.getElementById("selJaar");
-  var standaardJaar = bepaalStartJaar();
-  for (var y = 2026; y <= 2040; y++) {
-    var opt = document.createElement("option");
-    opt.value = String(y);
-    opt.textContent = "Jaar " + y;
-    if (String(y) === standaardJaar) opt.selected = true;
-    selJaarEl.appendChild(opt);
-  }
-
-  var jaar = selJaarEl.value;
-  bewaarJaarInUrl(jaar, false);
-
-  function zetJaarLabels(yStr) {
-    var lbl = document.getElementById("lblJaar");
-    if (lbl) lbl.textContent = yStr;
-    var stLbl = document.getElementById("lblJaarStatus");
-    if (stLbl) stLbl.textContent = yStr;
-
-    if (window.NNFCJaarNav && typeof window.NNFCJaarNav.werkLinksBij === "function") {
-      window.NNFCJaarNav.werkLinksBij(yStr);
-    }
-    document.querySelectorAll("a.btn-link").forEach(function(a) {
-      var href = a.getAttribute("href") || "";
-      if (!href || href.indexOf("klokker.html") === 0) return;
-      var basis = href.split("?")[0];
-      a.setAttribute("href", basis + "?jaar=" + encodeURIComponent(yStr));
+function hondenVoorBaan(bNr) {
+  var lijst = baanLijsten[bNr];
+  if (Array.isArray(lijst) && lijst.length) {
+    return lijst.map(function(h) {
+      return {
+        startnummer: h.nr != null ? h.nr : h.startnummer,
+        roepnaam: h.roepnaam || h.roep || '',
+        stamboom: h.stamboom || h.stam || '',
+        klasse: h.klasse || '',
+        geslacht: h.geslacht || '',
+        huidigBrevet: h.huidigBrevet || '',
+        opvolgendBrevet: h.opvolgendBrevet || '',
+        buitenMededinging: Boolean(h.buitenMededinging),
+        aanwezig: h.aanwezig !== false
+      };
     });
   }
+  return deelnemersLijst.filter(function(h) {
+    return h && String(h.baan) === String(bNr) && Boolean(h.aanwezig);
+  }).sort(function(a, b) {
+    return (Number(a.startnummer) || 0) - (Number(b.startnummer) || 0);
+  });
+}
 
-  function isVergrendeld() {
-    if (typeof vergrendeldBronMap === "boolean") return vergrendeldBronMap;
-    if (typeof legacySlotWaarde === "boolean") return legacySlotWaarde;
-    return !!(jaarSlot && jaarSlot.vergrendeld);
+function heeftBrevetOefening(opvolgendBrevet) {
+  return ['Brevet B', 'Brevet C', 'Brevet D', 'Brevet E', 'Seaman Brevet'].indexOf(String(opvolgendBrevet || '')) !== -1;
+}
+
+function baanKlassenLabel(bNr) {
+  var honden = hondenVoorBaan(bNr);
+  var klassen = Array.from(new Set(honden.map(function(h) { return h.klasse; }).filter(Boolean)));
+  return klassen.length ? klassen.join(', ') : 'Geen klasse ingedeeld';
+}
+
+function baanOefeningLabel(bNr) {
+  var honden = hondenVoorBaan(bNr);
+  if (!honden.length) {
+    var st = banenStatus['baan_' + bNr];
+    return (st && st.oefening) ? ('Oefening ' + st.oefening) : 'Wacht op deelnemers';
   }
-
-  function renderSlotBadge() {
-    var el = document.getElementById("slotStatusBadge");
-    if (!el) return;
-    el.innerHTML = isVergrendeld()
-      ? '<span class="chip-slot">Jaar ' + esc(jaar) + " vergrendeld</span>"
-      : '<span class="chip">Jaar ' + esc(jaar) + " open</span>";
+  var heeftBrevet = honden.some(function(h) { return heeftBrevetOefening(h.opvolgendBrevet); });
+  var brevetten = Array.from(new Set(
+    honden.map(function(h) { return h.opvolgendBrevet; }).filter(heeftBrevetOefening)
+  ));
+  if (heeftBrevet && brevetten.length) {
+    return 'Oef. A / B / C + ' + brevetten.join(', ');
   }
+  return 'Oef. A / B / C';
+}
 
-  function herberekenJaarSlot() {
-    var nieuwVergrendeld = typeof vergrendeldBronMap === "boolean"
-      ? vergrendeldBronMap
-      : (typeof legacySlotWaarde === "boolean" ? legacySlotWaarde : String(jaar) === "2026");
-    if (jaarSlot.vergrendeld !== nieuwVergrendeld) {
-      jaarSlot = Object.assign({}, jaarSlot, { vergrendeld: nieuwVergrendeld });
-      renderSlotBadge();
-      render();
-    } else {
-      renderSlotBadge();
+function registratiesVoorHond(nr) {
+  var lijst = Object.values(registraties || {});
+  var uitkomst = { A: null, B: null, C: null, BREVET: null };
+  lijst.forEach(function(r) {
+    if (!r || String(r.startnummer) !== String(nr)) return;
+    if (String(r.baan) && geselecteerdeBaan !== 'alle' && String(r.baan) !== String(geselecteerdeBaan)) return;
+    var oef = String(r.oefening || '').toUpperCase();
+    if (uitkomst.hasOwnProperty(oef)) {
+      uitkomst[oef] = r;
     }
+  });
+  return uitkomst;
+}
+
+function formatTijdWaarde(rec) {
+  if (!rec) return '—';
+  if (rec.tijdTekst) return rec.tijdTekst;
+  if (typeof rec.tijdCs === 'number' && window.NNFCRekenen && typeof window.NNFCRekenen.formatCs === 'function') {
+    return window.NNFCRekenen.formatCs(rec.tijdCs);
   }
+  return '—';
+}
 
-  function normaliseerDeelnemer(h, fallbackId) {
-    if (!h || typeof h !== "object") return null;
-    var nr = parseInt(h.startnummer != null ? h.startnummer : h.nr, 10);
-    return {
-      id: String(h.id || fallbackId || ("h_" + Math.random().toString(36).slice(2, 7))),
-      startnummer: !isNaN(nr) ? nr : null,
-      roepnaam: String(h.roepnaam || h.naam || "Onbekend"),
-      stamboom: String(h.stamboom || h.roepnaam || ""),
-      eigenaar: String(h.eigenaar || "—"),
-      geslacht: String(h.geslacht || "Reu"),
-      klasse: String(h.klasse || "Open"),
-      huidigBrevet: String(h.huidigBrevet || "Geen"),
-      opvolgendBrevet: String(h.opvolgendBrevet || "Brevet A"),
-      buitenMededinging: !!h.buitenMededinging,
-      baan: String(h.baan || "1"),
-      aanwezig: !!h.aanwezig
-    };
-  }
-
-  function laadStandaardJaarStatus() {
-    deelnemers = [];
-    baanIndeling = {
-      banen: { "1": ["Open"], "2": ["Jeugd"], "3": ["Veteranen"], "4": ["Stamboomloos"], "5": ["Specials"] },
-      bijlagen: {
-        b1: "Testdata 2027 geladen: start op volgorde van startnummer; meld bijzonderheden bij de wedstrijdtafel.",
-        b2: "Afstanden conform reglement 2026/2027: Open 50m, Jeugd/Veteranen/Stamboomloos/Specials 30m.",
-        b3: "Tijdwaarneming in seconden/honderdsten; weigering = 600,00s."
-      }
-    };
-    tafelData = {};
-    klokkerRegistraties = [];
-    vergrendeldBronMap = null;
-    legacySlotWaarde = null;
-    jaarSlot = String(jaar) === "2026"
-      ? { vergrendeld: true, datum: "2026", toelichting: "Afgesloten" }
-      : { vergrendeld: false, datum: "", toelichting: "" };
-    renderSlotBadge();
-  }
-
-  function schrijfJaarPad(padZonderPrefix, waarde) {
-    if (window.NNFCFirebaseData && typeof window.NNFCFirebaseData.schrijfJaarData === "function") {
-      return window.NNFCFirebaseData.schrijfJaarData(jaar, padZonderPrefix, waarde);
-    }
-    if (db) {
-      return db.ref("wedstrijd/" + padZonderPrefix).set(waarde);
-    }
-    return Promise.resolve();
-  }
-
-  function bewaarTafelEnDeelnemers(toastMsg) {
-    if (isVergrendeld()) {
-      toonToast("Jaar " + jaar + " is vergrendeld");
-      render();
-      return;
-    }
-    var updates = {};
-    deelnemers.forEach(function(h) { updates[h.id] = h; });
-    Promise.all([
-      schrijfJaarPad("beheer_deelnemers_" + jaar, updates),
-      schrijfJaarPad("tafel_status_" + jaar, tafelData)
-    ]).then(function() {
-      if (toastMsg) toonToast(toastMsg);
-    }).catch(function(err) {
-      toonToast((err && err.message) ? err.message : "Opslaan geblokkeerd");
-    });
-    render();
-  }
-
-  function stopFirebaseListeners() {
-    _refs.forEach(function(r) {
-      try { r.off(); } catch (e) {}
-    });
-    _refs = [];
-  }
-
-  function startFirebaseListeners() {
-    stopFirebaseListeners();
-    if (!db) initFirebase();
-    if (!db || !jaar) return;
-    koppelVerbindingsStatus();
-
-    try {
-      var rActief = db.ref("wedstrijd/actief_jaar");
-      rActief.on("value", function(snap) {
-        updateFbBadge(true);
-        var v = snap.val();
-        if (v && isGeldigJaar(v)) {
-          dbActiefJaar = String(v).trim();
-          zetJaarLabels(jaar);
-          if (!leesUrlJaar() && selJaarEl.value !== dbActiefJaar) {
-            jaar = dbActiefJaar;
-            selJaarEl.value = jaar;
-            zetJaarLabels(jaar);
-            laadStandaardJaarStatus();
-            startFirebaseListeners();
-            render();
-          }
-        }
-      });
-      _refs.push(rActief);
-
-      var rDeeln = db.ref("wedstrijd/beheer_deelnemers_" + jaar);
-      rDeeln.on("value", function(snap) {
-        updateFbBadge(true);
-        var val = snap.val();
-        if (!val) {
-          deelnemers = [];
-          render();
-          return;
-        }
-        var lijst = Array.isArray(val)
-          ? val.map(function(x, i) { return normaliseerDeelnemer(x, "fb_" + i); })
-          : Object.keys(val).map(function(k) { return normaliseerDeelnemer(val[k], k); });
-        var schoon = lijst.filter(Boolean);
-        if (JSON.stringify(schoon) !== JSON.stringify(deelnemers)) {
-          deelnemers = schoon;
-          render();
-        }
-      });
-      _refs.push(rDeeln);
-
-      var rBanen = db.ref("wedstrijd/baanindeling_" + jaar);
-      rBanen.on("value", function(snap) {
-        updateFbBadge(true);
-        var b = snap.val();
-        if (b && b.banen) {
-          var nieuwB = {
-            banen: Object.assign({ "1": [], "2": [], "3": [], "4": [], "5": [] }, b.banen),
-            bijlagen: Object.assign({
-              b1: "Testdata 2027 geladen: start op volgorde van startnummer; meld bijzonderheden bij de wedstrijdtafel.",
-              b2: "Afstanden conform reglement 2026/2027: Open 50m, Jeugd/Veteranen/Stamboomloos/Specials 30m.",
-              b3: "Tijdwaarneming in seconden/honderdsten; weigering = 600,00s."
-            }, b.bijlagen || {})
-          };
-          if (JSON.stringify(nieuwB) !== JSON.stringify(baanIndeling)) {
-            baanIndeling = nieuwB;
-            werkTabKlassenBij();
-            render();
-          }
-        }
-      });
-      _refs.push(rBanen);
-
-      var rTafel = db.ref("wedstrijd/tafel_status_" + jaar);
-      rTafel.on("value", function(snap) {
-        updateFbBadge(true);
-        var t = snap.val();
-        if (t && typeof t === "object") {
-          if (JSON.stringify(t) !== JSON.stringify(tafelData)) {
-            tafelData = t;
-            render();
-          }
-        }
-      });
-      _refs.push(rTafel);
-
-      var rReg = db.ref("wedstrijd/registraties_" + jaar);
-      rReg.on("value", function(snap) {
-        updateFbBadge(true);
-        var regVal = snap.val();
-        var remoteList = regVal ? Object.keys(regVal).map(function(k) { return regVal[k]; }).filter(Boolean) : [];
-        if (JSON.stringify(remoteList) !== JSON.stringify(klokkerRegistraties)) {
-          klokkerRegistraties = remoteList;
-          render();
-        }
-      });
-      _refs.push(rReg);
-
-      var rVergrendeldMap = db.ref("wedstrijd/vergrendelde_jaren/" + jaar);
-      rVergrendeldMap.on("value", function(snap) {
-        updateFbBadge(true);
-        var v = snap.val();
-        vergrendeldBronMap = (typeof v === "boolean") ? v : null;
-        herberekenJaarSlot();
-      });
-      _refs.push(rVergrendeldMap);
-
-      var rSlot = db.ref("wedstrijd/slot_" + jaar);
-      rSlot.on("value", function(snap) {
-        updateFbBadge(true);
-        var s = snap.val();
-        if (s && typeof s.vergrendeld === "boolean") {
-          legacySlotWaarde = s.vergrendeld;
-          jaarSlot = Object.assign({}, jaarSlot, { datum: s.datum || "", toelichting: s.toelichting || "" });
-        } else {
-          legacySlotWaarde = null;
-        }
-        herberekenJaarSlot();
-      });
-      _refs.push(rSlot);
-    } catch (e) {
-      updateFbBadge(false);
-    }
-  }
-
-  function wisselJaar() {
-    jaar = selJaarEl.value;
-    bewaarJaarInUrl(jaar, true);
-    zetJaarLabels(jaar);
-    laadStandaardJaarStatus();
-    werkTabKlassenBij();
-    startFirebaseListeners();
-    render();
-  }
-
-  function verversNu() {
-    laadStandaardJaarStatus();
-    werkTabKlassenBij();
-    startFirebaseListeners();
-    render();
-    toonToast("Jaar " + jaar + " ververst");
-  }
-
-  window.wisselJaar = wisselJaar;
-  window.verversNu = verversNu;
-
-  function werkTabKlassenBij() {
-    ["1", "2", "3", "4", "5"].forEach(function(b) {
-      var el = document.getElementById("tabKlassen" + b);
-      if (!el) return;
-      var kl = (baanIndeling.banen && baanIndeling.banen[b]) || [];
-      el.textContent = kl.length ? kl.join(", ") : ("Baan " + b);
-    });
-  }
-
-  function kiesBaan(bNr) {
-    actieveBaan = String(bNr);
-    if (["1", "2", "3", "4", "5"].indexOf(actieveBaan) !== -1) {
-      appBaan = actieveBaan;
-    }
-    document.querySelectorAll(".baan-tabs .baan-tab").forEach(function(btn) {
-      btn.classList.toggle("on", btn.getAttribute("data-baan") === actieveBaan);
-    });
-    render();
-  }
-
-  function haalBerekening() {
-    var lokaleRegs = (window.NNFCRekenen && typeof window.NNFCRekenen.leesRegistratiesVoorJaar === "function")
-      ? window.NNFCRekenen.leesRegistratiesVoorJaar(jaar)
-      : [];
-    var alleRegs = klokkerRegistraties.concat(lokaleRegs);
-    if (window.NNFCRekenen && typeof window.NNFCRekenen.berekenTijdenEnPunten === "function") {
-      return window.NNFCRekenen.berekenTijdenEnPunten(deelnemers, tafelData, alleRegs);
-    }
-    return { rijen: [], perId: {}, tafel: tafelData };
-  }
-
-  function formatTijdVeilig(cs, fallbackObj) {
-    if (fallbackObj && fallbackObj.tekst) return fallbackObj.tekst;
-    if (cs != null && window.NNFCRekenen && typeof window.NNFCRekenen.formatCs === "function") {
-      return window.NNFCRekenen.formatCs(cs);
-    }
-    return "";
-  }
-
-  function baanPincode(bNr) {
-    var base = (parseInt(jaar, 10) || 2027) * 2 + (parseInt(bNr, 10) || 1) * 17;
-    return String(base % 10000).padStart(4, "0");
-  }
-
-  function klokkerUrl(bNr) {
-    try {
-      var u = new URL("klokker.html", window.location.href);
-      u.searchParams.set("jaar", String(jaar));
-      u.searchParams.set("baan", String(bNr));
-      u.searchParams.set("pin", baanPincode(bNr));
-      return u.toString();
-    } catch (e) {
-      return "klokker.html?jaar=" + encodeURIComponent(jaar) + "&baan=" + encodeURIComponent(bNr) + "&pin=" + encodeURIComponent(baanPincode(bNr));
-    }
-  }
-
-  function whatsappUrl(bNr) {
-    var pin = baanPincode(bNr);
-    var url = klokkerUrl(bNr);
-    var tekst = "NNFC Waterwerk (" + jaar + ") – Klokkerslink Baan " + bNr + ": " + url + " | Pincode: " + pin;
-    return "https://wa.me/?text=" + encodeURIComponent(tekst);
-  }
-
-  function baanOefeningLabel(bNr, lijstBaan) {
-    var kl = (baanIndeling.banen && baanIndeling.banen[bNr]) || [];
-    var heeftBrevet = lijstBaan.some(function(h) {
-      return h.opvolgendBrevet && h.opvolgendBrevet !== "Geen";
-    });
-    if (heeftBrevet && bNr === "1") return "Oef. BREVET";
-    if (bNr === "4") return "Oef. A";
-    if (kl.indexOf("Open") !== -1) return "Oef. A / B / C";
-    return "";
-  }
-
-  function isHondKlaar(h, berekening) {
-    var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
-    var td = r.tafel || tafelData[h.id] || {};
-    if (typeof r.totaalCs === "number" && !isNaN(r.totaalCs)) return true;
-    if (td.brevetUitslag && td.brevetUitslag !== "Nog niet gezwommen") return true;
-    return false;
-  }
-
-  function renderKlokkerAppBlok() {
-    var pin = baanPincode(appBaan);
-    var url = klokkerUrl(appBaan);
-    var waHref = whatsappUrl(appBaan);
-
-    var baanKnoppen = ["1", "2", "3", "4", "5"].map(function(bNr) {
-      var actief = appBaan === bNr ? " pri" : "";
-      return '<button type="button" class="sm js-app-baan' + actief + '" data-app-baan="' + esc(bNr) + '">Baan ' + esc(bNr) + '</button>';
-    }).join("");
-
-    return '' +
-      '<div class="box">' +
-        '<div class="box-head">' +
-          '<div>' +
-            '<h2>Klokker-link &amp; pincode appen (' + esc(jaar) + ')</h2>' +
-            '<div class="sub">Elke baan krijgt elk wedstrijdjaar een eigen 4-cijferige pincode.</div>' +
-          '</div>' +
-          '<div class="pincode-box"><span>Pincode Baan ' + esc(appBaan) + ':</span><b>' + esc(pin) + '</b></div>' +
-        '</div>' +
-        '<div class="app-baan-kiezer" role="group" aria-label="Kies baan voor klokker-link">' + baanKnoppen + '</div>' +
-        '<div class="app-row">' +
-          '<input type="text" id="inpKlokkerUrl" value="' + esc(url) + '" readonly aria-label="Klokker URL">' +
-          '<button type="button" class="sm js-kopieer-url">Kopieer link</button>' +
-          '<button type="button" class="sm js-kopieer-pin">Kopieer pincode</button>' +
-          '<a href="' + esc(waHref) + '" target="_blank" rel="noopener noreferrer" class="btn-link ok sm">App via WhatsApp</a>' +
-          '<a href="' + esc(url) + '" class="btn-link pri sm">Open klokker</a>' +
-        '</div>' +
-      '</div>';
-  }
-
-  function renderOverzichtAlleBanen(berekening) {
-    var kaarten = ["1", "2", "3", "4", "5"].map(function(bNr) {
-      var lijstBaan = deelnemers
-        .filter(function(h) { return String(h.baan || "1") === bNr; })
-        .sort(function(a, b) {
-          var aanA = a.aanwezig ? 0 : 1;
-          var aanB = b.aanwezig ? 0 : 1;
-          if (aanA !== aanB) return aanA - aanB;
-          return (a.startnummer || 999999) - (b.startnummer || 999999);
-        });
-
-      var klaarCnt = lijstBaan.filter(function(h) { return isHondKlaar(h, berekening); }).length;
-      var aanwezigCnt = lijstBaan.filter(function(h) { return h.aanwezig; }).length;
-      var kl = (baanIndeling.banen && baanIndeling.banen[bNr]) || [];
-      var oefLabel = baanOefeningLabel(bNr, lijstBaan);
-      var subKlassen = "Klassen: " + (kl.length ? kl.join(", ") : "—") + (oefLabel ? (" · " + oefLabel) : "");
-
-      var eerstOpen = lijstBaan.find(function(h) { return !isHondKlaar(h, berekening); });
-      var nuOpBaanHtml = eerstOpen
-        ? ("#" + esc(eerstOpen.startnummer != null ? eerstOpen.startnummer : "—") + " " + esc(eerstOpen.roepnaam))
-        : "Klaar";
-
-      return '<div class="kaart">' +
-        '<div>' +
-          '<div class="kaart-top">' +
-            '<b>Baan ' + esc(bNr) + '</b>' +
-            '<span class="chip">' + klaarCnt + ' / ' + lijstBaan.length + ' klaar</span>' +
-          '</div>' +
-          '<div class="hond-sub">' + esc(subKlassen) + '</div>' +
-          '<div class="hond-sub" style="margin-top:8px;font-weight:700;letter-spacing:.03em">NU OP BAAN</div>' +
-          '<div class="nu-op-baan">' + nuOpBaanHtml + '</div>' +
-          '<div class="hond-sub">Aanwezig op baan: ' + aanwezigCnt + ' / ' + lijstBaan.length + '</div>' +
-        '</div>' +
-        '<div class="kaart-acties">' +
-          '<a href="banen.html?jaar=' + encodeURIComponent(jaar) + '&amp;baan=' + encodeURIComponent(bNr) + '" class="btn-link pri js-open-baan" data-baan="' + esc(bNr) + '">Open Baan ' + esc(bNr) + ' lijst →</a>' +
-          '<a href="' + esc(klokkerUrl(bNr)) + '" class="btn-link">Klokkerscherm Baan ' + esc(bNr) + ' →</a>' +
-        '</div>' +
-      '</div>';
-    }).join("");
-
-    var bij = baanIndeling.bijlagen || {};
-
-    return '' +
-      '<div class="box">' +
-        '<div class="box-head">' +
-          '<div>' +
-            '<h2>Overzicht alle 5 banen (' + esc(jaar) + ')</h2>' +
-            '<div class="sub">Startvolgorde per baan, live klokkerstatus en directe link naar het klokkersscherm</div>' +
-          '</div>' +
-          '<span class="chip">' + (isVergrendeld() ? ("Jaar " + esc(jaar) + " vergrendeld") : ("Jaar " + esc(jaar) + " open")) + '</span>' +
-        '</div>' +
-        '<div class="grid5">' + kaarten + '</div>' +
-      '</div>' +
-      '<div class="box">' +
-        '<div class="box-head">' +
-          '<div>' +
-            '<h2>Bijlagen bij het waterwerkreglement (' + esc(jaar) + ')</h2>' +
-            '<div class="sub">Directe inzage langs de waterkant (ingevoerd via Beheer / Admin)</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="grid3">' +
-          '<div class="kaart"><b>Bijlage 1</b><div class="bijlage-box">' + esc(bij.b1 || "Geen bijlage 1 ingevuld.") + '</div></div>' +
-          '<div class="kaart"><b>Bijlage 2</b><div class="bijlage-box">' + esc(bij.b2 || "Geen bijlage 2 ingevuld.") + '</div></div>' +
-          '<div class="kaart"><b>Bijlage 3</b><div class="bijlage-box">' + esc(bij.b3 || "Geen bijlage 3 ingevuld.") + '</div></div>' +
-        '</div>' +
-      '</div>' +
-      renderKlokkerAppBlok();
-  }
-
-  function renderEnkeleBaan(berekening) {
-    var toegewezenKlassen = (baanIndeling.banen && baanIndeling.banen[actieveBaan]) || [];
-
-    var lijst = deelnemers
-      .filter(function(h) {
-        if (String(h.baan || "1") !== actieveBaan) return false;
-        if (!zoekTekst) return true;
-        var woorden = zoekTekst.toLowerCase().trim().split(/\s+/);
-        var hay = [h.startnummer, "#" + h.startnummer, h.roepnaam, h.eigenaar, h.klasse, h.geslacht].join(" ").toLowerCase();
-        return woorden.every(function(w) { return hay.indexOf(w) !== -1; });
-      })
-      .sort(function(a, b) {
-        var aanA = a.aanwezig ? 0 : 1;
-        var aanB = b.aanwezig ? 0 : 1;
-        if (aanA !== aanB) return aanA - aanB;
-        return (a.startnummer || 999999) - (b.startnummer || 999999);
-      });
-
-    var rows = lijst.map(function(h) {
-      var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
-      var td = r.tafel || {};
-      var aTxt = formatTijdVeilig(r.aCs, td.tijdA);
-      var bTxt = formatTijdVeilig(r.bCs, td.tijdB);
-      var cTxt = formatTijdVeilig(r.cCs, td.tijdC);
-
-      return '<tr data-id="' + esc(h.id) + '">' +
-        '<td><span class="chip">' + (h.startnummer != null ? ("#" + esc(h.startnummer)) : "—") + '</span></td>' +
-        '<td><div class="hond-main">' + esc(h.roepnaam) + '</div><div class="hond-sub">' + esc(h.eigenaar) + ' · ' + esc(h.geslacht) + '</div></td>' +
-        '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
-        '<td>' + (h.aanwezig ? '<span class="chip-ok">Aanwezig</span>' : '<span class="chip-warn">Niet gemeld</span>') + '</td>' +
-        '<td><input type="text" class="js-tijd" data-oef="tijdA" value="' + esc(aTxt) + '" placeholder="A" style="width:76px;margin:0;min-height:34px"></td>' +
-        '<td><input type="text" class="js-tijd" data-oef="tijdB" value="' + esc(bTxt) + '" placeholder="B" style="width:76px;margin:0;min-height:34px"></td>' +
-        '<td><input type="text" class="js-tijd" data-oef="tijdC" value="' + esc(cTxt) + '" placeholder="C" style="width:76px;margin:0;min-height:34px"></td>' +
-        '<td><b>' + esc(r.totaalTekst || "—") + '</b></td>' +
-      '</tr>';
-    }).join("");
-
-    return '' +
-      '<div class="box">' +
-        '<div class="box-head">' +
-          '<div>' +
-            '<h2>Baan ' + esc(actieveBaan) + ' (' + esc(jaar) + ')</h2>' +
-            '<div class="sub">Klassen: ' + esc(toegewezenKlassen.length ? toegewezenKlassen.join(", ") : "Geen specifieke klasse") + ' · ' + lijst.length + ' honden op baan</div>' +
-          '</div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" class="sm js-terug-alle">← Alle 5 Banen</button>' +
-            '<a href="' + esc(klokkerUrl(actieveBaan)) + '" class="btn-link pri">Klokkerscherm Baan ' + esc(actieveBaan) + ' →</a>' +
-          '</div>' +
-        '</div>' +
-        '<div class="toolbar">' +
-          '<div class="search-wrap">' +
-            '<input type="search" class="js-zoek-input" value="' + esc(zoekTekst) + '" placeholder="Zoek op startnr, hond, eigenaar of klasse...">' +
-            '<button type="button" class="sm js-wis-zoek">Wis</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="table-wrap"><table><thead><tr>' +
-          '<th>Startnr</th><th>Hond</th><th>Klasse</th><th>Aanwezig</th><th>Tijd A</th><th>Tijd B</th><th>Tijd C</th><th>Totaal</th>' +
-        '</tr></thead><tbody>' +
-        (rows || '<tr><td colspan="8" class="sub" style="padding:14px">Geen honden ingedeeld op Baan ' + esc(actieveBaan) + ' voor ' + esc(jaar) + '.</td></tr>') +
-        '</tbody></table></div>' +
-      '</div>' +
-      renderKlokkerAppBlok();
-  }
-
-  function kopieerTekst(tekst, melding) {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      navigator.clipboard.writeText(tekst).then(function() {
-        toonToast(melding);
-      }).catch(function() {
-        toonToast(melding);
-      });
-    } else {
-      toonToast(melding);
-    }
-  }
-
-  function render() {
-    renderSlotBadge();
-    werkTabKlassenBij();
-    var berekening = haalBerekening();
-    var banner = isVergrendeld()
-      ? '<div class="warn-box"><b>Wedstrijdjaar ' + esc(jaar) + " is afgesloten en vergrendeld (alleen-lezen).</b> Wijzigingen zijn geblokkeerd totdat Beheer / Admin het jaar ontgrendelt.</div>"
-      : "";
-
-    var appContent = document.getElementById("appContent");
-    if (appContent) {
-      appContent.innerHTML = banner + (actieveBaan === "ALLE" ? renderOverzichtAlleBanen(berekening) : renderEnkeleBaan(berekening));
-
-      appContent.querySelectorAll(".js-app-baan").forEach(function(btn) {
-        btn.addEventListener("click", function() {
-          var b = this.getAttribute("data-app-baan");
-          if (b) {
-            appBaan = String(b);
-            render();
-          }
-        });
-      });
-
-      appContent.querySelectorAll(".js-kopieer-url").forEach(function(btn) {
-        btn.addEventListener("click", function() {
-          kopieerTekst(klokkerUrl(appBaan), "Link Baan " + appBaan + " gekopieerd");
-        });
-      });
-
-      appContent.querySelectorAll(".js-kopieer-pin").forEach(function(btn) {
-        btn.addEventListener("click", function() {
-          kopieerTekst(baanPincode(appBaan), "Pincode " + baanPincode(appBaan) + " gekopieerd");
-        });
-      });
-
-      appContent.querySelectorAll(".js-open-baan").forEach(function(link) {
-        link.addEventListener("click", function(ev) {
-          var b = this.getAttribute("data-baan");
-          if (b) {
-            ev.preventDefault();
-            kiesBaan(b);
-          }
-        });
-      });
-
-      appContent.querySelectorAll(".js-terug-alle").forEach(function(btn) {
-        btn.addEventListener("click", function() {
-          kiesBaan("ALLE");
-        });
-      });
-
-      appContent.querySelectorAll(".js-zoek-input").forEach(function(inp) {
-        inp.addEventListener("input", function() {
-          zoekTekst = this.value;
-          render();
-        });
-      });
-
-      appContent.querySelectorAll(".js-wis-zoek").forEach(function(btn) {
-        btn.addEventListener("click", function() {
-          zoekTekst = "";
-          render();
-        });
-      });
-
-      appContent.querySelectorAll(".js-tijd").forEach(function(inp) {
-        inp.addEventListener("change", function() {
-          if (isVergrendeld()) return;
-          var tr = this.closest("tr");
-          var id = tr && tr.getAttribute("data-id");
-          var veldOef = this.getAttribute("data-oef");
-          if (!id || !veldOef) return;
-          if (!tafelData[id] || typeof tafelData[id] !== "object") {
-            tafelData[id] = { basisPunten: "", basisStatus: "Open", tijdA: null, tijdB: null, tijdC: null, brevetUitslag: "Nog niet gezwommen", brevetOpmerking: "", rtKandidaat: false, rtRang: "", bekers: [] };
-          }
-          var cs = (window.NNFCRekenen && typeof window.NNFCRekenen.parseTijdNaarCs === "function")
-            ? window.NNFCRekenen.parseTijdNaarCs(this.value)
-            : null;
-          var tekst = (window.NNFCRekenen && typeof window.NNFCRekenen.formatCs === "function" && cs != null)
-            ? window.NNFCRekenen.formatCs(cs)
-            : String(this.value || "").trim();
-          tafelData[id][veldOef] = cs != null ? { cs: cs, tekst: tekst, weigering: cs === 60000 } : null;
-          bewaarTafelEnDeelnemers("Tijd opgeslagen");
-        });
-      });
-
-      if (isVergrendeld()) {
-        appContent.querySelectorAll("input,select").forEach(function(el) {
-          if (!el.readOnly) el.disabled = true;
-        });
-      }
-    }
-  }
-
+function initFirebase() {
+  if (firebaseKlaar) return;
   try {
-    var initParams = new URLSearchParams(window.location.search || "");
-    var initBaan = initParams.get("baan");
-    if (initBaan && ["1", "2", "3", "4", "5"].indexOf(String(initBaan)) !== -1) {
-      actieveBaan = String(initBaan);
-      appBaan = String(initBaan);
-      document.querySelectorAll(".baan-tabs .baan-tab").forEach(function(btn) {
-        btn.classList.toggle("on", btn.getAttribute("data-baan") === actieveBaan);
-      });
+    if (typeof firebase !== 'undefined' && typeof firebaseConfig !== 'undefined' && firebaseConfig.apiKey && firebaseConfig.apiKey !== 'JOUW_API_KEY') {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      firebaseKlaar = true;
+      koppelListeners();
     }
-  } catch (e) {}
+  } catch (e) {
+    _melding = 'Kon geen verbinding maken met Firebase Realtime Database.';
+  }
+}
 
-  document.querySelectorAll(".baan-tabs .baan-tab").forEach(function(btn) {
-    btn.addEventListener("click", function() {
-      var b = btn.getAttribute("data-baan");
-      if (b) kiesBaan(b);
+function koppelListeners() {
+  if (!db) return;
+  [1, 2, 3, 4, 5].forEach(function(bNr) {
+    baanLijsten[bNr] = [];
+    db.ref('wedstrijd/baan_lijsten_' + JAAR + '/baan_' + bNr).off();
+    db.ref('wedstrijd/baan_lijsten_' + JAAR + '/baan_' + bNr).on('value', function(snap) {
+      var val = snap.val();
+      baanLijsten[bNr] = val ? (Array.isArray(val) ? val : Object.values(val)) : [];
+      render();
     });
   });
 
-  var btnVervers = document.getElementById("btnVervers");
-  if (btnVervers) btnVervers.addEventListener("click", verversNu);
+  db.ref('wedstrijd/beheer_deelnemers_' + JAAR).off();
+  db.ref('wedstrijd/beheer_deelnemers_' + JAAR).on('value', function(snap) {
+    var val = snap.val();
+    deelnemersLijst = val ? (Array.isArray(val) ? val : Object.values(val)) : [];
+    render();
+  });
 
-  if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === "function") {
-    window.NNFCJaarNav.installeerTerugEnSyncListeners(function(actueelJaar) {
-      if (actueelJaar && actueelJaar !== jaar && isGeldigJaar(actueelJaar)) {
-        jaar = actueelJaar;
-        selJaarEl.value = jaar;
-        zetJaarLabels(jaar);
-        laadStandaardJaarStatus();
-        werkTabKlassenBij();
-        startFirebaseListeners();
-        render();
-      } else {
-        zetJaarLabels(jaar);
-      }
-    }, standaardJaar);
+  db.ref('wedstrijd/banen_status_' + JAAR).off();
+  db.ref('wedstrijd/banen_status_' + JAAR).on('value', function(snap) {
+    banenStatus = snap.val() || {};
+    render();
+  });
+
+  db.ref('wedstrijd/registraties_' + JAAR).off();
+  db.ref('wedstrijd/registraties_' + JAAR).on('value', function(snap) {
+    registraties = snap.val() || {};
+    render();
+  });
+
+  db.ref('wedstrijd/vergrendelde_jaren/' + JAAR).off();
+  db.ref('wedstrijd/vergrendelde_jaren/' + JAAR).on('value', function(snap) {
+    vergrendeldJaar = snap.val() === true;
+    render();
+  });
+}
+
+function wisselJaar(nieuwJaar) {
+  if (!/^20\d{2}$/.test(nieuwJaar)) return;
+  JAAR = nieuwJaar;
+  if (window.NNFCJaarNav && typeof window.NNFCJaarNav.werkLinksBij === 'function') {
+    window.NNFCJaarNav.werkLinksBij(JAAR);
+  }
+  var url = new URL(window.location.href);
+  url.searchParams.set('jaar', JAAR);
+  window.history.replaceState({}, '', url.toString());
+  if (db) {
+    koppelListeners();
+  }
+  render();
+}
+
+function renderOverzichtKaarten() {
+  var h = '<div class="grid">';
+  [1, 2, 3, 4, 5].forEach(function(bNr) {
+    var honden = hondenVoorBaan(bNr);
+    var st = banenStatus['baan_' + bNr] || null;
+    var isActief = String(geselecteerdeBaan) === String(bNr);
+    var badgeCls = st ? 'badge live' : 'badge wait';
+    var badgeTxt = st ? 'Live' : 'Geen status';
+    h += '<div class="card ' + (isActief ? 'cur' : '') + '">' +
+      '<div class="card-top"><b>Baan ' + bNr + '</b><span class="' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
+      '<div class="sub"><b>Klassen:</b> ' + esc(baanKlassenLabel(bNr)) + '</div>' +
+      '<div class="sub"><b>Oefeningen:</b> ' + esc(baanOefeningLabel(bNr)) + '</div>' +
+      '<div class="sub"><b>Deelnemers:</b> ' + honden.length + ' aanwezig</div>' +
+      '<div class="sub"><b>Nu:</b> ' + esc(st && st.nuHond ? st.nuHond : (honden[0] ? ('#' + honden[0].startnummer + ' ' + honden[0].roepnaam) : '—')) + '</div>' +
+      '<div class="link-row" style="margin-top:4px">' +
+        '<button type="button" class="sm ' + (isActief ? 'pri' : '') + '" data-act="kiesBaan" data-baan="' + bNr + '">Bekijk Baan ' + bNr + '</button>' +
+        '<a href="' + esc(klokkerUrlVoorBaan(bNr)) + '" target="_blank" rel="noopener" class="btn-link sm">Klokker</a>' +
+      '</div>' +
+    '</div>';
+  });
+  h += '</div>';
+  return h;
+}
+
+function renderKlokkerDeelBlok(bNr) {
+  var doelbNr = (bNr === 'alle') ? '1' : String(bNr);
+  var link = klokkerUrlVoorBaan(doelbNr);
+  var pin = baanPincode(JAAR, doelbNr);
+  var whatsappTekst = encodeURIComponent('Klokkerslink Baan ' + doelbNr + ' (' + JAAR + '), pincode ' + pin + ': ' + link);
+
+  var knoppen = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">';
+  [1, 2, 3, 4, 5].forEach(function(n) {
+    var actief = String(doelbNr) === String(n);
+    knoppen += '<button type="button" class="sm ' + (actief ? 'pri' : '') + '" data-act="kiesBaan" data-baan="' + n + '">Baan ' + n + '</button>';
+  });
+  knoppen += '</div>';
+
+  return '<div class="box">' +
+    '<div class="card-top"><h2 style="margin:0">Klokker-link &amp; pincode (' + esc(JAAR) + ')</h2><span class="badge">Pincode Baan ' + esc(doelbNr) + ': ' + esc(pin) + '</span></div>' +
+    '<p class="sub" style="margin:4px 0 8px"><b>Klassen:</b> ' + esc(baanKlassenLabel(doelbNr)) + ' · <b>Oefeningen:</b> ' + esc(baanOefeningLabel(doelbNr)) + '</p>' +
+    knoppen +
+    '<div class="link-row">' +
+      '<input type="text" class="url-box" readonly value="' + esc(link) + '" aria-label="Klokkerlink">' +
+      '<button type="button" class="sm" data-act="kopieerLink" data-baan="' + esc(doelbNr) + '">Kopieer link</button>' +
+      '<button type="button" class="sm" data-act="kopieerPin" data-baan="' + esc(doelbNr) + '">Kopieer pincode</button>' +
+      '<a href="https://wa.me/?text=' + whatsappTekst + '" target="_blank" rel="noopener" class="btn-link sm ok">App via WhatsApp</a>' +
+      '<a href="' + esc(link) + '" target="_blank" rel="noopener" class="btn-link sm pri">Open klokker</a>' +
+    '</div>' +
+  '</div>';
+}
+
+function renderBaanTabel(bNr) {
+  var honden = hondenVoorBaan(bNr);
+  var h = '<h2>Deelnemers Baan ' + esc(bNr) + ' · ' + esc(baanKlassenLabel(bNr)) + ' (' + esc(baanOefeningLabel(bNr)) + ')</h2>';
+  if (!honden.length) {
+    return h + '<div class="box"><p class="sub" style="margin:0">Geen aanwezige deelnemers op Baan ' + esc(bNr) + ' voor ' + esc(JAAR) + '.</p></div>';
+  }
+  h += '<div class="table-wrap"><table><thead><tr>' +
+    '<th>Nr</th><th>Hond</th><th>Klasse</th><th>Brevetten</th><th>Oef. A</th><th>Oef. B</th><th>Oef. C</th><th>Brevetoef.</th>' +
+  '</tr></thead><tbody>';
+
+  honden.forEach(function(d) {
+    var regs = registratiesVoorHond(d.startnummer);
+    var brevTxt = [d.huidigBrevet, d.opvolgendBrevet].filter(Boolean).join(' → ') || '—';
+    h += '<tr>' +
+      '<td><b>#' + esc(d.startnummer) + '</b></td>' +
+      '<td><b>' + esc(d.roepnaam) + '</b>' + (d.stamboom ? '<div class="sub">' + esc(d.stamboom) + '</div>' : '') + '</td>' +
+      '<td>' + esc(d.klasse || '—') + (d.buitenMededinging ? '<div class="sub">Buiten mededinging</div>' : '') + '</td>' +
+      '<td>' + esc(brevTxt) + '</td>' +
+      '<td>' + esc(formatTijdWaarde(regs.A)) + '</td>' +
+      '<td>' + esc(formatTijdWaarde(regs.B)) + '</td>' +
+      '<td>' + esc(formatTijdWaarde(regs.C)) + '</td>' +
+      '<td>' + esc(formatTijdWaarde(regs.BREVET)) + '</td>' +
+    '</tr>';
+  });
+
+  h += '</tbody></table></div>';
+  return h;
+}
+
+function render() {
+  var appEl = document.getElementById('app');
+  if (!appEl) return;
+  appEl.style.display = 'block';
+
+  var jarenOpties = ['2025', '2026', '2027', '2028'];
+  if (jarenOpties.indexOf(JAAR) === -1) jarenOpties.push(JAAR);
+  jarenOpties.sort();
+
+  var h = '<div class="top">' +
+    '<div class="top-l"><img src="' + LOGO + '" alt="NNFC" onerror="this.style.display=\'none\'">' +
+      '<div><h1>Banenoverzicht (' + esc(JAAR) + ')</h1>' +
+      '<div class="sub">' + (vergrendeldJaar ? 'Jaar vergrendeld (alleen-lezen)' : 'Live baanstatus en deelnemers per baan') + '</div></div>' +
+    '</div>' +
+    '<div class="bar">' +
+      '<select id="jaarSelect" class="jaar-select" aria-label="Wedstrijdjaar">' +
+        jarenOpties.map(function(j) {
+          return '<option value="' + esc(j) + '"' + (String(j) === String(JAAR) ? ' selected' : '') + '>' + esc(j) + '</option>';
+        }).join('') +
+      '</select>' +
+      '<a href="wedstrijdtafel.html?jaar=' + encodeURIComponent(JAAR) + '" class="btn-link">Wedstrijdtafel</a>' +
+      '<a href="beheer.html?jaar=' + encodeURIComponent(JAAR) + '" class="btn-link">Beheer</a>' +
+      '<button type="button" data-act="ververs">Ververs</button>' +
+    '</div>' +
+  '</div>';
+
+  if (_gebruikerInfo) {
+    h += '<div class="gebruiker-strip"><span>' + _gebruikerInfo + '</span><button type="button" class="sm" data-act="uitloggen">Uitloggen</button></div>';
+  }
+  if (_melding) {
+    h += '<div class="ui-melding" role="alert">' + esc(_melding) + '</div>';
+  }
+  if (_infoMelding) {
+    h += '<div class="ui-info">' + esc(_infoMelding) + '</div>';
   }
 
-  function pasToegangOpBanenToe(user, prof) {
-    var inhoud = document.getElementById("banenInhoud");
-    var info = document.getElementById("gebruikerInfoBanen");
-    if (!user || !prof) {
-      if (inhoud) inhoud.style.display = "none";
-      return;
+  h += '<div class="bar" style="margin-bottom:10px">' +
+    '<button type="button" class="' + (geselecteerdeBaan === 'alle' ? 'on' : '') + '" data-act="kiesBaan" data-baan="alle">Alle banen (1–5)</button>';
+  [1, 2, 3, 4, 5].forEach(function(n) {
+    h += '<button type="button" class="' + (String(geselecteerdeBaan) === String(n) ? 'on' : '') + '" data-act="kiesBaan" data-baan="' + n + '">Baan ' + n + '</button>';
+  });
+  h += '</div>';
+
+  h += renderOverzichtKaarten();
+  h += renderKlokkerDeelBlok(geselecteerdeBaan);
+
+  if (geselecteerdeBaan === 'alle') {
+    [1, 2, 3, 4, 5].forEach(function(n) {
+      h += renderBaanTabel(n);
+    });
+  } else {
+    h += renderBaanTabel(geselecteerdeBaan);
+  }
+
+  appEl.innerHTML = h;
+
+  var selJaar = document.getElementById('jaarSelect');
+  if (selJaar) {
+    selJaar.addEventListener('change', function() {
+      wisselJaar(selJaar.value);
+    });
+  }
+}
+
+document.getElementById('app').addEventListener('click', function(e) {
+  var btn = e.target.closest('button');
+  if (!btn) return;
+  var act = btn.dataset.act;
+  var bNr = btn.dataset.baan;
+  _melding = '';
+  _infoMelding = '';
+
+  if (act === 'uitloggen') {
+    if (window.NNFCAuth && typeof window.NNFCAuth.uitloggen === 'function') {
+      window.NNFCAuth.uitloggen();
     }
-    if (inhoud) inhoud.style.display = "block";
-    if (info) {
-      var rolLabel = prof.rol === "admin"
-        ? "Beheer / Admin"
-        : (prof.rol === "tafel"
-            ? "Wedstrijdtafel"
-            : (prof.rol === "klokker" ? ("Klokker Baan " + (prof.baan || "")) : prof.rol));
-      info.innerHTML = "Ingelogd als <b>" + esc(prof.email || user.email || "") + '</b><br><span style="opacity:.85">Rol: ' + esc(rolLabel || "onbekend") + "</span>";
+    return;
+  }
+  if (act === 'kiesBaan') {
+    geselecteerdeBaan = String(bNr || 'alle');
+    var url = new URL(window.location.href);
+    url.searchParams.set('baan', geselecteerdeBaan);
+    window.history.replaceState({}, '', url.toString());
+    render();
+    return;
+  }
+  if (act === 'ververs') {
+    if (db) koppelListeners();
+    render();
+    _infoMelding = 'Gegevens ververst voor ' + JAAR + '.';
+    render();
+    return;
+  }
+  if (act === 'kopieerLink') {
+    var link = klokkerUrlVoorBaan(bNr || '1');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(function() {
+        _infoMelding = 'Klokkerlink voor Baan ' + (bNr || '1') + ' gekopieerd.';
+        render();
+      }).catch(function() {
+        _infoMelding = 'Link: ' + link;
+        render();
+      });
+    } else {
+      _infoMelding = 'Link: ' + link;
+      render();
     }
-    if (!_banenGestart) {
-      _banenGestart = true;
-      initFirebase();
-      zetJaarLabels(jaar);
-      laadStandaardJaarStatus();
-      werkTabKlassenBij();
-      startFirebaseListeners();
+    return;
+  }
+  if (act === 'kopieerPin') {
+    var pin = baanPincode(JAAR, bNr || '1');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(pin).then(function() {
+        _infoMelding = 'Pincode ' + pin + ' voor Baan ' + (bNr || '1') + ' gekopieerd.';
+        render();
+      }).catch(function() {
+        _infoMelding = 'Pincode Baan ' + (bNr || '1') + ': ' + pin;
+        render();
+      });
+    } else {
+      _infoMelding = 'Pincode Baan ' + (bNr || '1') + ': ' + pin;
       render();
     }
   }
+});
 
-  if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === "function") {
-    window.NNFCAuth.bewaakPagina({ vereisteRol: "", jaar: jaar }, function(user, prof) {
-      pasToegangOpBanenToe(user, prof);
-    });
-  } else {
-    var inhoudFallback = document.getElementById("banenInhoud");
-    if (inhoudFallback) inhoudFallback.style.display = "block";
-    _banenGestart = true;
+if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === 'function') {
+  window.NNFCAuth.bewaakPagina({ vereisteRol: 'tafel', jaar: JAAR }, function(user, prof) {
+    var rolLabel = prof && prof.rol === 'admin' ? 'Beheer / Admin' : 'Wedstrijdtafel';
+    _gebruikerInfo = 'Ingelogd als <b>' + esc((prof && prof.email) || (user && user.email) || '') + '</b> · Rol: <b>' + esc(rolLabel) + '</b>';
     initFirebase();
-    zetJaarLabels(jaar);
-    laadStandaardJaarStatus();
-    werkTabKlassenBij();
-    startFirebaseListeners();
     render();
-  }
-})();
+  });
+} else {
+  initFirebase();
+  render();
+}
 </script>
 </body>
 </html>
