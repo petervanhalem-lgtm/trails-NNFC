@@ -11,7 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow Semi Condensed',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:18px;line-height:1.3;-webkit-tap-highlight-color:transparent}
 #app{max-width:520px;margin:0 auto;padding:12px 12px 40px}
 h1{font-size:24px;margin:0;font-weight:700;line-height:1.1}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px;flex-wrap:wrap}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
 .top-l{display:flex;align-items:center;gap:10px}
 .top img{width:46px;height:46px;border-radius:50%;flex:none}
 .sub{color:var(--mut);font-size:15px;margin:2px 0 0}
@@ -74,7 +74,7 @@ input,select{font:inherit;color:var(--ink);background:var(--sf);border:2px solid
 var STANDAARD_JAAR = '2027';
 var params = new URLSearchParams(window.location.search);
 var BAAN_NR = String(params.get('baan') || '1').replace(/[^1-5]/g, '') || '1';
-var PIN_PARAM = String(params.get('pin') || '').replace(/\D/g, '');
+var IS_ADMIN = params.get('admin') === '1';
 var rawJaarParam = params.get('jaar');
 var fallbackJaar = (window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJaar === 'function')
   ? window.NNFCJaarNav.bepaalStartJaar(STANDAARD_JAAR)
@@ -82,7 +82,6 @@ var fallbackJaar = (window.NNFCJaarNav && typeof window.NNFCJaarNav.bepaalStartJ
 var JAAR = (rawJaarParam && /^20\d{2}$/.test(rawJaarParam.trim())) ? rawJaarParam.trim() : fallbackJaar;
 document.title = 'Baan ' + BAAN_NR + ' (' + JAAR + ') – NNFC Klokkersscherm';
 var LOGO = 'nnfc-logo.png';
-var PIN_KEY = 'nnfc_klokker_pin_ok_' + JAAR + '_' + BAAN_NR;
 
 function esc(str) {
   return String(str == null ? '' : str)
@@ -90,36 +89,10 @@ function esc(str) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function verwachteBaanPincode(jaarStr, baanStr) {
-  var j = parseInt(jaarStr, 10) || 2027;
-  var b = parseInt(baanStr, 10) || 1;
-  return String((j * 2 + b * 17) % 10000).padStart(4, '0');
-}
-
-function isPincodeGeldig(pinStr) {
-  return String(pinStr || '').replace(/\D/g, '') === verwachteBaanPincode(JAAR, BAAN_NR);
-}
-
-function leesOpgeslagenPincodeOk() {
-  try {
-    return sessionStorage.getItem(PIN_KEY) === verwachteBaanPincode(JAAR, BAAN_NR);
-  } catch (e) {
-    return false;
-  }
-}
-
-function bewaarPincodeOk() {
-  try {
-    sessionStorage.setItem(PIN_KEY, verwachteBaanPincode(JAAR, BAAN_NR));
-  } catch (e) {}
-}
-
 var db = null;
 var firebaseInitialized = false;
 var _klokkerGestart = false;
 var _huidigeGebruikerInfo = '';
-var _heeftHogereRol = false;
-var _pincodeVrijgegeven = false;
 var DOGS = [];
 
 function mk() { return { q: [], res: {}, skip: {} }; }
@@ -145,12 +118,12 @@ function isBrevetHond(d) {
 }
 
 function getBrevetLabel(br) {
-  if (br === 'Brevet B') return 'Oefening E: Object bij Drenkeling ophalen (30m)';
-  if (br === 'Brevet C') return 'Oefening F: Losse lijn met object bij afgedreven boot ophalen (30m)';
-  if (br === 'Brevet D') return 'Oefening G: Springen uit de boot en object bij de andere boot ophalen (30m)';
-  if (br === 'Brevet E') return 'Oefening H: Peddel naar de boot brengen (30m)';
-  if (br === 'Seaman Brevet') return 'Oefening J: Pop achter de boot ophalen (30m)';
-  return 'Geen extra brevetoefening (alleen basisoefeningen A, B, C)';
+  if (br === 'Brevet B') return 'Oefening E: Object bij Drenkeling (30m)';
+  if (br === 'Brevet C') return 'Oefening F: Losse lijn bij boot (30m)';
+  if (br === 'Brevet D') return 'Oefening G: Springen & andere boot (30m)';
+  if (br === 'Brevet E') return 'Oefening H: Peddel naar boot (30m)';
+  if (br === 'Seaman Brevet') return 'Oefening J: Pop achter boot (30m)';
+  return 'Vervolgoefening';
 }
 
 function verwerkBaanLijst(nieuw) {
@@ -163,6 +136,7 @@ function verwerkBaanLijst(nieuw) {
       nr: nrVal,
       roep: h.roepnaam || h.roep || '',
       stam: h.stamboom || h.stam || '',
+      eigenaar: h.eigenaar || h.begeleider || '',
       klasse: h.klasse || '',
       geslacht: h.geslacht || '',
       opvolgendBrevet: h.opvolgendBrevet || '',
@@ -198,6 +172,7 @@ function mapBeheerDeelnemersNaarBaan(val) {
       nr: h.startnummer,
       roepnaam: h.roepnaam,
       stamboom: h.stamboom || '',
+      eigenaar: h.eigenaar || '',
       klasse: h.klasse || '',
       geslacht: h.geslacht || '',
       opvolgendBrevet: h.opvolgendBrevet || '',
@@ -392,8 +367,6 @@ function pasKlokkerLockToe() {
 }
 
 function render() {
-  if (!_pincodeVrijgegeven && !_heeftHogereRol) return;
-
   var o = S.ox[S.ex];
   var relDogs = S.ex === 'BREVET' ? DOGS.filter(isBrevetHond) : DOGS;
   var cd = dog(o.q.slice(0, 1).pop());
@@ -402,14 +375,11 @@ function render() {
   var klassen = Array.from(new Set(DOGS.map(function(d) { return d.klasse; }).filter(Boolean))).join(', ');
   var boxLen = outbox.length;
 
-  var terugNaarBanenLink = _heeftHogereRol
-    ? '<a href="banen.html?jaar=' + encodeURIComponent(JAAR) + '" class="btn-link">← Banen</a>'
-    : '';
-
+  var menuLink = IS_ADMIN ? '<a href="index.html?jaar=' + encodeURIComponent(JAAR) + '" class="btn-link">← Startscherm</a>' : '';
   var h = '<div class="top"><div class="top-l"><img src="' + LOGO + '" alt="NNFC" onerror="this.style.display=\'none\'">' +
     '<div><h1>Baan ' + esc(BAAN_NR) + (klassen ? ', ' + esc(klassen) : '') + '</h1>' +
     '<p class="sub">' + (DOGS.length ? ('Oefening ' + esc(S.ex) + ': ' + done + ' van ' + relDogs.length + ' gedaan') : 'Wacht op aanmelding bij tafel') + '</p></div></div>' +
-    '<div style="display:flex;gap:6px;align-items:center"><span id="syncBadge" class="sync ' + (boxLen ? 'pend' : '') + '">' + (boxLen ? 'Wachtrij: ' + boxLen : (db ? 'Live' : 'Lokaal')) + '</span>' + terugNaarBanenLink + '</div></div>';
+    '<div style="display:flex;gap:6px;align-items:center"><span id="syncBadge" class="sync ' + (boxLen ? 'pend' : '') + '">' + (boxLen ? 'Wachtrij: ' + boxLen : (db ? 'Live' : 'Lokaal')) + '</span>' + menuLink + '</div></div>';
 
   if (_huidigeGebruikerInfo) {
     h += '<div class="gebruiker-strip"><span>' + _huidigeGebruikerInfo + '</span><button type="button" class="sm" data-a="uitloggen">Uitloggen</button></div>';
@@ -436,13 +406,10 @@ function reg(o, cd, nd) {
     return '<div class="cur"><div><small>Wachten</small><div class="nm">Geen honden</div><div class="st">Zodra het secretariaat deelnemers voor Baan ' + esc(BAAN_NR) + ' op Aanwezig zet, verschijnen ze hier.</div></div></div>';
   }
   if (!cd) {
-    var leegMelding = S.ex === 'BREVET'
-      ? 'Geen honden met brevetoefening (Brevet B t/m Seaman Brevet) open op deze baan.'
-      : ('Alle honden hebben oefening ' + esc(S.ex) + ' gedaan. Kies een andere oefening hierboven.');
-    return '<div class="cur"><div><div class="nm">Klaar</div><div class="st">' + esc(leegMelding) + '</div></div></div>';
+    return '<div class="cur"><div><div class="nm">Klaar</div><div class="st">Alle honden hebben oefening ' + esc(S.ex) + ' gedaan. Kies een andere oefening hierboven.</div></div></div>';
   }
 
-  var h = '<div class="cur"><div><small>Nu aan de beurt</small><div class="nm">' + esc(cd.roep) + '</div><div class="st">' + esc(cd.stam) + '</div><div class="br">' + esc(cd.opvolgendBrevet) + '</div></div><div class="nr"><small>nr</small><br>' + esc(cd.nr) + '</div></div>';
+  var h = '<div class="cur"><div><small>Nu aan de beurt</small><div class="nm">' + esc(cd.roep) + '</div><div class="st">' + esc(cd.eigenaar || cd.stam) + '</div><div class="br">' + esc(cd.opvolgendBrevet) + '</div></div><div class="nr"><small>nr</small><br>' + esc(cd.nr) + '</div></div>';
   h += '<div class="nxt"><span>Volgende</span>' + (nd ? '<span><b>' + esc(nd.roep) + '</b> nr ' + esc(nd.nr) + '</span>' : '<span>Laatste hond</span>') + '</div>';
 
   if (S.ex === 'BREVET') {
@@ -631,48 +598,20 @@ document.getElementById('app').addEventListener('click', function(e) {
   render();
 });
 
-function renderPincodeScherm(foutTekst) {
+function pasToegangOpKlokkerToe(user, prof) {
   var appEl = document.getElementById('app');
-  if (!appEl) return;
-  appEl.style.display = 'block';
-  appEl.innerHTML =
-    '<div class="box" style="max-width:420px;margin:24px auto">' +
-      '<h1>Baan ' + esc(BAAN_NR) + ' (' + esc(JAAR) + ')</h1>' +
-      '<p class="sub">Voer de 4-cijferige pincode voor deze baan in.</p>' +
-      (foutTekst ? '<div class="ui-melding" role="alert" style="margin-top:10px">' + esc(foutTekst) + '</div>' : '') +
-      '<label for="klokkerPinInput" style="display:block;font-weight:700;margin:12px 0 6px">Pincode Baan ' + esc(BAAN_NR) + '</label>' +
-      '<input id="klokkerPinInput" type="tel" inputmode="numeric" maxlength="4" placeholder="4 cijfers" autocomplete="off">' +
-      '<button type="button" id="klokkerPinSubmit" class="pri" style="width:100%">Open klokkersscherm</button>' +
-    '</div>';
-
-  var inpPin = document.getElementById('klokkerPinInput');
-  var btnPin = document.getElementById('klokkerPinSubmit');
-  function controleerPin() {
-    var val = inpPin ? inpPin.value : '';
-    if (isPincodeGeldig(val)) {
-      bewaarPincodeOk();
-      _pincodeVrijgegeven = true;
-      wisMelding();
-      startKlokkerScherm();
-    } else {
-      renderPincodeScherm('Onjuiste pincode voor Baan ' + BAAN_NR + '.');
-    }
+  if (!user || !prof) {
+    if (appEl) appEl.style.display = 'none';
+    return;
   }
-  if (btnPin) btnPin.addEventListener('click', controleerPin);
-  if (inpPin) {
-    inpPin.addEventListener('keydown', function(ev) {
-      if (ev.key === 'Enter') {
-        ev.preventDefault();
-        controleerPin();
-      }
-    });
-    inpPin.focus();
-  }
-}
-
-function startKlokkerScherm() {
-  var appEl = document.getElementById('app');
   if (appEl) appEl.style.display = 'block';
+  var rolLabel = prof.rol === 'admin'
+    ? 'Beheer / Admin'
+    : (prof.rol === 'tafel'
+        ? 'Wedstrijdtafel'
+        : (prof.rol === 'klokker' ? ('Klokker Baan ' + (prof.baan || '')) : prof.rol));
+  _huidigeGebruikerInfo = 'Ingelogd als <b>' + esc(prof.email || user.email || '') + '</b> · Rol: <b>' + esc(rolLabel || 'onbekend') + '</b>';
+
   if (!_klokkerGestart) {
     _klokkerGestart = true;
     initFirebase();
@@ -683,45 +622,17 @@ function startKlokkerScherm() {
   }
 }
 
-if (isPincodeGeldig(PIN_PARAM) || leesOpgeslagenPincodeOk()) {
-  bewaarPincodeOk();
-  _pincodeVrijgegeven = true;
-  startKlokkerScherm();
-} else if (PIN_PARAM) {
-  renderPincodeScherm('De pincode in de link klopt niet voor Baan ' + BAAN_NR + '.');
+if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === "function") {
+  window.NNFCAuth.bewaakPagina({ vereisteRol: '', jaar: JAAR }, function(user, prof) {
+    pasToegangOpKlokkerToe(user, prof);
+  });
 } else {
-  renderPincodeScherm('');
-}
-
-if (window.NNFCAuth && typeof window.NNFCAuth.laadFirebaseAuthSdk === 'function') {
-  window.NNFCAuth.laadFirebaseAuthSdk().then(function(auth) {
-    auth.onAuthStateChanged(function(user) {
-      if (!user) {
-        _heeftHogereRol = false;
-        _huidigeGebruikerInfo = '';
-        if (_pincodeVrijgegeven) {
-          render();
-        } else {
-          renderPincodeScherm(PIN_PARAM ? ('De pincode in de link klopt niet voor Baan ' + BAAN_NR + '.') : '');
-        }
-        return;
-      }
-      window.NNFCAuth.leesGebruikersProfiel(user.uid, user.email).then(function(prof) {
-        _heeftHogereRol = !!(prof && prof.actief !== false && (prof.rol === 'admin' || prof.rol === 'tafel'));
-        var rolLabel = prof && prof.rol === 'admin'
-          ? 'Beheer / Admin'
-          : (prof && prof.rol === 'tafel' ? 'Wedstrijdtafel' : (prof && prof.rol ? prof.rol : ''));
-        _huidigeGebruikerInfo = _heeftHogereRol
-          ? ('Ingelogd als <b>' + esc(prof.email || user.email || '') + '</b> · Rol: <b>' + esc(rolLabel) + '</b>')
-          : '';
-        if (_heeftHogereRol) {
-          startKlokkerScherm();
-        } else if (!_pincodeVrijgegeven) {
-          renderPincodeScherm(PIN_PARAM ? ('De pincode in de link klopt niet voor Baan ' + BAAN_NR + '.') : '');
-        }
-      });
-    });
-  }).catch(function() {});
+  var appFallback = document.getElementById('app');
+  if (appFallback) appFallback.style.display = 'block';
+  _klokkerGestart = true;
+  initFirebase();
+  render();
+  flushOutbox();
 }
 
 if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === "function") {
