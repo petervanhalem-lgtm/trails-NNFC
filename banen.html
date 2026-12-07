@@ -75,6 +75,9 @@ button:hover,.btn-link:hover{background:var(--sf2)}
 .app-row input[type="text"]{flex:1 1 340px;margin:0;background:var(--sf2);font-size:14px}
 .pincode-box{display:flex;align-items:center;gap:8px;background:var(--sf2);border:1.5px solid var(--ln);border-radius:10px;padding:6px 12px;min-height:38px}
 
+.check-code-box{background:rgba(255,210,63,0.18);border:2px solid var(--warn);border-radius:12px;padding:12px;margin-top:10px}
+.check-code-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
 .chip{display:inline-block;background:var(--soft);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
 .chip-ok{display:inline-block;background:rgba(31,122,77,0.15);color:var(--ok);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
 .chip-warn{display:inline-block;background:rgba(179,38,30,0.14);color:var(--bad);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
@@ -235,6 +238,8 @@ window.logUitEnGaNaarLogin = function() {
   var legacySlotWaarde = null;
   var jaarSlot = { vergrendeld: false, datum: "", toelichting: "" };
   var dbActiefJaar = "2027";
+  var baanCodesCache = {};
+  var bevestigNieuweCodeVoorBaan = null;
   var _refs = [];
   var _toastTimer = null;
   var _verbindingGekoppeld = false;
@@ -423,6 +428,8 @@ window.logUitEnGaNaarLogin = function() {
     };
     tafelData = {};
     klokkerRegistraties = [];
+    baanCodesCache = {};
+    bevestigNieuweCodeVoorBaan = null;
     vergrendeldBronMap = null;
     legacySlotWaarde = null;
     jaarSlot = String(jaar) === "2026"
@@ -465,6 +472,20 @@ window.logUitEnGaNaarLogin = function() {
       try { r.off(); } catch (e) {}
     });
     _refs = [];
+  }
+
+  function luisterNaarKlokkerCodes() {
+    if (!db || !jaar) return;
+    try {
+      var refCodes = db.ref("wedstrijd/klokker_codes_" + jaar);
+      refCodes.on("value", function(snap) {
+        updateFbBadge(true);
+        var val = snap.val();
+        baanCodesCache = (val && typeof val === "object") ? val : {};
+        render();
+      });
+      _refs.push(refCodes);
+    } catch (e) {}
   }
 
   function startFirebaseListeners() {
@@ -582,6 +603,8 @@ window.logUitEnGaNaarLogin = function() {
         herberekenJaarSlot();
       });
       _refs.push(rSlot);
+
+      luisterNaarKlokkerCodes();
     } catch (e) {
       updateFbBadge(false);
     }
@@ -622,6 +645,7 @@ window.logUitEnGaNaarLogin = function() {
     if (["1", "2", "3", "4", "5"].indexOf(actieveBaan) !== -1) {
       appBaan = actieveBaan;
     }
+    bevestigNieuweCodeVoorBaan = null;
     document.querySelectorAll(".baan-tabs .baan-tab").forEach(function(btn) {
       btn.classList.toggle("on", btn.getAttribute("data-baan") === actieveBaan);
     });
@@ -629,9 +653,11 @@ window.logUitEnGaNaarLogin = function() {
   }
 
   function haalBerekening() {
-    var lokaleRegs = (window.NNFCRekenen && typeof window.NNFCRekenen.leesRegistratiesVoorJaar === "function")
+    var lokaleRegs = (window.NNFCRekenen && typeof window.NNFCJaarNav !== "undefined" && typeof window.NNFCRekenen.leesRegistratiesVoorJaar === "function")
       ? window.NNFCRekenen.leesRegistratiesVoorJaar(jaar)
-      : [];
+      : ((window.NNFCRekenen && typeof window.NNFCRekenen.leesRegistratiesVoorJaar === "function")
+          ? window.NNFCRekenen.leesRegistratiesVoorJaar(jaar)
+          : []);
     var alleRegs = klokkerRegistraties.concat(lokaleRegs);
     if (window.NNFCRekenen && typeof window.NNFCRekenen.berekenTijdenEnPunten === "function") {
       return window.NNFCRekenen.berekenTijdenEnPunten(deelnemers, tafelData, alleRegs);
@@ -647,9 +673,66 @@ window.logUitEnGaNaarLogin = function() {
     return "";
   }
 
-  function baanPincode(bNr) {
+  function standaardBaanPincode(bNr) {
     var base = (parseInt(jaar, 10) || 2027) * 2 + (parseInt(bNr, 10) || 1) * 17;
     return String(base % 10000).padStart(4, "0");
+  }
+
+  function leesActieveBaanCode(bNr) {
+    var key = String(bNr);
+    var info = baanCodesCache[key] || baanCodesCache["baan_" + key];
+    if (info && typeof info.code === "string" && /^\d{4}$/.test(info.code.trim())) {
+      return info.code.trim();
+    }
+    return standaardBaanPincode(key);
+  }
+
+  function maakNieuweVierCijferCode(vorigeCode) {
+    var poging = 0;
+    while (poging < 25) {
+      var kandidaat = String(Math.floor(1000 + Math.random() * 9000));
+      if (kandidaat !== String(vorigeCode || "")) {
+        return kandidaat;
+      }
+      poging += 1;
+    }
+    var fallback = ((parseInt(vorigeCode, 10) || 1000) + 137) % 10000;
+    if (fallback < 1000) fallback += 1000;
+    return String(fallback).padStart(4, "0");
+  }
+
+  function bevestigGenereerNieuweCode(bNr) {
+    var key = String(bNr);
+    var oudeCode = leesActieveBaanCode(key);
+    var nieuweCode = maakNieuweVierCijferCode(oudeCode);
+    var nieuwRecord = {
+      baan: key,
+      jaar: String(jaar),
+      code: nieuweCode,
+      vorigeCodeVerlopen: oudeCode,
+      bijgewerktOp: new Date().toISOString()
+    };
+
+    baanCodesCache[key] = nieuwRecord;
+    baanCodesCache["baan_" + key] = nieuwRecord;
+    bevestigNieuweCodeVoorBaan = null;
+
+    if (db) {
+      db.ref("wedstrijd/klokker_codes_" + jaar + "/baan_" + key).set(nieuwRecord)
+        .then(function() {
+          toonToast("Nieuwe code " + nieuweCode + " voor Baan " + key + " gezet (oude code vervallen)");
+        })
+        .catch(function() {
+          toonToast("Nieuwe code " + nieuweCode + " voor Baan " + key + " gezet");
+        });
+    } else {
+      toonToast("Nieuwe code " + nieuweCode + " voor Baan " + key + " gezet");
+    }
+    render();
+  }
+
+  function baanPincode(bNr) {
+    return leesActieveBaanCode(bNr);
   }
 
   function klokkerUrl(bNr) {
@@ -700,6 +783,20 @@ window.logUitEnGaNaarLogin = function() {
       return '<button type="button" class="sm js-app-baan' + actief + '" data-app-baan="' + esc(bNr) + '">Baan ' + esc(bNr) + '</button>';
     }).join("");
 
+    var checkSchermHtml = "";
+    if (bevestigNieuweCodeVoorBaan === String(appBaan)) {
+      checkSchermHtml = '' +
+        '<div class="check-code-box" role="dialog" aria-label="Bevestig nieuwe code">' +
+          '<div><b>Check nieuwe klokkerscode</b></div>' +
+          '<div class="sub" style="margin-top:4px">Baan: <b>Baan ' + esc(appBaan) + '</b> · Jaar: <b>' + esc(jaar) + '</b> · Huidige code: <b>' + esc(pin) + '</b></div>' +
+          '<div class="sub" style="margin-top:4px">Met OK vervalt de oude code automatisch en komt er een nieuwe code klaar om te appen.</div>' +
+          '<div class="check-code-actions">' +
+            '<button type="button" class="pri sm js-ok-nieuwe-code" data-baan="' + esc(appBaan) + '">OK</button>' +
+            '<button type="button" class="sm js-annuleer-nieuwe-code">Annuleren</button>' +
+          '</div>' +
+        '</div>';
+    }
+
     return '' +
       '<div class="box">' +
         '<div class="box-head">' +
@@ -714,9 +811,11 @@ window.logUitEnGaNaarLogin = function() {
           '<input type="text" id="inpKlokkerUrl" value="' + esc(url) + '" readonly aria-label="Klokker URL">' +
           '<button type="button" class="sm js-kopieer-url">Kopieer link</button>' +
           '<button type="button" class="sm js-kopieer-pin">Kopieer pincode</button>' +
+          '<button type="button" class="sm js-vraag-nieuwe-code" data-baan="' + esc(appBaan) + '">Genereer nieuwe code</button>' +
           '<a href="' + esc(waHref) + '" target="_blank" rel="noopener noreferrer" class="btn-link ok sm">App via WhatsApp</a>' +
           '<a href="' + esc(url) + '" class="btn-link pri sm">Open klokker</a>' +
         '</div>' +
+        checkSchermHtml +
       '</div>';
   }
 
@@ -883,6 +982,7 @@ window.logUitEnGaNaarLogin = function() {
           var b = this.getAttribute("data-app-baan");
           if (b) {
             appBaan = String(b);
+            bevestigNieuweCodeVoorBaan = null;
             render();
           }
         });
@@ -897,6 +997,28 @@ window.logUitEnGaNaarLogin = function() {
       appContent.querySelectorAll(".js-kopieer-pin").forEach(function(btn) {
         btn.addEventListener("click", function() {
           kopieerTekst(baanPincode(appBaan), "Pincode " + baanPincode(appBaan) + " gekopieerd");
+        });
+      });
+
+      appContent.querySelectorAll(".js-vraag-nieuwe-code").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var b = this.getAttribute("data-baan") || appBaan;
+          bevestigNieuweCodeVoorBaan = String(b);
+          render();
+        });
+      });
+
+      appContent.querySelectorAll(".js-ok-nieuwe-code").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var b = this.getAttribute("data-baan") || appBaan;
+          bevestigGenereerNieuweCode(b);
+        });
+      });
+
+      appContent.querySelectorAll(".js-annuleer-nieuwe-code").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          bevestigNieuweCodeVoorBaan = null;
+          render();
         });
       });
 
