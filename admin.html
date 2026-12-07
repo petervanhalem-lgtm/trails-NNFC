@@ -811,18 +811,20 @@ function verversNu() {
 function pasToegangOpAdminToe(user, prof) {
   var inhoud = document.getElementById('adminInhoud');
   var info = document.getElementById('gebruikerInfoAdmin');
-  if (!user || !prof) {
+  var rol = prof && prof.rol ? String(prof.rol).toLowerCase().trim() : '';
+  var isActieveAdmin = Boolean(user && prof && rol === 'admin' && prof.actief !== false);
+
+  if (!isActieveAdmin) {
     if (inhoud) inhoud.style.display = 'none';
+    if (info) info.innerHTML = '';
+    _adminGestart = false;
+    stopFirebaseListeners();
     return;
   }
+
   if (inhoud) inhoud.style.display = 'block';
   if (info) {
-    var rolLabel = prof.rol === 'admin'
-      ? 'Beheer / Admin'
-      : (prof.rol === 'tafel'
-          ? 'Wedstrijdtafel'
-          : (prof.rol === 'klokker' ? ('Klokker Baan ' + (prof.baan || '')) : prof.rol));
-    info.innerHTML = 'Ingelogd als <b>' + esc(prof.email || user.email || '') + '</b><br><span style="opacity:.85">Rol: ' + esc(rolLabel || 'onbekend') + '</span>';
+    info.innerHTML = 'Ingelogd als <b>' + esc(prof.email || user.email || '') + '</b><br><span style="opacity:.85">Rol: Beheer / Admin</span>';
   }
   if (!_adminGestart) {
     _adminGestart = true;
@@ -838,11 +840,7 @@ if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === 'function') {
   });
 } else {
   var inhoudFallback = document.getElementById('adminInhoud');
-  if (inhoudFallback) inhoudFallback.style.display = 'block';
-  _adminGestart = true;
-  jaarVergrendeld = (String(jaar) === '2026');
-  renderStatusEnOverzicht();
-  startFirebaseListeners();
+  if (inhoudFallback) inhoudFallback.style.display = 'none';
 }
 </script>
 </body>
