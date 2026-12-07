@@ -210,16 +210,16 @@ tbody tr:hover{background:var(--soft)}
     </div>
   </section>
 
-  <!-- STAP 4: JAARVERGRENDELING -->
-  <section class="box" aria-label="Jaarvergrendeling">
+  <!-- STAP 4: NOODTOEGANG GITHUB & FIREBASE -->
+  <section class="box" aria-label="Noodtoegang GitHub en Firebase">
     <div class="box-head">
       <div>
-        <h2>4. Jaarvergrendeling (<span id="lblJaarSlot">2027</span>)</h2>
-        <div class="sub" id="slotUitlegAdmin">Vergrendelen blokkeert verdere aanpassingen voor dit jaar (dubbele bevestiging). Ontkoppelen heft de blokkade op.</div>
+        <h2>4. Noodtoegang GitHub &amp; Firebase</h2>
+        <div class="sub">Directe links naar repository en database voor noodgevallen vanaf elk apparaat</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="bad" id="btnVergrendelJaar" onclick="vraagVergrendelJaar()"></button>
-        <button type="button" id="btnOntkoppelJaar" onclick="vraagOntkoppelJaar()"></button>
+        <a href="https://github.com/petervanhalem-lgtm/trails-NNFC" target="_blank" rel="noopener noreferrer" class="btn-link pri">GitHub: trails-NNFC</a>
+        <a href="https://console.firebase.google.com/project/nnfc-trails/database/nnfc-trails-default-rtdb/data/~2F" target="_blank" rel="noopener noreferrer" class="btn-link ok">Firebase Realtime Database</a>
       </div>
     </div>
   </section>
@@ -238,12 +238,13 @@ tbody tr:hover{background:var(--soft)}
           <tr>
             <th>Tijdstip</th>
             <th>Jaar</th>
+            <th>Gebruiker</th>
             <th>Actie</th>
             <th>Details</th>
           </tr>
         </thead>
         <tbody id="logboekTbody">
-          <tr><td colspan="4" class="sub" style="padding:14px">Geen logboekregels gevonden.</td></tr>
+          <tr><td colspan="5" class="sub" style="padding:14px">Geen logboekregels gevonden.</td></tr>
         </tbody>
       </table>
     </div>
@@ -482,12 +483,14 @@ function renderLogboekTabel() {
   var tbody = document.getElementById('logboekTbody');
   if (!tbody) return;
   if (!logboekLijst.length) {
-    tbody.innerHTML = '<tr><td colspan="4" class="sub" style="padding:14px">Geen logboekregels aanwezig.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="sub" style="padding:14px">Geen logboekregels aanwezig.</td></tr>';
     return;
   }
 
   tbody.innerHTML = logboekLijst.map(function(item) {
     var tijd = item.tijdstip ? String(item.tijdstip).replace('T', ' ').replace('Z', '') : '—';
+    var detObj = (item.details && typeof item.details === 'object') ? item.details : {};
+    var gebruikerNaam = item.gebruiker || item.email || item.user || item.door || detObj.gebruiker || detObj.email || detObj.user || '—';
     var detailsTekst = '';
     if (item.details && typeof item.details === 'object') {
       detailsTekst = Object.keys(item.details).map(function(k) {
@@ -499,6 +502,7 @@ function renderLogboekTabel() {
     return '<tr>' +
       '<td style="white-space:nowrap">' + esc(tijd) + '</td>' +
       '<td><span class="chip">' + esc(item.jaar || '—') + '</span></td>' +
+      '<td>' + esc(gebruikerNaam) + '</td>' +
       '<td><b>' + esc(item.actie || '—') + '</b></td>' +
       '<td class="sub">' + esc(detailsTekst || '—') + '</td>' +
     '</tr>';
@@ -756,6 +760,13 @@ function startFirebaseListeners() {
         });
       }
       renderMedewerkersTabel();
+      renderStatusEnOverzicht();
+    }, function(err) {
+      medewerkersLijst = [];
+      var tbody = document.getElementById('medewerkersTbody');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px;color:var(--bad)">Kon /gebruikers niet lezen: ' + esc(err && err.message ? err.message : 'Geen toegang') + '</td></tr>';
+      }
       renderStatusEnOverzicht();
     });
     _refs.push(rMw);
