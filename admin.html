@@ -55,6 +55,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .kaart{background:var(--sf2);border:1.5px solid var(--ln);border-radius:12px;padding:12px}
 .kaart h3{margin:0 0 6px 0;font-size:17px}
 .stat-val{font-size:24px;font-weight:700;line-height:1.1;margin-bottom:2px}
+.overview-strip{background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:8px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.overview-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.overview-title h2{margin:0;font-size:17px;font-weight:700;white-space:nowrap}
+.overview-items{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}
+.overview-item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.overview-item strong{font-size:15px}
 
 label{display:block;font-weight:600;font-size:14px;margin-bottom:3px;color:var(--mut)}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:7px 10px;width:100%;margin-bottom:9px;min-height:40px}
@@ -113,35 +119,17 @@ tbody tr:hover{background:var(--soft)}
     </div>
   </div>
 
-  <!-- STAP 1: OVERZICHT -->
-  <section class="box" aria-label="Systeemoverzicht">
-    <div class="box-head">
-      <div>
-        <h2>1. Overzicht (<span id="lblJaarOverzicht">2027</span>)</h2>
-        <div class="sub">Actuele status van gebruikers, jaarvergrendeling en geregistreerde acties</div>
-      </div>
+  <!-- STAP 1: OVERZICHT (COMPACTE STATISCHE BALK) -->
+  <section class="overview-strip" aria-label="Systeemoverzicht">
+    <div class="overview-title">
+      <h2>1. Overzicht (<span id="lblJaarOverzicht">2027</span>)</h2>
+      <span class="sub">Statische statusbalk</span>
     </div>
-    <div class="grid4">
-      <div class="kaart">
-        <div class="sub">Medewerkers</div>
-        <div class="stat-val" id="statMedewerkers">0</div>
-        <div class="sub" id="statMedewerkersSub">Actieve accounts in Firebase</div>
-      </div>
-      <div class="kaart">
-        <div class="sub">Status geselecteerd jaar</div>
-        <div class="stat-val" id="statJaarStatus">Open</div>
-        <div class="sub" id="statJaarStatusSub">Jaar 2027</div>
-      </div>
-      <div class="kaart">
-        <div class="sub">Actief wedstrijdjaar</div>
-        <div class="stat-val" id="statActiefJaar">—</div>
-        <div class="sub">Globaal actief jaar in Firebase</div>
-      </div>
-      <div class="kaart">
-        <div class="sub">Logboekregels</div>
-        <div class="stat-val" id="statLogboek">0</div>
-        <div class="sub">Laatste 200 acties in database</div>
-      </div>
+    <div class="overview-items">
+      <span class="overview-item"><span class="sub">Medewerkers:</span> <strong id="statMedewerkers">0</strong> <span class="sub" id="statMedewerkersSub"></span></span>
+      <span class="overview-item"><span class="sub">Status jaar:</span> <strong id="statJaarStatus">Open</strong> <span class="sub" id="statJaarStatusSub"></span></span>
+      <span class="overview-item"><span class="sub">Actief jaar:</span> <strong id="statActiefJaar">—</strong></span>
+      <span class="overview-item"><span class="sub">Logboek:</span> <strong id="statLogboek">0</strong></span>
     </div>
   </section>
 
@@ -447,22 +435,32 @@ function renderMedewerkersTabel() {
   var tbody = document.getElementById('medewerkersTbody');
   if (!tbody) return;
   if (!medewerkersLijst.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px">Geen medewerkers gevonden in Firebase.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px">Geen medewerkers gevonden in Firebase (gebruikers).</td></tr>';
     return;
   }
 
+  var huidigeUid = (firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid) || '';
+  var huidigeEmail = ((firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || '').toLowerCase();
+
   tbody.innerHTML = medewerkersLijst.map(function(m, idx) {
     var uid = String(m.uid || '');
+    var emailStr = String(m.email || '');
+    var isZelf = (huidigeUid && uid === huidigeUid) || (huidigeEmail && emailStr.toLowerCase() === huidigeEmail);
     var rol = String(m.rol || 'tafel');
     var baan = String(m.baan || '1');
     var actief = m.actief !== false;
+    var weergaveNaam = m.naam || emailStr || '—';
     return '<tr>' +
-      '<td><b>' + esc(m.naam || '—') + '</b>' + (m.tijdelijkWachtwoord ? ' <span class="chip-slot">Tijdelijk WW</span>' : '') + '</td>' +
-      '<td>' + esc(m.email || '—') + '</td>' +
+      '<td><b>' + esc(weergaveNaam) + '</b>' +
+        (isZelf ? ' <span class="chip-ok">Jij</span>' : '') +
+        (m.tijdelijkWachtwoord ? ' <span class="chip-slot">Tijdelijk WW</span>' : '') +
+      '</td>' +
+      '<td>' + esc(emailStr || '—') + '</td>' +
       '<td><select id="rol_' + idx + '" style="width:auto;min-width:155px;margin:0;min-height:34px;padding:4px 8px">' +
         '<option value="tafel" ' + (rol === 'tafel' ? 'selected' : '') + '>Wedstrijdtafel (tafel)</option>' +
         '<option value="klokker" ' + (rol === 'klokker' ? 'selected' : '') + '>Klokker (klokker)</option>' +
-        '<option value="admin" ' + (rol === 'admin' ? 'selected' : '') + '>Beheer / Admin (admin)</option>' +
+        '<option value="beheer" ' + (rol === 'beheer' ? 'selected' : '') + '>Beheer (beheer)</option>' +
+        '<option value="admin" ' + (rol === 'admin' ? 'selected' : '') + '>Admin (admin)</option>' +
       '</select></td>' +
       '<td><select id="baan_' + idx + '" style="width:auto;min-width:105px;margin:0;min-height:34px;padding:4px 8px">' +
         ['1','2','3','4','5'].map(function(b) {
@@ -474,7 +472,7 @@ function renderMedewerkersTabel() {
       '</label></td>' +
       '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
         '<button type="button" class="pri sm" onclick="slaMedewerkerWijzigingOp(' + idx + ')">Opslaan</button>' +
-        '<button type="button" class="bad sm" onclick="verwijderMedewerkerProfiel(\'' + esc(uid) + '\', \'' + esc(m.email || '') + '\')">Verwijder profiel</button>' +
+        '<button type="button" class="bad sm" onclick="verwijderMedewerkerProfiel(\'' + esc(uid) + '\', \'' + esc(emailStr) + '\')">Verwijder profiel</button>' +
       '</td>' +
     '</tr>';
   }).join('');
@@ -593,7 +591,7 @@ function maakMedewerkerAan(ev) {
         aangemaaktOp: new Date().toISOString()
       };
 
-      return db.ref('wedstrijd/medewerkers/' + uid).set(profiel).then(function() {
+      return db.ref('gebruikers/' + uid).set(profiel).then(function() {
         return secondaryAuth.signOut();
       }).then(function() {
         schrijfLogboekActie('MEDEWERKER_AANGEMAAKT', { uid: uid, naam: naam, email: email, rol: rol, baan: baan || '—' });
@@ -627,10 +625,19 @@ function slaMedewerkerWijzigingOp(idx) {
   var actiefEl = document.getElementById('actief_' + idx);
 
   var nieuweRol = rolEl ? rolEl.value : item.rol;
-  var nieuweBaan = nieuweRol === 'klokker' && baanEl ? baanEl.value : null;
+  var nieuweBaan = nieuweRol === 'klokker' && baanEl ? Number(baanEl.value) : null;
   var nieuwActief = actiefEl ? !!actiefEl.checked : true;
 
-  db.ref('wedstrijd/medewerkers/' + item.uid).update({
+  var huidigeUid = (firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.uid) || '';
+  var huidigeEmail = ((firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || '').toLowerCase();
+  var isZelf = (huidigeUid && item.uid === huidigeUid) || (huidigeEmail && String(item.email || '').toLowerCase() === huidigeEmail);
+
+  if (isZelf && (!nieuwActief || nieuweRol !== 'admin')) {
+    var okZelf = window.confirm('Let op: je staat op het punt je eigen account (' + (item.email || item.uid) + ') op ' + (!nieuwActief ? 'inactief' : ('rol "' + nieuweRol + '"')) + ' te zetten. Weet je dit zeker?');
+    if (!okZelf) return;
+  }
+
+  db.ref('gebruikers/' + item.uid).update({
     rol: nieuweRol,
     baan: nieuweBaan,
     actief: nieuwActief,
@@ -652,7 +659,7 @@ function slaMedewerkerWijzigingOp(idx) {
 function verwijderMedewerkerProfiel(uid, email) {
   if (!uid || !db) return;
   if (!window.confirm('Weet je zeker dat je het databaseprofiel van ' + (email || uid) + ' wilt verwijderen?')) return;
-  db.ref('wedstrijd/medewerkers/' + uid).remove().then(function() {
+  db.ref('gebruikers/' + uid).remove().then(function() {
     schrijfLogboekActie('MEDEWERKER_PROFIEL_VERWIJDERD', { uid: uid, email: email || '' });
     toonToast('Profiel verwijderd');
   }).catch(function(err) {
@@ -734,7 +741,7 @@ function startFirebaseListeners() {
     });
     _refs.push(rSlot);
 
-    var rMw = db.ref('wedstrijd/medewerkers');
+    var rMw = db.ref('gebruikers');
     rMw.on('value', function(snap) {
       updateFbBadge(true);
       var val = snap.val();
