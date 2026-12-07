@@ -474,7 +474,7 @@ function renderMedewerkersTabel() {
       '</label></td>' +
       '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
         '<button type="button" class="pri sm" onclick="slaMedewerkerWijzigingOp(' + idx + ')">Opslaan</button>' +
-        '<button type="button" class="bad sm" onclick="verwijderMedewerkerProfiel('' + esc(uid) + '', '' + esc(m.email || '') + '')">Verwijder profiel</button>' +
+        '<button type="button" class="bad sm" onclick="verwijderMedewerkerProfiel(\'' + esc(uid) + '\', \'' + esc(m.email || '') + '\')">Verwijder profiel</button>' +
       '</td>' +
     '</tr>';
   }).join('');
