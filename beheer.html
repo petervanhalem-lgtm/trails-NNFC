@@ -55,11 +55,15 @@ button:hover,.btn-link:hover{background:var(--sf2)}
 .status-left,.status-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 .box{background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:14px}
-.admin-lock-box{background:var(--sf);border:1.5px solid var(--warn);border-radius:12px;padding:10px 14px;margin-top:16px;margin-bottom:10px}
-.admin-lock-box h2{font-size:17px;margin:0 0 2px 0}
-.admin-lock-box .sub{font-size:13px}
-.admin-lock-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.footer-actions-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bottom-split-row{display:grid;grid-template-columns:auto 1fr;align-items:stretch;gap:12px;margin-top:16px;margin-bottom:12px}
+@media(max-width:960px){.bottom-split-row{grid-template-columns:1fr}}
+.footer-actions-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.footer-actions-left .pri{height:100%;min-height:48px;padding:8px 16px}
+.admin-lock-box{background:var(--sf);border:1.5px solid var(--warn);border-radius:12px;padding:9px 14px;margin:0;display:flex;align-items:center;min-height:48px}
+.admin-lock-box h2{font-size:16px;margin:0;white-space:nowrap}
+.admin-lock-box .sub{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-lock-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;width:100%;flex-wrap:wrap}
+.admin-lock-info{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto;justify-content:flex-end}
 .medewerker-form-box{background:var(--sf);border:2px solid var(--ln);border-radius:14px;padding:14px 16px;margin-bottom:14px}
 .medewerker-form-box h3{margin:0 0 4px 0;font-size:18px}
 .medewerker-feedback{font-size:14px;font-weight:600;margin-top:8px}
@@ -160,21 +164,23 @@ tbody tr:hover{background:var(--soft)}
 
   <div id="appContent"></div>
 
-  <section class="admin-lock-box" aria-label="Jaarvergrendeling Admin">
-    <div class="admin-lock-row">
-      <div>
-        <h2>Admin jaarvergrendeling (<span id="lblJaarSlotSectie">2027</span>)</h2>
-        <div class="sub" id="slotUitlegTekst">Vergrendelen blokkeert verdere aanpassingen voor dit jaar. Ontkoppelen is alleen bedoeld voor admin-correcties.</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="bad sm" id="btnVergrendelJaar" onclick="vraagVergrendelJaar()"></button>
-        <button type="button" class="sm" id="btnOntkoppelJaar" onclick="vraagOntkoppelJaar()"></button>
-      </div>
+  <div class="bottom-split-row">
+    <div class="footer-actions-left">
+      <button type="button" class="pri" id="btnNieuweMedewerkerTafel" onclick="toggleMedewerkerTafelFormulier()">Nieuwe medewerker wedstrijdtafel</button>
     </div>
-  </section>
 
-  <div class="footer-actions-left">
-    <button type="button" class="pri" id="btnNieuweMedewerkerTafel" onclick="toggleMedewerkerTafelFormulier()">Nieuwe medewerker wedstrijdtafel</button>
+    <section class="admin-lock-box" aria-label="Jaarvergrendeling Admin">
+      <div class="admin-lock-row">
+        <div class="admin-lock-info">
+          <span class="sub" id="slotUitlegTekst">Vergrendelen blokkeert verdere aanpassingen; ontkoppelen is voor admin-correcties.</span>
+          <h2>Admin jaarvergrendeling (<span id="lblJaarSlotSectie">2027</span>)</h2>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:nowrap;align-items:center;flex:none">
+          <button type="button" class="bad sm" id="btnVergrendelJaar" onclick="vraagVergrendelJaar()"></button>
+          <button type="button" class="sm" id="btnOntkoppelJaar" onclick="vraagOntkoppelJaar()"></button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <section id="medewerkerTafelFormulierBox" class="medewerker-form-box" style="display:none" aria-label="Nieuwe medewerker wedstrijdtafel aanmaken">
@@ -429,8 +435,8 @@ function renderSlotBadge() {
   var uitleg = document.getElementById('slotUitlegTekst');
   if (uitleg) {
     uitleg.textContent = isVergrendeld()
-      ? ('Jaar ' + jaar + ' is vergrendeld. Gebruik "Ontkoppel ' + jaar + '" alleen als je de blokkade wilt opheffen.')
-      : ('Jaar ' + jaar + ' is open voor bewerking. Vergrendelen vraagt tweemaal om bevestiging.');
+      ? ('Jaar ' + jaar + ' is vergrendeld — ontkoppelen heft de blokkade op.')
+      : ('Jaar ' + jaar + ' is open — vergrendelen vraagt 2x bevestiging.');
   }
 }
 
