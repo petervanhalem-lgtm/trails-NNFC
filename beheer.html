@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Beheer / Admin – NNFC</title>
+<title>Beheer – NNFC</title>
 <style>
 :root{
   --bg:#EEF3F5;--sf:#FFFFFF;--sf2:#F7FAFC;--ink:#0E2A3A;--mut:#4D6573;--ac:#0B6E8F;--acink:#FFFFFF;
@@ -55,8 +55,16 @@ button:hover,.btn-link:hover{background:var(--sf2)}
 .status-left,.status-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 .box{background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:14px}
-.admin-lock-box{background:var(--sf);border:2px solid var(--warn);border-radius:16px;padding:16px;margin-top:22px;margin-bottom:14px}
-.admin-lock-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.admin-lock-box{background:var(--sf);border:1.5px solid var(--warn);border-radius:12px;padding:10px 14px;margin-top:16px;margin-bottom:10px}
+.admin-lock-box h2{font-size:17px;margin:0 0 2px 0}
+.admin-lock-box .sub{font-size:13px}
+.admin-lock-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.footer-actions-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.medewerker-form-box{background:var(--sf);border:2px solid var(--ln);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.medewerker-form-box h3{margin:0 0 4px 0;font-size:18px}
+.medewerker-feedback{font-size:14px;font-weight:600;margin-top:8px}
+.medewerker-feedback.ok{color:var(--ok)}
+.medewerker-feedback.err{color:var(--bad)}
 .box-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
@@ -98,14 +106,15 @@ tbody tr:hover{background:var(--soft)}
     <div class="top-l">
       <img src="nnfc-logo.png" alt="NNFC" onerror="this.style.display='none'">
       <div>
-        <h1>Beheer / Admin – Voorbereiding &amp; Inschrijvingen (<span id="lblJaar">2027</span>)</h1>
+        <h1>Beheer – Voorbereiding &amp; Inschrijvingen (<span id="lblJaar">2027</span>)</h1>
         <div class="sub">Inschrijven, baanindeling &amp; 3 bijlagen, deelnemerslijst en jaarbeheer voor de wedstrijddag</div>
       </div>
     </div>
     <div class="top-r" role="navigation" aria-label="Hoofdnavigatie">
       <div id="gebruikerInfoBeheer" class="gebruiker-badge"></div>
       <select id="selJaar" onchange="wisselJaar()" aria-label="Selecteer wedstrijdjaar"></select>
-      <a href="beheer.html" class="btn-link active" aria-current="page">Beheer / Admin</a>
+      <a href="admin.html" class="btn-link">Admin</a>
+      <a href="beheer.html" class="btn-link active" aria-current="page">Beheer</a>
       <a href="index.html" class="btn-link">Startscherm</a>
       <a href="wedstrijdtafel.html" class="btn-link">Wedstrijdtafel</a>
       <a href="banen.html" class="btn-link">Banen / Klokkers</a>
@@ -154,14 +163,44 @@ tbody tr:hover{background:var(--soft)}
   <section class="admin-lock-box" aria-label="Jaarvergrendeling Admin">
     <div class="admin-lock-row">
       <div>
-        <h2 style="margin-bottom:4px">Admin jaarvergrendeling (<span id="lblJaarSlotSectie">2027</span>)</h2>
+        <h2>Admin jaarvergrendeling (<span id="lblJaarSlotSectie">2027</span>)</h2>
         <div class="sub" id="slotUitlegTekst">Vergrendelen blokkeert verdere aanpassingen voor dit jaar. Ontkoppelen is alleen bedoeld voor admin-correcties.</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="bad" id="btnVergrendelJaar" onclick="vraagVergrendelJaar()"></button>
+        <button type="button" class="bad sm" id="btnVergrendelJaar" onclick="vraagVergrendelJaar()"></button>
         <button type="button" class="sm" id="btnOntkoppelJaar" onclick="vraagOntkoppelJaar()"></button>
       </div>
     </div>
+  </section>
+
+  <div class="footer-actions-left">
+    <button type="button" class="pri" id="btnNieuweMedewerkerTafel" onclick="toggleMedewerkerTafelFormulier()">Nieuwe medewerker wedstrijdtafel</button>
+  </div>
+
+  <section id="medewerkerTafelFormulierBox" class="medewerker-form-box" style="display:none" aria-label="Nieuwe medewerker wedstrijdtafel aanmaken">
+    <h3>Nieuwe medewerker wedstrijdtafel</h3>
+    <div class="sub" style="margin-bottom:10px">Maak een wedstrijdtafel-account aan in Firebase met naam, e-mailadres en tijdelijk wachtwoord.</div>
+    <form onsubmit="maakWedstrijdtafelAccountAan(event)">
+      <div class="grid3">
+        <div>
+          <label for="inpMwNaam">Naam</label>
+          <input type="text" id="inpMwNaam" required placeholder="Volledige naam medewerker">
+        </div>
+        <div>
+          <label for="inpMwEmail">E-mailadres</label>
+          <input type="email" id="inpMwEmail" required placeholder="naam@voorbeeld.nl">
+        </div>
+        <div>
+          <label for="inpMwWachtwoord">Tijdelijk wachtwoord</label>
+          <input type="text" id="inpMwWachtwoord" required minlength="6" placeholder="Minimaal 6 tekens">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="submit" class="ok" id="btnOpslaanMwTafel">Account aanmaken in Firebase</button>
+        <button type="button" class="sm" onclick="toggleMedewerkerTafelFormulier(false)">Sluiten</button>
+      </div>
+      <div id="mwTafelFeedback" class="medewerker-feedback" aria-live="polite"></div>
+    </form>
   </section>
 </div>
 
@@ -1303,6 +1342,130 @@ function pasToegangOpBeheerToe(user, prof) {
     startFirebaseListeners();
     render();
   }
+}
+
+function toggleMedewerkerTafelFormulier(forceState) {
+  var box = document.getElementById('medewerkerTafelFormulierBox');
+  if (!box) return;
+  var zichtbaar = box.style.display !== 'none';
+  var volgende = (typeof forceState === 'boolean') ? forceState : !zichtbaar;
+  box.style.display = volgende ? 'block' : 'none';
+  if (volgende) {
+    var naamEl = document.getElementById('inpMwNaam');
+    if (naamEl) naamEl.focus();
+  }
+}
+
+function zetMwFeedback(msg, isFout) {
+  var el = document.getElementById('mwTafelFeedback');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'medewerker-feedback ' + (isFout ? 'err' : 'ok');
+}
+
+function maakWedstrijdtafelAccountAan(ev) {
+  if (ev) ev.preventDefault();
+  var naamEl = document.getElementById('inpMwNaam');
+  var emailEl = document.getElementById('inpMwEmail');
+  var wwEl = document.getElementById('inpMwWachtwoord');
+  var btnEl = document.getElementById('btnOpslaanMwTafel');
+
+  var naam = naamEl ? String(naamEl.value || '').trim() : '';
+  var email = emailEl ? String(emailEl.value || '').trim() : '';
+  var tijdelijkWachtwoord = wwEl ? String(wwEl.value || '') : '';
+
+  if (!naam || !email || !tijdelijkWachtwoord) {
+    zetMwFeedback('Vul naam, e-mailadres en een tijdelijk wachtwoord in.', true);
+    return;
+  }
+
+  if (!db) {
+    initFirebase();
+  }
+
+  var cfg = (typeof firebaseConfig !== 'undefined' && firebaseConfig && firebaseConfig.apiKey && firebaseConfig.apiKey !== 'JOUW_API_KEY')
+    ? firebaseConfig
+    : null;
+
+  if (typeof firebase === 'undefined' || !cfg || !db) {
+    zetMwFeedback('Firebase is niet beschikbaar of niet geconfigureerd.', true);
+    return;
+  }
+
+  if (btnEl) btnEl.disabled = true;
+  zetMwFeedback('Bezig met aanmaken van wedstrijdtafel-account...', false);
+
+  var secondaryAppName = 'nnfc_create_tafel_app';
+  var secondaryApp = null;
+
+  try {
+    var bestaandeApps = firebase.apps || [];
+    for (var i = 0; i < bestaandeApps.length; i++) {
+      if (bestaandeApps[i] && bestaandeApps[i].name === secondaryAppName) {
+        secondaryApp = bestaandeApps[i];
+        break;
+      }
+    }
+    if (!secondaryApp) {
+      secondaryApp = firebase.initializeApp(cfg, secondaryAppName);
+    }
+  } catch (appErr) {
+    if (btnEl) btnEl.disabled = false;
+    zetMwFeedback('Kon secundaire Firebase-verbinding niet openen: ' + (appErr && appErr.message ? appErr.message : appErr), true);
+    return;
+  }
+
+  var secondaryAuth = secondaryApp.auth();
+
+  secondaryAuth.createUserWithEmailAndPassword(email, tijdelijkWachtwoord)
+    .then(function(cred) {
+      var nieuwUid = cred && cred.user ? cred.user.uid : '';
+      if (!nieuwUid) {
+        throw new Error('Geen gebruikers-ID ontvangen van Firebase Auth.');
+      }
+
+      var profielData = {
+        uid: nieuwUid,
+        naam: naam,
+        email: email,
+        rol: 'tafel',
+        tijdelijkWachtwoord: true,
+        actief: true,
+        jaar: String(jaar),
+        aangemaaktOp: new Date().toISOString()
+      };
+
+      return db.ref('wedstrijd/medewerkers/' + nieuwUid).set(profielData).then(function() {
+        return secondaryAuth.signOut();
+      }).then(function() {
+        schrijfLogboekActie('MEDEWERKER_WEDSTRIJDTAFEL_AANGEMAAKT', {
+          uid: nieuwUid,
+          naam: naam,
+          email: email,
+          rol: 'tafel'
+        });
+        if (naamEl) naamEl.value = '';
+        if (emailEl) emailEl.value = '';
+        if (wwEl) wwEl.value = '';
+        if (btnEl) btnEl.disabled = false;
+        zetMwFeedback('Wedstrijdtafel-account aangemaakt voor ' + naam + ' (' + email + ').', false);
+        toonToast('Medewerker wedstrijdtafel aangemaakt');
+      });
+    })
+    .catch(function(err) {
+      var belofteUitlog = Promise.resolve();
+      try {
+        if (secondaryAuth && secondaryAuth.currentUser) {
+          belofteUitlog = secondaryAuth.signOut().catch(function() {});
+        }
+      } catch (e) {}
+
+      belofteUitlog.finally(function() {
+        if (btnEl) btnEl.disabled = false;
+        var foutTekst = (err && err.message) ? err.message : 'Aanmaken mislukt.';
+        zetMwFeedback('Fout bij aanmaken: ' + foutTekst, true);
+      });
+    });
 }
 
 if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === 'function') {
