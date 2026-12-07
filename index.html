@@ -715,18 +715,53 @@ h3{font-size:20px;margin:0;font-weight:700}
     }
   }
 
-  initFirebase();
-  renderStartscherm();
-
-  if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === "function") {
-    window.NNFCAuth.bewaakPagina({ vereisteRol: "", jaar: jaar }, function(user, prof) {
-      pasToegangOpHomepageToe(user, prof);
-    });
-  } else {
-    var hoofdFallback = document.getElementById("hoofdInhoud");
-    if (hoofdFallback) hoofdFallback.style.display = "block";
-    laadOverzichtJaren();
+  function zorgDatFirebaseAppBestaan() {
+    try {
+      if (typeof window.firebase === "undefined" || !window.firebase || typeof window.firebase.initializeApp !== "function") {
+        return false;
+      }
+      if (!Array.isArray(window.firebase.apps) || window.firebase.apps.length === 0) {
+        var cfg = (typeof window.firebaseConfig !== "undefined" && window.firebaseConfig)
+          ? window.firebaseConfig
+          : ((typeof firebaseConfig !== "undefined") ? firebaseConfig : null);
+        if (cfg && cfg.apiKey) {
+          window.firebase.initializeApp(cfg);
+        }
+      }
+      return Array.isArray(window.firebase.apps) && window.firebase.apps.length > 0 && typeof window.firebase.database === "function";
+    } catch (e) {
+      return false;
+    }
   }
+
+  function startAppZodraFirebaseKlaar() {
+    var pogingen = 0;
+    var maxPogingen = 60; // max ~6 seconden (60 x 100ms)
+
+    function stap() {
+      pogingen += 1;
+      var klaar = zorgDatFirebaseAppBestaan();
+      initFirebase();
+      if (klaar || pogingen >= maxPogingen) {
+        if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === "function") {
+          window.NNFCAuth.bewaakPagina({ vereisteRol: "", jaar: jaar }, function(user, prof) {
+            pasToegangOpHomepageToe(user, prof);
+          });
+        } else {
+          var hoofdFallback = document.getElementById("hoofdInhoud");
+          if (hoofdFallback) hoofdFallback.style.display = "block";
+          laadOverzichtJaren();
+        }
+        return;
+      }
+      setTimeout(stap, 100);
+    }
+
+    stap();
+  }
+
+  renderStartscherm();
+  startAppZodraFirebaseKlaar();
 
   if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === "function") {
     window.NNFCJaarNav.installeerTerugEnSyncListeners(function(actueelJaar) {
