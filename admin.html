@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin – NNFC</title>
+<style>
+:root{
+  --bg:#EEF3F5;--sf:#FFFFFF;--sf2:#F7FAFC;--ink:#0E2A3A;--mut:#4D6573;--ac:#0B6E8F;--acink:#FFFFFF;
+  --cur:#FFD23F;--curink:#1B1500;--bad:#B3261E;--ok:#1F7A4D;--ln:#C3D3DB;--soft:#DDE8ED;--warn:#B45309;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1A22;--sf:#14293A;--ink:#E8F1F5;--mut:#9DB4C1;--ac:#4CC3E6;--acink:#06222E;
+    --cur:#FFD23F;--curink:#1B1500;--bad:#FF8A80;--ok:#6FD6A0;--ln:#2C4558;--soft:#1D3547;--warn:#FBBF6A;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow Semi Condensed',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:17px;line-height:1.35}
+.wrap{max-width:1380px;margin:0 auto;padding:14px 18px 60px}
+
+/* UNIFORME BOVENSTE BALK */
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;flex-wrap:wrap;background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:12px 16px}
+.top-l{display:flex;align-items:center;gap:12px;min-width:240px;flex:1 1 320px}
+.top img{width:48px;height:48px;border-radius:50%;flex:none}
+.top h1{font-size:23px;margin:0;font-weight:700;line-height:1.15}
+.top .sub{color:var(--mut);font-size:14px}
+
+.top-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.top-r select,.top-r button,.top-r .btn-link{height:40px;min-height:40px;max-height:40px;padding:0 13px;font-size:15px;line-height:1;border-radius:10px;white-space:nowrap;font-family:inherit;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);cursor:pointer}
+.top-r select{width:auto;margin:0;font-weight:700}
+.top-r button:hover,.top-r .btn-link:hover{background:var(--sf2)}
+.top-r .btn-link.active{background:var(--soft);border-color:var(--ac);color:var(--ink)}
+.top-sep{width:10px;flex:none}
+.gebruiker-badge{font-size:13px;line-height:1.25;text-align:right;background:var(--sf2);border:1.5px solid var(--ln);border-radius:10px;padding:5px 11px;color:var(--ink)}
+
+button,.btn-link{font:inherit;color:inherit;border:1.5px solid var(--ln);background:var(--sf);border-radius:10px;min-height:40px;padding:6px 13px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
+button:hover,.btn-link:hover{background:var(--sf2)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.pri{background:var(--ac)!important;border-color:var(--ac)!important;color:var(--acink)!important}
+.ok{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
+.bad{border-color:var(--bad)!important;color:var(--bad)!important;min-height:36px;padding:4px 10px}
+.sm{min-height:36px;padding:4px 10px;font-size:15px}
+
+.status-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:8px 14px;margin-bottom:14px}
+.status-left,.status-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.box{background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:14px}
+.box-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.box-head h2{margin:0;font-size:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:1100px){.grid4,.grid3,.grid2{grid-template-columns:1fr}}
+.kaart{background:var(--sf2);border:1.5px solid var(--ln);border-radius:12px;padding:12px}
+.kaart h3{margin:0 0 6px 0;font-size:17px}
+.stat-val{font-size:24px;font-weight:700;line-height:1.1;margin-bottom:2px}
+
+label{display:block;font-weight:600;font-size:14px;margin-bottom:3px;color:var(--mut)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--sf);border:1.5px solid var(--ln);border-radius:10px;padding:7px 10px;width:100%;margin-bottom:9px;min-height:40px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac)}
+
+.table-wrap{overflow-x:auto;max-height:60vh;border:1.5px solid var(--ln);border-radius:12px}
+table{width:100%;border-collapse:collapse}
+thead th{position:sticky;top:0;z-index:2;background:var(--sf2);color:var(--mut);font-weight:700;font-size:14px;text-align:left;padding:9px 10px;border-bottom:2px solid var(--ln);white-space:nowrap}
+tbody td{padding:8px 10px;border-bottom:1px solid var(--ln);font-size:15px;vertical-align:middle}
+tbody tr:nth-child(even){background:var(--sf2)}
+tbody tr:hover{background:var(--soft)}
+
+.chip{display:inline-block;background:var(--soft);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
+.chip-ok{display:inline-block;background:rgba(31,122,77,0.15);color:var(--ok);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
+.chip-warn{display:inline-block;background:rgba(179,38,30,0.14);color:var(--bad);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
+.chip-slot{display:inline-block;background:rgba(255,210,63,0.28);color:var(--ink);border:1px solid rgba(180,83,9,0.45);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700}
+.feedback-msg{font-size:14px;font-weight:600;margin-top:6px}
+.feedback-msg.ok{color:var(--ok)}
+.feedback-msg.err{color:var(--bad)}
+
+.toast{position:fixed;bottom:18px;right:18px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.22);z-index:99;display:none}
+</style>
+</head>
+<body>
+<div class="wrap" id="adminInhoud" style="display:none">
+  <header class="top">
+    <div class="top-l">
+      <img src="nnfc-logo.png" alt="NNFC" onerror="this.style.display='none'">
+      <div>
+        <h1>Admin – Systeembeheer, Gebruikers &amp; Jaarvergrendeling (<span id="lblJaar">2027</span>)</h1>
+        <div class="sub">Medewerkers en rollen, actief jaar en jaarvergrendeling, en controle van het logboek</div>
+      </div>
+    </div>
+    <div class="top-r" role="navigation" aria-label="Hoofdnavigatie">
+      <div id="gebruikerInfoAdmin" class="gebruiker-badge"></div>
+      <select id="selJaar" onchange="wisselJaar()" aria-label="Selecteer wedstrijdjaar"></select>
+      <a href="admin.html" class="btn-link active" aria-current="page">Admin</a>
+      <a href="beheer.html" class="btn-link">Beheer</a>
+      <a href="index.html" class="btn-link">Startscherm</a>
+      <a href="wedstrijdtafel.html" class="btn-link">Wedstrijdtafel</a>
+      <a href="banen.html" class="btn-link">Banen / Klokkers</a>
+      <span class="top-sep" aria-hidden="true"></span>
+      <button type="button" id="btnVervers" onclick="verversNu()">Ververs</button>
+      <button type="button" id="btnUitloggen" onclick="window.NNFCAuth && window.NNFCAuth.uitloggen()">Uitloggen</button>
+    </div>
+  </header>
+
+  <div class="status-strip">
+    <div class="status-left">
+      <span id="fbStatusBadge"></span>
+      <span id="slotStatusBadge"></span>
+      <span id="actiefJaarBadge"></span>
+    </div>
+    <div class="status-right">
+      <button type="button" class="sm pri" onclick="zetAlsActiefJaar()">Zet <span id="lblJaarActiefBtn">2027</span> als actief jaar</button>
+    </div>
+  </div>
+
+  <!-- STAP 1: OVERZICHT -->
+  <section class="box" aria-label="Systeemoverzicht">
+    <div class="box-head">
+      <div>
+        <h2>1. Overzicht (<span id="lblJaarOverzicht">2027</span>)</h2>
+        <div class="sub">Actuele status van gebruikers, jaarvergrendeling en geregistreerde acties</div>
+      </div>
+    </div>
+    <div class="grid4">
+      <div class="kaart">
+        <div class="sub">Medewerkers</div>
+        <div class="stat-val" id="statMedewerkers">0</div>
+        <div class="sub" id="statMedewerkersSub">Actieve accounts in Firebase</div>
+      </div>
+      <div class="kaart">
+        <div class="sub">Status geselecteerd jaar</div>
+        <div class="stat-val" id="statJaarStatus">Open</div>
+        <div class="sub" id="statJaarStatusSub">Jaar 2027</div>
+      </div>
+      <div class="kaart">
+        <div class="sub">Actief wedstrijdjaar</div>
+        <div class="stat-val" id="statActiefJaar">—</div>
+        <div class="sub">Globaal actief jaar in Firebase</div>
+      </div>
+      <div class="kaart">
+        <div class="sub">Logboekregels</div>
+        <div class="stat-val" id="statLogboek">0</div>
+        <div class="sub">Laatste 200 acties in database</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAP 2: NIEUWE MEDEWERKER AANMAKEN -->
+  <section class="box" aria-label="Nieuwe medewerker aanmaken">
+    <div class="box-head">
+      <div>
+        <h2>2. Nieuwe medewerker aanmaken</h2>
+        <div class="sub">Maak een account aan in Firebase Authentication en leg direct de rol in de database vast</div>
+      </div>
+    </div>
+    <form onsubmit="maakMedewerkerAan(event)">
+      <div class="grid4">
+        <div>
+          <label for="inpNaam">Naam *</label>
+          <input type="text" id="inpNaam" required placeholder="Voor- en achternaam">
+        </div>
+        <div>
+          <label for="inpEmail">E-mailadres *</label>
+          <input type="email" id="inpEmail" required placeholder="naam@voorbeeld.nl">
+        </div>
+        <div>
+          <label for="inpWachtwoord">Tijdelijk wachtwoord *</label>
+          <input type="text" id="inpWachtwoord" required minlength="6" placeholder="Minimaal 6 tekens">
+        </div>
+        <div>
+          <label for="selNieuweRol">Rol *</label>
+          <select id="selNieuweRol" onchange="toggleBaanVeld()">
+            <option value="tafel">Wedstrijdtafel (tafel)</option>
+            <option value="klokker">Klokker (klokker)</option>
+            <option value="admin">Beheer / Admin (admin)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2" id="baanVeldWrap" style="display:none;max-width:460px">
+        <div>
+          <label for="selNieuweBaan">Baan (alleen voor klokker)</label>
+          <select id="selNieuweBaan">
+            <option value="1">Baan 1</option>
+            <option value="2">Baan 2</option>
+            <option value="3">Baan 3</option>
+            <option value="4">Baan 4</option>
+            <option value="5">Baan 5</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="submit" class="ok" id="btnMaakMedewerker">Medewerker aanmaken</button>
+      </div>
+      <div id="nieuwMwFeedback" class="feedback-msg" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <!-- STAP 3: BESTAANDE MEDEWERKERS BEHEREN -->
+  <section class="box" aria-label="Bestaande medewerkers">
+    <div class="box-head">
+      <div>
+        <h2>3. Bestaande medewerkers &amp; rollen</h2>
+        <div class="sub">Pas rol, baan of actieve status aan en sla direct op in Firebase</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Naam</th>
+            <th>E-mailadres</th>
+            <th>Rol</th>
+            <th>Baan</th>
+            <th>Actief</th>
+            <th>Acties</th>
+          </tr>
+        </thead>
+        <tbody id="medewerkersTbody">
+          <tr><td colspan="6" class="sub" style="padding:14px">Geen medewerkers geladen.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- STAP 4: JAARVERGRENDELING -->
+  <section class="box" aria-label="Jaarvergrendeling">
+    <div class="box-head">
+      <div>
+        <h2>4. Jaarvergrendeling (<span id="lblJaarSlot">2027</span>)</h2>
+        <div class="sub" id="slotUitlegAdmin">Vergrendelen blokkeert verdere aanpassingen voor dit jaar (dubbele bevestiging). Ontkoppelen heft de blokkade op.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="bad" id="btnVergrendelJaar" onclick="vraagVergrendelJaar()"></button>
+        <button type="button" id="btnOntkoppelJaar" onclick="vraagOntkoppelJaar()"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAP 5: LOGBOEK -->
+  <section class="box" aria-label="Logboek">
+    <div class="box-head">
+      <div>
+        <h2>5. Logboek</h2>
+        <div class="sub">Recente systeem- en beheeracties uit Firebase</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tijdstip</th>
+            <th>Jaar</th>
+            <th>Actie</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="logboekTbody">
+          <tr><td colspan="4" class="sub" style="padding:14px">Geen logboekregels gevonden.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast">Opgeslagen</div>
+
+<script src="config.js"></script>
+<script src="nnfc-auth.js"></script>
+<script>
+var db = null;
+var _adminGestart = false;
+var _verbindingGekoppeld = false;
+var firebaseVerbonden = false;
+var dbActiefJaar = null;
+var jaarVergrendeld = false;
+var medewerkersLijst = [];
+var logboekLijst = [];
+var _refs = [];
+
+function esc(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toonToast(msg) {
+  var el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg || 'Opgeslagen';
+  el.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(function() { el.style.display = 'none'; }, 1800);
+}
+
+function updateFbBadge(verbonden) {
+  firebaseVerbonden = !!verbonden;
+  var el = document.getElementById('fbStatusBadge');
+  if (!el) return;
+  if (firebaseVerbonden) {
+    el.innerHTML = '<span class="chip-ok">Live Firebase</span>';
+  } else if (db) {
+    el.innerHTML = '<span class="chip">Firebase bezig...</span>';
+  } else {
+    el.innerHTML = '<span class="chip-warn">Geen Firebase</span>';
+  }
+}
+
+function koppelVerbindingsStatus() {
+  if (!db || _verbindingGekoppeld) return;
+  _verbindingGekoppeld = true;
+  try {
+    db.ref('.info/connected').on('value', function(snap) {
+      updateFbBadge(!!snap.val());
+    });
+  } catch (e) {}
+}
+
+function initFirebase() {
+  try {
+    if (typeof firebase !== 'undefined' && typeof firebaseConfig !== 'undefined' && firebaseConfig.apiKey && firebaseConfig.apiKey !== 'JOUW_API_KEY') {
+      var wasLeeg = !db;
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      koppelVerbindingsStatus();
+      updateFbBadge(true);
+      if (wasLeeg && _adminGestart) {
+        startFirebaseListeners();
+      }
+      return;
+    }
+  } catch (e) {}
+  updateFbBadge(false);
+}
+window.initFirebase = initFirebase;
+
+function isGeldigJaar(y) {
+  return /^20\d{2}$/.test(String(y == null ? '' : y).trim());
+}
+
+function bepaalStartJaar() {
+  try {
+    var params = new URLSearchParams(window.location.search || '');
+    var q = params.get('jaar') || params.get('y') || params.get('year');
+    if (isGeldigJaar(q)) return String(q).trim();
+  } catch (e) {}
+  if (isGeldigJaar(dbActiefJaar)) return String(dbActiefJaar).trim();
+  return '2027';
+}
+
+var selJaarEl = document.getElementById('selJaar');
+var standaardJaar = bepaalStartJaar();
+for (var y = 2026; y <= 2040; y++) {
+  var o = document.createElement('option');
+  o.value = String(y);
+  o.textContent = 'Jaar ' + y;
+  if (String(y) === standaardJaar) o.selected = true;
+  selJaarEl.appendChild(o);
+}
+var jaar = selJaarEl.value;
+
+function zetJaarLabels(yStr) {
+  document.getElementById('lblJaar').textContent = yStr;
+  var bBtn = document.getElementById('lblJaarActiefBtn');
+  if (bBtn) bBtn.textContent = yStr;
+  var bOvz = document.getElementById('lblJaarOverzicht');
+  if (bOvz) bOvz.textContent = yStr;
+  var bSlot = document.getElementById('lblJaarSlot');
+  if (bSlot) bSlot.textContent = yStr;
+  document.querySelectorAll('a.btn-link').forEach(function(a) {
+    var href = a.getAttribute('href') || '';
+    if (href.indexOf('index.html') !== -1) return;
+    var basis = href.split('?')[0];
+    a.setAttribute('href', basis + '?jaar=' + encodeURIComponent(yStr));
+  });
+}
+zetJaarLabels(jaar);
+
+function schrijfLogboekActie(actie, details) {
+  if (!db) return;
+  try {
+    var huidigeGebruiker = (firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || '';
+    db.ref('wedstrijd/logboek').push({
+      tijdstip: new Date().toISOString(),
+      jaar: String(jaar),
+      gebruiker: huidigeGebruiker,
+      actie: String(actie || ''),
+      details: details || {}
+    });
+  } catch (e) {}
+}
+
+function renderStatusEnOverzicht() {
+  var slotEl = document.getElementById('slotStatusBadge');
+  if (slotEl) {
+    slotEl.innerHTML = jaarVergrendeld
+      ? '<span class="chip-slot">Jaar ' + esc(jaar) + ' vergrendeld</span>'
+      : '<span class="chip">Jaar ' + esc(jaar) + ' open</span>';
+  }
+  var actEl = document.getElementById('actiefJaarBadge');
+  if (actEl) {
+    actEl.innerHTML = dbActiefJaar
+      ? '<span class="chip">Actief jaar: ' + esc(dbActiefJaar) + '</span>'
+      : '<span class="chip">Actief jaar: niet ingesteld</span>';
+  }
+
+  var btnLock = document.getElementById('btnVergrendelJaar');
+  if (btnLock) {
+    btnLock.textContent = 'Vergrendel ' + jaar;
+    btnLock.disabled = !!jaarVergrendeld;
+  }
+  var btnUnlock = document.getElementById('btnOntkoppelJaar');
+  if (btnUnlock) {
+    btnUnlock.textContent = 'Ontkoppel ' + jaar;
+    btnUnlock.disabled = !jaarVergrendeld;
+  }
+  var uitleg = document.getElementById('slotUitlegAdmin');
+  if (uitleg) {
+    uitleg.textContent = jaarVergrendeld
+      ? ('Jaar ' + jaar + ' staat nu vergrendeld. Gebruik "Ontkoppel ' + jaar + '" om wijzigingen weer toe te staan.')
+      : ('Jaar ' + jaar + ' staat nu open. Vergrendelen vraagt tweemaal om bevestiging.');
+  }
+
+  var statMw = document.getElementById('statMedewerkers');
+  if (statMw) statMw.textContent = String(medewerkersLijst.length);
+  var statMwSub = document.getElementById('statMedewerkersSub');
+  if (statMwSub) {
+    var aantalActief = medewerkersLijst.filter(function(m) { return m.actief !== false; }).length;
+    statMwSub.textContent = aantalActief + ' actief van ' + medewerkersLijst.length;
+  }
+
+  var statJs = document.getElementById('statJaarStatus');
+  if (statJs) statJs.textContent = jaarVergrendeld ? 'Vergrendeld' : 'Open';
+  var statJsSub = document.getElementById('statJaarStatusSub');
+  if (statJsSub) statJsSub.textContent = 'Jaar ' + jaar;
+
+  var statAj = document.getElementById('statActiefJaar');
+  if (statAj) statAj.textContent = dbActiefJaar || '—';
+
+  var statLb = document.getElementById('statLogboek');
+  if (statLb) statLb.textContent = String(logboekLijst.length);
+}
+
+function renderMedewerkersTabel() {
+  var tbody = document.getElementById('medewerkersTbody');
+  if (!tbody) return;
+  if (!medewerkersLijst.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px">Geen medewerkers gevonden in Firebase.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = medewerkersLijst.map(function(m, idx) {
+    var uid = String(m.uid || '');
+    var rol = String(m.rol || 'tafel');
+    var baan = String(m.baan || '1');
+    var actief = m.actief !== false;
+    return '<tr>' +
+      '<td><b>' + esc(m.naam || '—') + '</b>' + (m.tijdelijkWachtwoord ? ' <span class="chip-slot">Tijdelijk WW</span>' : '') + '</td>' +
+      '<td>' + esc(m.email || '—') + '</td>' +
+      '<td><select id="rol_' + idx + '" style="width:auto;min-width:155px;margin:0;min-height:34px;padding:4px 8px">' +
+        '<option value="tafel" ' + (rol === 'tafel' ? 'selected' : '') + '>Wedstrijdtafel (tafel)</option>' +
+        '<option value="klokker" ' + (rol === 'klokker' ? 'selected' : '') + '>Klokker (klokker)</option>' +
+        '<option value="admin" ' + (rol === 'admin' ? 'selected' : '') + '>Beheer / Admin (admin)</option>' +
+      '</select></td>' +
+      '<td><select id="baan_' + idx + '" style="width:auto;min-width:105px;margin:0;min-height:34px;padding:4px 8px">' +
+        ['1','2','3','4','5'].map(function(b) {
+          return '<option value="' + b + '" ' + (baan === b ? 'selected' : '') + '>Baan ' + b + '</option>';
+        }).join('') +
+      '</select></td>' +
+      '<td><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--ink)">' +
+        '<input type="checkbox" id="actief_' + idx + '" ' + (actief ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0"> Actief' +
+      '</label></td>' +
+      '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button type="button" class="pri sm" onclick="slaMedewerkerWijzigingOp(' + idx + ')">Opslaan</button>' +
+        '<button type="button" class="bad sm" onclick="verwijderMedewerkerProfiel('' + esc(uid) + '', '' + esc(m.email || '') + '')">Verwijder profiel</button>' +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function renderLogboekTabel() {
+  var tbody = document.getElementById('logboekTbody');
+  if (!tbody) return;
+  if (!logboekLijst.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="sub" style="padding:14px">Geen logboekregels aanwezig.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = logboekLijst.map(function(item) {
+    var tijd = item.tijdstip ? String(item.tijdstip).replace('T', ' ').replace('Z', '') : '—';
+    var detailsTekst = '';
+    if (item.details && typeof item.details === 'object') {
+      detailsTekst = Object.keys(item.details).map(function(k) {
+        return k + ': ' + String(item.details[k]);
+      }).join(' · ');
+    } else if (item.details != null) {
+      detailsTekst = String(item.details);
+    }
+    return '<tr>' +
+      '<td style="white-space:nowrap">' + esc(tijd) + '</td>' +
+      '<td><span class="chip">' + esc(item.jaar || '—') + '</span></td>' +
+      '<td><b>' + esc(item.actie || '—') + '</b></td>' +
+      '<td class="sub">' + esc(detailsTekst || '—') + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function toggleBaanVeld() {
+  var rolSel = document.getElementById('selNieuweRol');
+  var wrap = document.getElementById('baanVeldWrap');
+  if (!rolSel || !wrap) return;
+  wrap.style.display = rolSel.value === 'klokker' ? 'grid' : 'none';
+}
+
+function zetNieuwMwFeedback(msg, isFout) {
+  var el = document.getElementById('nieuwMwFeedback');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'feedback-msg ' + (isFout ? 'err' : 'ok');
+}
+
+function maakMedewerkerAan(ev) {
+  if (ev) ev.preventDefault();
+  var naamEl = document.getElementById('inpNaam');
+  var emailEl = document.getElementById('inpEmail');
+  var wwEl = document.getElementById('inpWachtwoord');
+  var rolEl = document.getElementById('selNieuweRol');
+  var baanEl = document.getElementById('selNieuweBaan');
+  var btnEl = document.getElementById('btnMaakMedewerker');
+
+  var naam = naamEl ? String(naamEl.value || '').trim() : '';
+  var email = emailEl ? String(emailEl.value || '').trim() : '';
+  var wachtwoord = wwEl ? String(wwEl.value || '') : '';
+  var rol = rolEl ? String(rolEl.value || 'tafel') : 'tafel';
+  var baan = rol === 'klokker' && baanEl ? String(baanEl.value || '1') : null;
+
+  if (!naam || !email || !wachtwoord) {
+    zetNieuwMwFeedback('Vul naam, e-mailadres en een tijdelijk wachtwoord in.', true);
+    return;
+  }
+
+  if (!db) initFirebase();
+  var cfg = (typeof firebaseConfig !== 'undefined' && firebaseConfig && firebaseConfig.apiKey && firebaseConfig.apiKey !== 'JOUW_API_KEY')
+    ? firebaseConfig
+    : null;
+
+  if (typeof firebase === 'undefined' || !cfg || !db) {
+    zetNieuwMwFeedback('Firebase is niet beschikbaar of niet geconfigureerd.', true);
+    return;
+  }
+
+  if (btnEl) btnEl.disabled = true;
+  zetNieuwMwFeedback('Bezig met aanmaken van account...', false);
+
+  var secondaryAppName = 'nnfc_admin_create_user_app';
+  var secondaryApp = null;
+
+  try {
+    var apps = firebase.apps || [];
+    for (var i = 0; i < apps.length; i++) {
+      if (apps[i] && apps[i].name === secondaryAppName) {
+        secondaryApp = apps[i];
+        break;
+      }
+    }
+    if (!secondaryApp) {
+      secondaryApp = firebase.initializeApp(cfg, secondaryAppName);
+    }
+  } catch (errApp) {
+    if (btnEl) btnEl.disabled = false;
+    zetNieuwMwFeedback('Kon secundaire verbinding niet openen: ' + (errApp && errApp.message ? errApp.message : errApp), true);
+    return;
+  }
+
+  var secondaryAuth = secondaryApp.auth();
+
+  secondaryAuth.createUserWithEmailAndPassword(email, wachtwoord)
+    .then(function(cred) {
+      var uid = cred && cred.user ? cred.user.uid : '';
+      if (!uid) throw new Error('Geen UID ontvangen van Firebase Auth.');
+
+      var profiel = {
+        uid: uid,
+        naam: naam,
+        email: email,
+        rol: rol,
+        baan: baan,
+        tijdelijkWachtwoord: true,
+        actief: true,
+        jaar: String(jaar),
+        aangemaaktOp: new Date().toISOString()
+      };
+
+      return db.ref('wedstrijd/medewerkers/' + uid).set(profiel).then(function() {
+        return secondaryAuth.signOut();
+      }).then(function() {
+        schrijfLogboekActie('MEDEWERKER_AANGEMAAKT', { uid: uid, naam: naam, email: email, rol: rol, baan: baan || '—' });
+        if (naamEl) naamEl.value = '';
+        if (emailEl) emailEl.value = '';
+        if (wwEl) wwEl.value = '';
+        if (btnEl) btnEl.disabled = false;
+        zetNieuwMwFeedback('Account aangemaakt voor ' + naam + ' (' + email + ', rol: ' + rol + ').', false);
+        toonToast('Medewerker aangemaakt');
+      });
+    })
+    .catch(function(err) {
+      var outP = Promise.resolve();
+      try {
+        if (secondaryAuth && secondaryAuth.currentUser) {
+          outP = secondaryAuth.signOut().catch(function() {});
+        }
+      } catch (e) {}
+      outP.finally(function() {
+        if (btnEl) btnEl.disabled = false;
+        zetNieuwMwFeedback('Fout bij aanmaken: ' + (err && err.message ? err.message : 'Onbekende fout'), true);
+      });
+    });
+}
+
+function slaMedewerkerWijzigingOp(idx) {
+  var item = medewerkersLijst[idx];
+  if (!item || !item.uid || !db) return;
+  var rolEl = document.getElementById('rol_' + idx);
+  var baanEl = document.getElementById('baan_' + idx);
+  var actiefEl = document.getElementById('actief_' + idx);
+
+  var nieuweRol = rolEl ? rolEl.value : item.rol;
+  var nieuweBaan = nieuweRol === 'klokker' && baanEl ? baanEl.value : null;
+  var nieuwActief = actiefEl ? !!actiefEl.checked : true;
+
+  db.ref('wedstrijd/medewerkers/' + item.uid).update({
+    rol: nieuweRol,
+    baan: nieuweBaan,
+    actief: nieuwActief,
+    bijgewerktOp: new Date().toISOString()
+  }).then(function() {
+    schrijfLogboekActie('MEDEWERKER_BIJGEWERKT', {
+      uid: item.uid,
+      email: item.email || '',
+      rol: nieuweRol,
+      baan: nieuweBaan || '—',
+      actief: nieuwActief
+    });
+    toonToast('Medewerker bijgewerkt');
+  }).catch(function(err) {
+    toonToast('Fout bij opslaan: ' + (err && err.message ? err.message : ''));
+  });
+}
+
+function verwijderMedewerkerProfiel(uid, email) {
+  if (!uid || !db) return;
+  if (!window.confirm('Weet je zeker dat je het databaseprofiel van ' + (email || uid) + ' wilt verwijderen?')) return;
+  db.ref('wedstrijd/medewerkers/' + uid).remove().then(function() {
+    schrijfLogboekActie('MEDEWERKER_PROFIEL_VERWIJDERD', { uid: uid, email: email || '' });
+    toonToast('Profiel verwijderd');
+  }).catch(function(err) {
+    toonToast('Fout bij verwijderen: ' + (err && err.message ? err.message : ''));
+  });
+}
+
+function zetAlsActiefJaar() {
+  if (!db) {
+    toonToast('Geen Firebase-verbinding');
+    return;
+  }
+  db.ref('wedstrijd/actief_jaar').set(String(jaar)).then(function() {
+    dbActiefJaar = String(jaar);
+    schrijfLogboekActie('ACTIEF_JAAR_GEWIJZIGD', { actiefJaar: String(jaar) });
+    renderStatusEnOverzicht();
+    toonToast('Actief jaar gezet op ' + jaar);
+  });
+}
+
+function schrijfVergrendelStand(stand) {
+  jaarVergrendeld = !!stand;
+  if (db) {
+    db.ref('wedstrijd/vergrendelde_jaren/' + jaar).set(jaarVergrendeld);
+    schrijfLogboekActie(jaarVergrendeld ? 'JAAR_VERGRENDELD' : 'JAAR_ONTGRENDELD', {
+      jaar: String(jaar),
+      vergrendeld: jaarVergrendeld
+    });
+  }
+  renderStatusEnOverzicht();
+}
+
+function vraagVergrendelJaar() {
+  if (jaarVergrendeld) return;
+  var stap1 = window.confirm('Weet je het zeker want als je hiermee doorgaat kan je geen data meer aanpassen/veranderen');
+  if (!stap1) return;
+  var stap2 = window.confirm('Je weet het zeker');
+  if (!stap2) return;
+  schrijfVergrendelStand(true);
+  toonToast('Jaar ' + jaar + ' vergrendeld');
+}
+
+function vraagOntkoppelJaar() {
+  if (!jaarVergrendeld) return;
+  var bevestig = window.confirm('Weet je zeker dat je de vergrendeling van ' + jaar + ' wilt ontkoppelen zodat data weer aangepast kan worden?');
+  if (!bevestig) return;
+  schrijfVergrendelStand(false);
+  toonToast('Jaar ' + jaar + ' ontkoppeld');
+}
+
+function stopFirebaseListeners() {
+  _refs.forEach(function(r) {
+    try { r.off(); } catch (e) {}
+  });
+  _refs = [];
+}
+
+function startFirebaseListeners() {
+  stopFirebaseListeners();
+  if (!db) initFirebase();
+  if (!db) return;
+
+  try {
+    var rActief = db.ref('wedstrijd/actief_jaar');
+    rActief.on('value', function(snap) {
+      updateFbBadge(true);
+      var v = snap.val();
+      dbActiefJaar = (v && isGeldigJaar(v)) ? String(v).trim() : null;
+      renderStatusEnOverzicht();
+    });
+    _refs.push(rActief);
+
+    var rSlot = db.ref('wedstrijd/vergrendelde_jaren/' + jaar);
+    rSlot.on('value', function(snap) {
+      updateFbBadge(true);
+      var v = snap.val();
+      jaarVergrendeld = (typeof v === 'boolean') ? v : (String(jaar) === '2026');
+      renderStatusEnOverzicht();
+    });
+    _refs.push(rSlot);
+
+    var rMw = db.ref('wedstrijd/medewerkers');
+    rMw.on('value', function(snap) {
+      updateFbBadge(true);
+      var val = snap.val();
+      if (!val || typeof val !== 'object') {
+        medewerkersLijst = [];
+      } else {
+        medewerkersLijst = Object.keys(val).map(function(k) {
+          var obj = val[k] && typeof val[k] === 'object' ? val[k] : {};
+          return Object.assign({ uid: k }, obj);
+        }).sort(function(a, b) {
+          return String(a.naam || a.email || '').localeCompare(String(b.naam || b.email || ''));
+        });
+      }
+      renderMedewerkersTabel();
+      renderStatusEnOverzicht();
+    });
+    _refs.push(rMw);
+
+    var rLog = db.ref('wedstrijd/logboek').limitToLast(200);
+    rLog.on('value', function(snap) {
+      updateFbBadge(true);
+      var val = snap.val();
+      if (!val || typeof val !== 'object') {
+        logboekLijst = [];
+      } else {
+        logboekLijst = Object.keys(val).map(function(k) {
+          var obj = val[k] && typeof val[k] === 'object' ? val[k] : {};
+          return Object.assign({ id: k }, obj);
+        }).sort(function(a, b) {
+          return String(b.tijdstip || '').localeCompare(String(a.tijdstip || ''));
+        });
+      }
+      renderLogboekTabel();
+      renderStatusEnOverzicht();
+    });
+    _refs.push(rLog);
+  } catch (e) {
+    updateFbBadge(false);
+  }
+}
+
+function wisselJaar() {
+  jaar = selJaarEl.value;
+  zetJaarLabels(jaar);
+  jaarVergrendeld = (String(jaar) === '2026');
+  renderStatusEnOverzicht();
+  startFirebaseListeners();
+}
+
+function verversNu() {
+  renderStatusEnOverzicht();
+  startFirebaseListeners();
+  toonToast('Admin ververst');
+}
+
+function pasToegangOpAdminToe(user, prof) {
+  var inhoud = document.getElementById('adminInhoud');
+  var info = document.getElementById('gebruikerInfoAdmin');
+  if (!user || !prof) {
+    if (inhoud) inhoud.style.display = 'none';
+    return;
+  }
+  if (inhoud) inhoud.style.display = 'block';
+  if (info) {
+    var rolLabel = prof.rol === 'admin'
+      ? 'Beheer / Admin'
+      : (prof.rol === 'tafel'
+          ? 'Wedstrijdtafel'
+          : (prof.rol === 'klokker' ? ('Klokker Baan ' + (prof.baan || '')) : prof.rol));
+    info.innerHTML = 'Ingelogd als <b>' + esc(prof.email || user.email || '') + '</b><br><span style="opacity:.85">Rol: ' + esc(rolLabel || 'onbekend') + '</span>';
+  }
+  if (!_adminGestart) {
+    _adminGestart = true;
+    jaarVergrendeld = (String(jaar) === '2026');
+    renderStatusEnOverzicht();
+    startFirebaseListeners();
+  }
+}
+
+if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === 'function') {
+  window.NNFCAuth.bewaakPagina({ vereisteRol: 'admin', jaar: jaar }, function(user, prof) {
+    pasToegangOpAdminToe(user, prof);
+  });
+} else {
+  var inhoudFallback = document.getElementById('adminInhoud');
+  if (inhoudFallback) inhoudFallback.style.display = 'block';
+  _adminGestart = true;
+  jaarVergrendeld = (String(jaar) === '2026');
+  renderStatusEnOverzicht();
+  startFirebaseListeners();
+}
+</script>
+</body>
+</html>
