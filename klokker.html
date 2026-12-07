@@ -104,6 +104,8 @@ var inp = '', conf = null, confStep = 1, corrId = null, msgOpen = false, sending
 var uiMelding = '';
 var vergrendeldJaarMap = null;
 var vergrendeldSlot = null;
+var actieveBaanCode = '';
+var ingevoerdeBaanCode = String(params.get('pin') || '').trim();
 
 function zetMelding(tekst) {
   uiMelding = String(tekst || '').trim();
@@ -226,6 +228,16 @@ function initFirebase() {
         render();
       });
 
+      db.ref('wedstrijd/klokker_codes_' + JAAR + '/baan_' + BAAN_NR).on('value', function(snap) {
+        var cVal = snap.val();
+        if (cVal && typeof cVal.code === 'string' && /^\d{4}$/.test(cVal.code.trim())) {
+          actieveBaanCode = cVal.code.trim();
+        } else {
+          actieveBaanCode = '';
+        }
+        render();
+      });
+
       flushOutbox();
     }
   } catch (e) {}
@@ -327,6 +339,12 @@ function renderSyncBadge(count) {
 window.addEventListener('online', flushOutbox);
 setInterval(flushOutbox, 5000);
 
+function isBaanCodeGeldig() {
+  if (!actieveBaanCode) return true;
+  if (!ingevoerdeBaanCode) return false;
+  return ingevoerdeBaanCode === actieveBaanCode;
+}
+
 function isJaarVergrendeld() {
   if (typeof vergrendeldJaarMap === 'boolean') return vergrendeldJaarMap;
   if (typeof vergrendeldSlot === 'boolean') return vergrendeldSlot;
@@ -395,6 +413,15 @@ function render() {
   }).join('') + '</div>';
 
   h += '<div class="tabs"><button data-a="tab" data-v="reg" class="' + (S.tab === 'reg' ? 'on' : '') + '">Registratie</button><button data-a="tab" data-v="list" class="' + (S.tab === 'list' ? 'on' : '') + '">Lijst (' + relDogs.length + ')</button></div>';
+
+  if (!isBaanCodeGeldig()) {
+    h += '<div class="box"><h2>Baan ' + esc(BAAN_NR) + ' (' + esc(JAAR) + ') – Pincode vereist</h2>' +
+      '<p class="sub" style="margin-bottom:8px">De pincode ontbreekt of is vervallen. Vul de geldige pincode in om verder te gaan.</p>' +
+      '<input type="tel" id="klokkerPinInput" maxlength="4" value="' + esc(ingevoerdeBaanCode) + '" placeholder="4-cijferige pincode">' +
+      '<div class="row"><button type="button" class="pri" data-a="checkpin">Controleer code</button><a href="banen.html?jaar=' + encodeURIComponent(JAAR) + '&baan=' + encodeURIComponent(BAAN_NR) + '" class="btn-link">Naar Banen</a></div></div>';
+    document.getElementById('app').innerHTML = h;
+    return;
+  }
 
   h += S.tab === 'reg' ? reg(o, cd, nd) : lijst(o, relDogs);
   document.getElementById('app').innerHTML = h;
@@ -497,6 +524,24 @@ document.getElementById('app').addEventListener('click', function(e) {
     if (window.NNFCAuth && typeof window.NNFCAuth.uitloggen === 'function') {
       window.NNFCAuth.uitloggen();
     }
+    return;
+  }
+
+  if (a === 'checkpin') {
+    var pinEl = document.getElementById('klokkerPinInput');
+    ingevoerdeBaanCode = pinEl ? String(pinEl.value || '').trim() : '';
+    if (!isBaanCodeGeldig()) {
+      zetMelding('Ongeldige of vervallen pincode voor Baan ' + BAAN_NR + '.');
+    } else {
+      wisMelding();
+    }
+    render();
+    return;
+  }
+
+  if (!isBaanCodeGeldig()) {
+    zetMelding('Ongeldige of vervallen pincode voor Baan ' + BAAN_NR + '.');
+    render();
     return;
   }
 
