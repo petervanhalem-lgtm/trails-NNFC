@@ -36,6 +36,7 @@ h3{font-size:16px;margin:0 0 6px;font-weight:700}
 button,.btn-link{font:inherit;color:inherit;border:1.5px solid var(--ln);background:var(--sf);border-radius:10px;min-height:40px;padding:6px 13px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
 button:hover,.btn-link:hover{background:var(--sf2)}
 .btn-link.active{background:var(--soft);border-color:var(--ac);color:var(--ink)}
+.btn-link.disabled-rol{opacity:.48;cursor:not-allowed;background:var(--sf2);border-style:dashed}
 .pri{background:var(--ac)!important;border-color:var(--ac)!important;color:var(--acink)!important}
 .ok{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
 .sm{min-height:36px;padding:4px 10px;font-size:15px}
@@ -404,13 +405,24 @@ tbody tr:hover{background:var(--soft)}
 
   function pasNavigatieRolAan(rol) {
     var r = String(rol || "").toLowerCase().trim();
+    var isAdmin = r === "admin";
+    var magBeheer = isAdmin || r === "beheer";
+
     var adminLink = document.querySelector('a.btn-link[data-nav="admin"]');
     var beheerLink = document.querySelector('a.btn-link[data-nav="beheer"]');
+
     if (adminLink) {
-      adminLink.style.display = r === "admin" ? "inline-flex" : "none";
+      adminLink.style.display = "inline-flex";
+      adminLink.classList.toggle("disabled-rol", !isAdmin);
+      adminLink.setAttribute("aria-disabled", isAdmin ? "false" : "true");
+      adminLink.title = isAdmin ? "Admin" : "Geen toegang tot Admin (alleen voor Admin)";
     }
+
     if (beheerLink) {
-      beheerLink.style.display = (r === "admin" || r === "beheer") ? "inline-flex" : "none";
+      beheerLink.style.display = "inline-flex";
+      beheerLink.classList.toggle("disabled-rol", !magBeheer);
+      beheerLink.setAttribute("aria-disabled", magBeheer ? "false" : "true");
+      beheerLink.title = magBeheer ? "Beheer" : "Geen toegang tot Beheer";
     }
   }
 
@@ -1975,6 +1987,24 @@ tbody tr:hover{background:var(--soft)}
     btn.addEventListener("click", function() {
       var nr = parseInt(this.getAttribute("data-step"), 10);
       if (!isNaN(nr)) kiesStap(nr);
+    });
+  });
+
+  document.querySelectorAll('.top-r a.btn-link[data-nav]').forEach(function(link) {
+    link.addEventListener("click", function(ev) {
+      var nav = this.getAttribute("data-nav");
+      var disabled = this.getAttribute("aria-disabled") === "true" || this.classList.contains("disabled-rol");
+      if (disabled) {
+        ev.preventDefault();
+        toonToast(nav === "admin" ? "Geen toegang tot Admin" : "Geen toegang tot Beheer");
+        return;
+      }
+      var basis = (this.getAttribute("href") || "").split("?")[0];
+      if (basis) {
+        ev.preventDefault();
+        bewaarJaarInUrl(jaar, true);
+        window.location.href = basis + "?jaar=" + encodeURIComponent(jaar);
+      }
     });
   });
 
