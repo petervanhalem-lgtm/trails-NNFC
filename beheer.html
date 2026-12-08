@@ -1443,7 +1443,7 @@ function maakWedstrijdtafelAccountAan(ev) {
         aangemaaktOp: new Date().toISOString()
       };
 
-      return db.ref('wedstrijd/medewerkers/' + nieuwUid).set(profielData).then(function() {
+      return db.ref('wedstrijd/gebruikers/' + nieuwUid).set(profielData).then(function() {
         return secondaryAuth.signOut();
       }).then(function() {
         schrijfLogboekActie('MEDEWERKER_WEDSTRIJDTAFEL_AANGEMAAKT', {

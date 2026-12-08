@@ -443,7 +443,7 @@ function renderMedewerkersTabel() {
   var tbody = document.getElementById('medewerkersTbody');
   if (!tbody) return;
   if (!medewerkersLijst.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px">Geen medewerkers gevonden in Firebase (gebruikers).</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px">Geen medewerkers gevonden in Firebase (wedstrijd/gebruikers).</td></tr>';
     return;
   }
 
@@ -606,7 +606,7 @@ function maakMedewerkerAan(ev) {
         aangemaaktOp: new Date().toISOString()
       };
 
-      return db.ref('gebruikers/' + uid).set(profiel).then(function() {
+      return db.ref('wedstrijd/gebruikers/' + uid).set(profiel).then(function() {
         return secondaryAuth.signOut();
       }).then(function() {
         schrijfLogboekActie('MEDEWERKER_AANGEMAAKT', { uid: uid, naam: naam, email: email, rol: rol, baan: baan || '—' });
@@ -659,7 +659,7 @@ function slaMedewerkerWijzigingOp(idx) {
     if (!okZelf) return;
   }
 
-  db.ref('gebruikers/' + item.uid).update({
+  db.ref('wedstrijd/gebruikers/' + item.uid).update({
     rol: nieuweRol,
     baan: nieuweBaan,
     actief: nieuwActief,
@@ -702,7 +702,7 @@ function stuurUitnodiging(uid, email) {
   return auth.sendPasswordResetEmail(adres).then(function() {
     schrijfLogboekActie('UITNODIGING_VERSTUURD', { uid: uid || '', email: adres });
     if (uid && db) {
-      db.ref('gebruikers/' + uid).update({ uitnodigingVerstuurdOp: new Date().toISOString() }).catch(function() {});
+      db.ref('wedstrijd/gebruikers/' + uid).update({ uitnodigingVerstuurdOp: new Date().toISOString() }).catch(function() {});
     }
     toonToast('Uitnodiging verstuurd naar ' + adres);
     return true;
@@ -722,7 +722,7 @@ function stuurUitnodigingRij(idx) {
 function verwijderMedewerkerProfiel(uid, email) {
   if (!uid || !db) return;
   if (!window.confirm('Weet je zeker dat je het databaseprofiel van ' + (email || uid) + ' wilt verwijderen?')) return;
-  db.ref('gebruikers/' + uid).remove().then(function() {
+  db.ref('wedstrijd/gebruikers/' + uid).remove().then(function() {
     schrijfLogboekActie('MEDEWERKER_PROFIEL_VERWIJDERD', { uid: uid, email: email || '' });
     toonToast('Profiel verwijderd');
   }).catch(function(err) {
@@ -804,7 +804,7 @@ function startFirebaseListeners() {
     });
     _refs.push(rSlot);
 
-    var rMw = db.ref('gebruikers');
+    var rMw = db.ref('wedstrijd/gebruikers');
     rMw.on('value', function(snap) {
       updateFbBadge(true);
       var val = snap.val();
@@ -824,7 +824,7 @@ function startFirebaseListeners() {
       medewerkersLijst = [];
       var tbody = document.getElementById('medewerkersTbody');
       if (tbody) {
-        tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px;color:var(--bad)">Kon /gebruikers niet lezen: ' + esc(err && err.message ? err.message : 'Geen toegang') + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="sub" style="padding:14px;color:var(--bad)">Kon wedstrijd/gebruikers niet lezen: ' + esc(err && err.message ? err.message : 'Geen toegang') + '</td></tr>';
       }
       renderStatusEnOverzicht();
     });
