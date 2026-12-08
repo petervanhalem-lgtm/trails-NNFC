@@ -293,6 +293,17 @@
     } catch (e) {}
   }
 
+  function stuurNaarDoelIndienAnders(doelUrl) {
+    try {
+      if (!global.location || !doelUrl) return;
+      var huidig = String(global.location.href || "");
+      var doelNaam = String(doelUrl).split("?")[0].split("/").pop();
+      if (doelNaam && huidig.indexOf(doelNaam) === -1) {
+        global.location.href = doelUrl;
+      }
+    } catch (e) {}
+  }
+
   function verwerkAuthGebruiker(user, opties, callback) {
     var opts = (opties && typeof opties === "object") ? opties : {};
     var jaar = leesJaarUitUrlOfOpslag(opts.jaar);
@@ -318,11 +329,11 @@
       }
 
       if (vereisteRol && profiel.rol !== vereisteRol && profiel.rol !== "admin") {
-        try {
-          if (global.location) {
-            global.location.href = standaardUrlVoorProfiel(profiel, jaar);
-          }
-        } catch (e) {}
+        if (opts.geenRedirect !== true) {
+          stuurNaarDoelIndienAnders(standaardUrlVoorProfiel(profiel, jaar));
+        } else if (typeof callback === "function") {
+          callback(user, profiel);
+        }
         return;
       }
 
@@ -413,4 +424,4 @@
     bewaakPagina: bewaakPagina,
     uitloggen: uitloggen
   };
-})(typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ? window : this));
+})(typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ?
