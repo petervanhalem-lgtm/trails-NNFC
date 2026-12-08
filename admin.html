@@ -176,6 +176,12 @@ tbody tr:hover{background:var(--soft)}
           </select>
         </div>
       </div>
+      <div style="margin:4px 0 10px">
+        <label style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer">
+          <input type="checkbox" id="chkUitnodiging" checked style="width:auto;min-height:auto;margin:0">
+          Stuur direct een uitnodiging per e-mail, zodat de medewerker zelf een wachtwoord kiest
+        </label>
+      </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <button type="submit" class="ok" id="btnMaakMedewerker">Medewerker aanmaken</button>
       </div>
@@ -455,6 +461,7 @@ function renderMedewerkersTabel() {
       '<td><b>' + esc(weergaveNaam) + '</b>' +
         (isZelf ? ' <span class="chip-ok">Jij</span>' : '') +
         (m.tijdelijkWachtwoord ? ' <span class="chip-slot">Tijdelijk WW</span>' : '') +
+        (m.uitnodigingVerstuurdOp ? ' <span class="chip">Uitgenodigd ' + esc(new Date(m.uitnodigingVerstuurdOp).toLocaleDateString('nl-NL')) + '</span>' : '') +
       '</td>' +
       '<td>' + esc(emailStr || '—') + '</td>' +
       '<td><select id="rol_' + idx + '" style="width:auto;min-width:155px;margin:0;min-height:34px;padding:4px 8px">' +
@@ -473,6 +480,7 @@ function renderMedewerkersTabel() {
       '</label></td>' +
       '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
         '<button type="button" class="pri sm" onclick="slaMedewerkerWijzigingOp(' + idx + ')">Opslaan</button>' +
+        '<button type="button" class="sm" onclick="stuurUitnodigingRij(' + idx + ')">Stuur uitnodiging</button>' +
         '<button type="button" class="bad sm" onclick="verwijderMedewerkerProfiel(\'' + esc(uid) + '\', \'' + esc(emailStr) + '\')">Verwijder profiel</button>' +
       '</td>' +
     '</tr>';
@@ -537,6 +545,8 @@ function maakMedewerkerAan(ev) {
   var wachtwoord = wwEl ? String(wwEl.value || '') : '';
   var rol = rolEl ? String(rolEl.value || 'tafel') : 'tafel';
   var baan = rol === 'klokker' && baanEl ? String(baanEl.value || '1') : null;
+  var chkUitnodigingEl = document.getElementById('chkUitnodiging');
+  var uitnodigenNaAanmaken = chkUitnodigingEl ? !!chkUitnodigingEl.checked : false;
 
   if (!naam || !email || !wachtwoord) {
     zetNieuwMwFeedback('Vul naam, e-mailadres en een tijdelijk wachtwoord in.', true);
@@ -605,6 +615,13 @@ function maakMedewerkerAan(ev) {
         if (btnEl) btnEl.disabled = false;
         zetNieuwMwFeedback('Account aangemaakt voor ' + naam + ' (' + email + ', rol: ' + rol + ').', false);
         toonToast('Medewerker aangemaakt');
+        if (uitnodigenNaAanmaken) {
+          stuurUitnodiging(uid, email).then(function(verstuurd) {
+            if (verstuurd) {
+              zetNieuwMwFeedback('Account aangemaakt voor ' + naam + ' (' + email + ', rol: ' + rol + '). Uitnodiging verstuurd: de medewerker kiest zelf een wachtwoord.', false);
+            }
+          });
+        }
       });
     })
     .catch(function(err) {
@@ -658,6 +675,47 @@ function slaMedewerkerWijzigingOp(idx) {
   }).catch(function(err) {
     toonToast('Fout bij opslaan: ' + (err && err.message ? err.message : ''));
   });
+}
+
+function vertaalUitnodigingFout(err) {
+  var code = err && err.code ? String(err.code) : '';
+  if (code === 'auth/user-not-found') return 'Er is geen Firebase-account met dit e-mailadres.';
+  if (code === 'auth/invalid-email') return 'Het e-mailadres is ongeldig.';
+  if (code === 'auth/too-many-requests') return 'Te veel pogingen. Probeer het over enkele minuten opnieuw.';
+  if (code === 'auth/network-request-failed') return 'Geen verbinding. Controleer het internet en probeer opnieuw.';
+  return 'Uitnodiging versturen mislukt' + (err && err.message ? ': ' + err.message : '.');
+}
+
+function stuurUitnodiging(uid, email) {
+  var adres = String(email || '').trim();
+  if (!adres) {
+    toonToast('Geen e-mailadres bekend voor deze medewerker');
+    return Promise.resolve(false);
+  }
+  if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function') {
+    toonToast('Authenticatie is nog niet geladen. Probeer het zo opnieuw.');
+    return Promise.resolve(false);
+  }
+  var auth = firebase.auth();
+  try { auth.languageCode = 'nl'; } catch (e) {}
+  return auth.sendPasswordResetEmail(adres).then(function() {
+    schrijfLogboekActie('UITNODIGING_VERSTUURD', { uid: uid || '', email: adres });
+    if (uid && db) {
+      db.ref('gebruikers/' + uid).update({ uitnodigingVerstuurdOp: new Date().toISOString() }).catch(function() {});
+    }
+    toonToast('Uitnodiging verstuurd naar ' + adres);
+    return true;
+  }).catch(function(err) {
+    toonToast(vertaalUitnodigingFout(err));
+    return false;
+  });
+}
+
+function stuurUitnodigingRij(idx) {
+  var item = medewerkersLijst[idx];
+  if (!item) return;
+  if (!window.confirm('Uitnodiging sturen naar ' + (item.email || 'dit adres') + '? De medewerker krijgt een e-mail om zelf een wachtwoord te kiezen.')) return;
+  stuurUitnodiging(item.uid, item.email);
 }
 
 function verwijderMedewerkerProfiel(uid, email) {
