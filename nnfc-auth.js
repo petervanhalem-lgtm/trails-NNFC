@@ -204,7 +204,7 @@
       return voegJaarToeAanPad("wedstrijdtafel.html", y);
     }
 
-    if (rol === "admin") {
+    if (rol === "beheer" || rol === "admin") {
       return voegJaarToeAanPad("beheer.html", y);
     }
 
@@ -413,5 +413,4 @@
     bewaakPagina: bewaakPagina,
     uitloggen: uitloggen
   };
-})(typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ? window : this));
-
+})(typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ?
