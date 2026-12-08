@@ -696,12 +696,13 @@ h3{font-size:20px;margin:0;font-weight:700}
     if (hoofd) hoofd.style.display = "block";
     if (info) {
       var rolLabel = prof.rol === "admin" ? "Beheer / Admin" : (prof.rol === "tafel" ? "Wedstrijdtafel" : (prof.rol === "klokker" ? ("Klokker Baan " + (prof.baan || "")) : prof.rol));
+      if (prof.rol === "beheer") rolLabel = "Beheer";
       info.innerHTML = "Ingelogd als <b>" + esc(prof.email || user.email || "") + "</b><br><span style='opacity:.9'>Rol: " + esc(rolLabel || "onbekend") + "</span>";
     }
 
     var linkBeheer = document.getElementById("linkBeheer");
     var navBeheer = document.querySelector('header.top a[href^="beheer.html"]');
-    var verbergBeheer = prof.rol !== "admin";
+    var verbergBeheer = prof.rol !== "admin" && prof.rol !== "beheer";
     if (linkBeheer) {
       var kaart = linkBeheer.closest("article.kaart");
       if (kaart) kaart.style.display = verbergBeheer ? "none" : "";

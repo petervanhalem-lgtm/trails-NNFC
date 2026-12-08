@@ -305,6 +305,41 @@
     } catch (e) {}
   }
 
+  function toonGeenToegang(reden, doelUrl) {
+    if (typeof document === "undefined" || !document.body) return;
+    var oud = document.getElementById("nnfcAuthOverlay");
+    if (oud && oud.parentNode) oud.parentNode.removeChild(oud);
+    var wrap = document.createElement("div");
+    wrap.id = "nnfcAuthOverlay";
+    wrap.style.cssText = "position:fixed;inset:0;z-index:9999;background:var(--bg,#EEF3F5);color:var(--ink,#0E2A3A);display:flex;align-items:center;justify-content:center;padding:16px;";
+    var box = document.createElement("div");
+    box.style.cssText = "width:100%;max-width:440px;background:var(--sf,#FFFFFF);border:2px solid var(--warn,#B45309);border-radius:16px;padding:22px;";
+    var h = document.createElement("h1");
+    h.style.cssText = "margin:0 0 8px;font-size:22px";
+    h.textContent = "NNFC Trials \u2013 Geen toegang";
+    var p = document.createElement("p");
+    p.style.cssText = "margin:0 0 16px;font-size:15px";
+    p.textContent = reden;
+    var rij = document.createElement("div");
+    rij.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+    if (doelUrl) {
+      var l = document.createElement("a");
+      l.href = doelUrl;
+      l.textContent = "Naar mijn scherm";
+      l.style.cssText = "flex:1;min-width:160px;min-height:42px;padding:8px 14px;border-radius:10px;background:var(--ac,#0B6E8F);color:var(--acink,#FFFFFF);text-decoration:none;font-weight:700;display:inline-flex;align-items:center;justify-content:center";
+      rij.appendChild(l);
+    }
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "Uitloggen";
+    b.style.cssText = "min-height:42px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--ln,#C3D3DB);background:var(--sf,#FFFFFF);color:var(--ink,#0E2A3A);font:inherit;font-weight:700;cursor:pointer";
+    b.addEventListener("click", function () { uitloggen(); });
+    rij.appendChild(b);
+    box.appendChild(h); box.appendChild(p); box.appendChild(rij);
+    wrap.appendChild(box);
+    document.body.appendChild(wrap);
+  }
+
   function verwerkAuthGebruiker(user, opties, callback) {
     var opts = (opties && typeof opties === "object") ? opties : {};
     var jaar = leesJaarUitUrlOfOpslag(opts.jaar);
@@ -324,9 +359,29 @@
     leesGebruikersProfiel(user.uid, user.email).then(function (profiel) {
       if (!profiel || !profiel.rol || profiel.actief === false) {
         if (typeof callback === "function") {
-          callback(user, profiel);
+          callback(null, null);
         }
+        toonGeenToegang(
+          (profiel && profiel.actief === false)
+            ? "Dit account is niet actief."
+            : "Dit account heeft nog geen rol in NNFC Trials. Neem contact op met de beheerder.",
+          ""
+        );
         return;
+      }
+
+      if (profiel.rol === "klokker" && opts.vereisteBaan) {
+        if (!profiel.baan) {
+          if (typeof callback === "function") { callback(null, null); }
+          toonGeenToegang("Jouw klokkersaccount is nog niet aan een baan gekoppeld.", "");
+          return;
+        }
+        if (String(profiel.baan) !== String(opts.vereisteBaan)) {
+          try {
+            if (global.location) { global.location.href = standaardUrlVoorProfiel(profiel, jaar); }
+          } catch (e) {}
+          return;
+        }
       }
 
       if (vereisteRol && !rolHeeftToegang(profiel.rol, vereisteRol)) {

@@ -1337,9 +1337,11 @@ function pasToegangOpBeheerToe(user, prof) {
   if (info) {
     var rolLabel = prof.rol === 'admin'
       ? 'Beheer / Admin'
-      : (prof.rol === 'tafel'
-          ? 'Wedstrijdtafel'
-          : (prof.rol === 'klokker' ? ('Klokker Baan ' + (prof.baan || '')) : prof.rol));
+      : (prof.rol === 'beheer'
+          ? 'Beheer'
+          : (prof.rol === 'tafel'
+              ? 'Wedstrijdtafel'
+              : (prof.rol === 'klokker' ? ('Klokker Baan ' + (prof.baan || '')) : prof.rol)));
     info.innerHTML = 'Ingelogd als <b>' + esc(prof.email || user.email || '') + '</b><br><span style="opacity:.85">Rol: ' + esc(rolLabel || 'onbekend') + '</span>';
   }
   if (!_beheerGestart) {
@@ -1475,7 +1477,7 @@ function maakWedstrijdtafelAccountAan(ev) {
 }
 
 if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === 'function') {
-  window.NNFCAuth.bewaakPagina({ vereisteRol: 'admin', jaar: jaar }, function(user, prof) {
+  window.NNFCAuth.bewaakPagina({ vereisteRol: 'beheer', jaar: jaar }, function(user, prof) {
     pasToegangOpBeheerToe(user, prof);
   });
 } else {

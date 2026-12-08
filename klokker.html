@@ -669,7 +669,7 @@ function pasToegangOpKlokkerToe(user, prof) {
 }
 
 if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === "function") {
-  window.NNFCAuth.bewaakPagina({ vereisteRol: '', jaar: JAAR }, function(user, prof) {
+  window.NNFCAuth.bewaakPagina({ vereisteRol: 'klokker', vereisteBaan: BAAN_NR, jaar: JAAR }, function(user, prof) {
     pasToegangOpKlokkerToe(user, prof);
   });
 } else {
