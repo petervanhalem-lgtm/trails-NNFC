@@ -116,12 +116,13 @@ tbody tr:hover{background:var(--soft)}
       </div>
     </div>
     <div class="top-r" role="navigation" aria-label="Hoofdnavigatie">
-      <div id="gebruikerInfoTafel" class="gebruiker-badge"></div>
+      <div id="gebruikerInfoTafel" class="gebruiker-badge">Ingelogd als —<br><span style="opacity:.85">Rol: —</span></div>
       <select id="selJaar" onchange="wisselJaar()" aria-label="Selecteer wedstrijdjaar"></select>
-      <a href="beheer.html" class="btn-link">Beheer / Admin</a>
-      <a href="index.html" class="btn-link">Startscherm</a>
-      <a href="wedstrijdtafel.html" class="btn-link active" aria-current="page">Wedstrijdtafel</a>
-      <a href="banen.html" class="btn-link">Banen / Klokkers</a>
+      <a href="admin.html" class="btn-link" data-nav="admin">Admin</a>
+      <a href="beheer.html" class="btn-link" data-nav="beheer">Beheer</a>
+      <a href="index.html" class="btn-link" data-nav="startscherm">Startscherm</a>
+      <a href="wedstrijdtafel.html" class="btn-link active" aria-current="page" data-nav="wedstrijdtafel">Wedstrijdtafel</a>
+      <a href="banen.html" class="btn-link" data-nav="banen">Banen / Klokkers</a>
       <span class="top-sep" aria-hidden="true"></span>
       <button type="button" id="btnVervers" onclick="verversNu()">Ververs</button>
       <button type="button" id="btnUitloggen" onclick="window.NNFCAuth && window.NNFCAuth.uitloggen()">Uitloggen</button>
@@ -400,6 +401,18 @@ tbody tr:hover{background:var(--soft)}
 
   var jaar = selJaarEl.value;
   bewaarJaarInUrl(jaar, false);
+
+  function pasNavigatieRolAan(rol) {
+    var r = String(rol || "").toLowerCase().trim();
+    var adminLink = document.querySelector('a.btn-link[data-nav="admin"]');
+    var beheerLink = document.querySelector('a.btn-link[data-nav="beheer"]');
+    if (adminLink) {
+      adminLink.style.display = r === "admin" ? "inline-flex" : "none";
+    }
+    if (beheerLink) {
+      beheerLink.style.display = (r === "admin" || r === "beheer") ? "inline-flex" : "none";
+    }
+  }
 
   function zetJaarLabels(yStr) {
     var lbl = document.getElementById("lblJaar");
@@ -1991,14 +2004,17 @@ tbody tr:hover{background:var(--soft)}
       return;
     }
     if (inhoud) inhoud.style.display = "block";
+    var rolLabel = prof.rol === "admin"
+      ? "Beheer / Admin"
+      : (prof.rol === "beheer"
+          ? "Beheer"
+          : (prof.rol === "tafel"
+              ? "Wedstrijdtafel"
+              : (prof.rol === "klokker" ? ("Klokker Baan " + (prof.baan || "")) : prof.rol)));
     if (info) {
-      var rolLabel = prof.rol === "admin"
-        ? "Beheer / Admin"
-        : (prof.rol === "tafel"
-            ? "Wedstrijdtafel"
-            : (prof.rol === "klokker" ? ("Klokker Baan " + (prof.baan || "")) : prof.rol));
       info.innerHTML = "Ingelogd als <b>" + esc(prof.email || user.email || "") + '</b><br><span style="opacity:.85">Rol: ' + esc(rolLabel || "onbekend") + "</span>";
     }
+    pasNavigatieRolAan(prof.rol);
     if (!_tafelGestart) {
       _tafelGestart = true;
       initFirebase();
