@@ -204,11 +204,23 @@
       return voegJaarToeAanPad("wedstrijdtafel.html", y);
     }
 
-    if (rol === "admin") {
+    if (rol === "beheer" || rol === "admin") {
       return voegJaarToeAanPad("beheer.html", y);
     }
 
     return voegJaarToeAanPad("index.html", y);
+  }
+
+  function rolHeeftToegang(rol, vereisteRol) {
+    var r = String(rol || "").toLowerCase().trim();
+    var req = String(vereisteRol || "").toLowerCase().trim();
+
+    if (!r) return false;
+    if (!req) return true;
+    if (r === "admin") return true;
+    if (r === "beheer") return req !== "admin";
+    if (r === "tafel") return req !== "admin" && req !== "beheer";
+    return r === req;
   }
 
   function normaliseerProfiel(uid, email, ruw) {
@@ -317,10 +329,15 @@
         return;
       }
 
-      if (vereisteRol && profiel.rol !== vereisteRol && profiel.rol !== "admin") {
+      if (vereisteRol && !rolHeeftToegang(profiel.rol, vereisteRol)) {
         try {
           if (global.location) {
-            global.location.href = standaardUrlVoorProfiel(profiel, jaar);
+            var doel = standaardUrlVoorProfiel(profiel, jaar);
+            var huidigBestand = String(global.location.pathname || "").split("/").pop();
+            var doelBestand = String(doel || "").split("?")[0].split("/").pop();
+            if (doelBestand && huidigBestand !== doelBestand) {
+              global.location.href = doel;
+            }
           }
         } catch (e) {}
         return;
@@ -414,4 +431,3 @@
     uitloggen: uitloggen
   };
 })(typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ? window : this));
-
