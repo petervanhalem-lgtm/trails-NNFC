@@ -413,4 +413,4 @@
     bewaakPagina: bewaakPagina,
     uitloggen: uitloggen
   };
-})(typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ?
+})(typeof globalThis !== "undefined" ? globalThis : (typeof window !== "undefined" ? window : this));
