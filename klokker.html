@@ -442,7 +442,7 @@ function render() {
   if (!isBaanCodeGeldig()) {
     h += '<div class="box"><h2>Baan ' + esc(BAAN_NR) + ' (' + esc(JAAR) + ') – Pincode vereist</h2>' +
       '<p class="sub" style="margin-bottom:8px">De pincode ontbreekt of is vervallen. Vul de geldige pincode in om verder te gaan.</p>' +
-      '<input type="tel" id="klokkerPinInput" maxlength="4" value="' + esc(ingevoerdeBaanCode) + '" placeholder="4-cijferige pincode">' +
+      '<input type="tel" id="klokkerPinInput" maxlength="6" value="' + esc(ingevoerdeBaanCode) + '" placeholder="6-cijferige pincode">' +
       '<div class="row"><button type="button" class="pri" data-a="checkpin">Controleer code</button>' + (staffModus ? '<a href="banen.html?jaar=' + encodeURIComponent(JAAR) + '&baan=' + encodeURIComponent(BAAN_NR) + '" class="btn-link">Naar Banen</a>' : '') + '</div></div>';
     document.getElementById('app').innerHTML = h;
     return;
