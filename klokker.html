@@ -228,16 +228,6 @@ function initFirebase() {
         render();
       });
 
-      db.ref('wedstrijd/klokker_codes_' + JAAR + '/baan_' + BAAN_NR).on('value', function(snap) {
-        var cVal = snap.val();
-        if (cVal && typeof cVal.code === 'string' && /^\d{4}$/.test(cVal.code.trim())) {
-          actieveBaanCode = cVal.code.trim();
-        } else {
-          actieveBaanCode = '';
-        }
-        render();
-      });
-
       flushOutbox();
     }
   } catch (e) {}
@@ -299,7 +289,7 @@ function enqueue(padNaam, data) {
 
 async function flushOutbox() {
   renderSyncBadge(outbox.length);
-  if (sending || !outbox.length || !db || !navigator.onLine) return;
+  if (sending || !outbox.length || !db || !navigator.onLine || !isBaanCodeGeldig()) return;
 
   sending = true;
   var item = outbox[0];
@@ -311,11 +301,12 @@ async function flushOutbox() {
     flushOutbox();
   } catch (e) {
     sending = false;
+    if (isGeweigerd(e)) trekToegangIn();
   }
 }
 
 function pushStatus() {
-  if (!db || !navigator.onLine) return;
+  if (!db || !navigator.onLine || !isBaanCodeGeldig()) return;
   var o = S.ox[S.ex];
   var rel = S.ex === 'BREVET' ? DOGS.filter(isBrevetHond) : DOGS;
   var cd = dog(o.q.slice(0, 1).pop());
@@ -326,7 +317,7 @@ function pushStatus() {
     klaar: Object.keys(o.res).length,
     totaal: rel.length,
     nuHond: cd ? ('#' + cd.nr + ' ' + cd.roep) : 'Klaar'
-  });
+  }).catch(function(e) { if (isGeweigerd(e)) trekToegangIn(); });
 }
 
 function renderSyncBadge(count) {
@@ -339,10 +330,44 @@ function renderSyncBadge(count) {
 window.addEventListener('online', flushOutbox);
 setInterval(flushOutbox, 5000);
 
+// v6: de pincode wordt NIET meer in de browser vergeleken. De server (Firebase-regels)
+// bepaalt of deze telefoon een geldige sessie heeft. Nieuwe code = oude sessie direct ongeldig.
+var sessieOk = false;      // pincode door de server geaccepteerd
+var staffModus = false;    // ingelogd als tafel/beheer/admin (geen pincode nodig)
+var _auth = null;
+
 function isBaanCodeGeldig() {
-  if (!actieveBaanCode) return true;
-  if (!ingevoerdeBaanCode) return false;
-  return ingevoerdeBaanCode === actieveBaanCode;
+  return staffModus || sessieOk;
+}
+
+function trekToegangIn() {
+  if (staffModus || !sessieOk) return;
+  sessieOk = false;
+  try { if (db) db.goOffline(); } catch (e) {}
+  zetMelding('Deze pincode is vervallen. Vraag de nieuwe pincode of link aan de wedstrijdtafel.');
+  render();
+}
+
+function isGeweigerd(e) {
+  return e && (e.code === 'PERMISSION_DENIED' || /permission_denied/i.test(String(e.message || '')));
+}
+
+function claimSessie(pin) {
+  pin = String(pin || '').trim();
+  if (!/^\d{4,8}$/.test(pin) || !_auth || !_auth.currentUser) return Promise.resolve(false);
+  var d = firebase.database();
+  try { d.goOnline(); } catch (e) {}
+  var pad = 'wedstrijd/klokker_sessies_' + JAAR + '/baan_' + BAAN_NR + '/' + _auth.currentUser.uid;
+  var schrijf = d.ref(pad).set(pin).then(function() { return true; }, function(e) { return isGeweigerd(e) ? false : true; });
+  var timeout = new Promise(function(res) { setTimeout(function() { res(true); }, 8000); }); // offline: wachtrij werkt, server controleert later
+  return Promise.race([schrijf, timeout]).then(function(ok) {
+    if (!ok) return false;
+    sessieOk = true;
+    ingevoerdeBaanCode = pin;
+    if (!firebaseInitialized) { initFirebase(); }
+    flushOutbox();
+    return true;
+  });
 }
 
 function isJaarVergrendeld() {
@@ -521,6 +546,9 @@ document.getElementById('app').addEventListener('click', function(e) {
   var a = b.dataset.a, v = b.dataset.v, o = S.ox[S.ex];
 
   if (a === 'uitloggen') {
+    if (!staffModus) {
+      try { if (_auth) { _auth.signOut().then(function() { location.href = 'klokker.html?jaar=' + encodeURIComponent(JAAR) + '&baan=' + encodeURIComponent(BAAN_NR); }); return; } } catch (e) {}
+    }
     if (window.NNFCAuth && typeof window.NNFCAuth.uitloggen === 'function') {
       window.NNFCAuth.uitloggen();
     }
@@ -529,13 +557,11 @@ document.getElementById('app').addEventListener('click', function(e) {
 
   if (a === 'checkpin') {
     var pinEl = document.getElementById('klokkerPinInput');
-    ingevoerdeBaanCode = pinEl ? String(pinEl.value || '').trim() : '';
-    if (!isBaanCodeGeldig()) {
-      zetMelding('Ongeldige of vervallen pincode voor Baan ' + BAAN_NR + '.');
-    } else {
-      wisMelding();
-    }
-    render();
+    var ingetypt = pinEl ? String(pinEl.value || '').trim() : '';
+    claimSessie(ingetypt).then(function(ok) {
+      if (ok) { wisMelding(); } else { zetMelding('Ongeldige of vervallen pincode voor Baan ' + BAAN_NR + '.'); }
+      render();
+    });
     return;
   }
 
@@ -668,18 +694,62 @@ function pasToegangOpKlokkerToe(user, prof) {
   }
 }
 
-if (window.NNFCAuth && typeof window.NNFCAuth.bewaakPagina === "function") {
-  window.NNFCAuth.bewaakPagina({ vereisteRol: 'klokker', vereisteBaan: BAAN_NR, jaar: JAAR }, function(user, prof) {
-    pasToegangOpKlokkerToe(user, prof);
+// v6 start: klokkers gebruiken link + pincode (anoniem Firebase-account, server controleert de pincode);
+// tafel/beheer/admin loggen gewoon in en hebben geen pincode nodig.
+function startKlokker() {
+  var appEl = document.getElementById('app');
+  function toonApp() { if (appEl) appEl.style.display = 'block'; }
+  var wacht = (window.NNFCAuth && typeof window.NNFCAuth.laadFirebaseAuthSdk === 'function')
+    ? window.NNFCAuth.laadFirebaseAuthSdk() : Promise.reject(new Error('Auth niet beschikbaar'));
+  wacht.then(function(auth) {
+    _auth = auth;
+    var gestart = false;
+    auth.onAuthStateChanged(function(user) {
+      if (!user) {
+        auth.signInAnonymously().catch(function() {
+          toonApp();
+          zetMelding('Kan geen verbinding maken. Controleer internet en laad de pagina opnieuw.');
+          render();
+        });
+        return;
+      }
+      if (gestart) return;
+      gestart = true;
+      if (!user.isAnonymous) {
+        // personeel met account
+        window.NNFCAuth.bewaakPagina({ vereisteRol: 'tafel', jaar: JAAR }, function(u, prof) {
+          if (!u || !prof) return;
+          staffModus = true;
+          pasToegangOpKlokkerToe(u, prof);
+        });
+        return;
+      }
+      _huidigeGebruikerInfo = 'Klokker · <b>Baan ' + esc(BAAN_NR) + '</b>';
+      toonApp();
+      _klokkerGestart = true;
+      render();
+      if (ingevoerdeBaanCode) {
+        claimSessie(ingevoerdeBaanCode).then(function(ok) {
+          if (!ok) zetMelding('Ongeldige of vervallen pincode voor Baan ' + BAAN_NR + '.');
+          render();
+        });
+      }
+      // hartslag: ontdekt binnen ~10 sec dat de code is vervangen
+      setInterval(function() {
+        if (!sessieOk || !db || !navigator.onLine) return;
+        db.ref('wedstrijd/banen_status_' + JAAR + '/baan_' + BAAN_NR + '/hartslag')
+          .set(firebase.database.ServerValue.TIMESTAMP)
+          .catch(function(e) { if (isGeweigerd(e)) trekToegangIn(); });
+      }, 10000);
+    });
+  }).catch(function() {
+    var el = document.getElementById('app');
+    if (el) el.style.display = 'block';
+    zetMelding('Inloggen niet mogelijk. Laad de pagina opnieuw.');
+    render();
   });
-} else {
-  var appFallback = document.getElementById('app');
-  if (appFallback) appFallback.style.display = 'block';
-  _klokkerGestart = true;
-  initFirebase();
-  render();
-  flushOutbox();
 }
+startKlokker();
 
 if (window.NNFCJaarNav && typeof window.NNFCJaarNav.installeerTerugEnSyncListeners === "function") {
   window.NNFCJaarNav.werkLinksBij(JAAR);
