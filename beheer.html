@@ -1978,6 +1978,74 @@ function renderDeel2() {
   '</div>';
 }
 
+/* ===== Overzichten in Deel 3: deelnemers per brevet en per district ===== */
+var DISTRICT_AFKORTING = { 'Betuwe': 'Bet', 'Bollenstreek': 'Bol', 'Den Haag': 'DH', 'Rotterdam': 'RD', 'Noord': 'N', 'Limburg': 'Lim' };
+var BREVET_OMSCHRIJVING = { 'Jeugdbrevet': 'basis 30 meter', 'Brevet A': 'basis 50 meter', 'Brevet B': 'drenkeling', 'Brevet C': 'lege boot', 'Brevet D': 'van boot naar boot', 'Brevet E': 'peddel naar de boot', 'Seaman Brevet': 'pop achter de boot' };
+
+function sorteerOpNaam(lijst) {
+  return lijst.slice().sort(function(a, b) { return String(a.roepnaam).localeCompare(String(b.roepnaam), 'nl'); });
+}
+
+function overzichtPerBrevetHtml() {
+  var kolommen = BREVETTEN_OPTIES.filter(function(b) { return b !== 'Geen'; });
+  var groepen = {};
+  kolommen.forEach(function(b) { groepen[b] = []; });
+  deelnemers.forEach(function(h) { if (groepen[h.opvolgendBrevet]) groepen[h.opvolgendBrevet].push(h); });
+  var maxRijen = 0;
+  kolommen.forEach(function(b) { groepen[b] = sorteerOpNaam(groepen[b]); maxRijen = Math.max(maxRijen, groepen[b].length); });
+  var kop = kolommen.map(function(b) {
+    var label = b === 'Jeugdbrevet' ? 'Jeugd' : (b === 'Seaman Brevet' ? 'SEAMAN' : b.replace('Brevet ', ''));
+    var licht = (b === 'Jeugdbrevet' || b === 'Brevet A');
+    return '<th style="background:' + (licht ? '#d5f0cf' : '#3a9a2a') + ';color:' + (licht ? '#1c3a17' : '#fff') + ';text-align:center;padding:6px 8px">' + esc(label) +
+      '<div style="font-weight:500;font-size:12px">' + esc(BREVET_OMSCHRIJVING[b] || '') + '</div></th>';
+  }).join('');
+  var rijen = '';
+  for (var i = 0; i < maxRijen; i++) {
+    rijen += '<tr>' + kolommen.map(function(b) {
+      var h = groepen[b][i];
+      if (!h) return '<td style="border:1px solid var(--ln);padding:3px 8px"></td>';
+      var ab = DISTRICT_AFKORTING[h.district] || '';
+      return '<td style="border:1px solid var(--ln);padding:3px 8px;white-space:nowrap">' + esc(h.roepnaam) +
+        (ab ? ' <span class="sub" style="font-size:11px">' + ab + '</span>' : '') + '</td>';
+    }).join('') + '</tr>';
+  }
+  var tel = '<tr>' + kolommen.map(function(b) { return '<td style="padding:6px 8px;text-align:center;font-weight:700">' + groepen[b].length + '</td>'; }).join('') + '</tr>';
+  return '<div class="kaart" style="margin:14px 0">' +
+    '<h3>Overzicht: wie gaat voor welk brevet</h3>' +
+    '<div class="sub" style="margin-bottom:8px">Per hond het brevet waarvoor hij of zij dit jaar mag opgaan ("minimaal volgend brevet"), met het district erachter.</div>' +
+    (deelnemers.length ? '<div class="table-wrap"><table style="border-collapse:collapse"><thead><tr>' + kop + '</tr></thead><tbody>' + rijen + tel + '</tbody></table></div>' : '<div class="sub">Nog geen deelnemers.</div>') +
+  '</div>';
+}
+
+function overzichtPerDistrictHtml() {
+  var kolommen = DISTRICTEN_OPTIES.slice();
+  var groepen = {};
+  kolommen.forEach(function(d) { groepen[d] = []; });
+  groepen['Geen district'] = [];
+  deelnemers.forEach(function(h) { (groepen[h.district] || groepen['Geen district']).push(h); });
+  var cols = kolommen.slice();
+  if (groepen['Geen district'].length) cols.push('Geen district');
+  var maxRijen = 0;
+  cols.forEach(function(d) { groepen[d] = sorteerOpNaam(groepen[d]); maxRijen = Math.max(maxRijen, groepen[d].length); });
+  var kop = cols.map(function(d) {
+    return '<th title="' + esc(d) + '" style="background:#1788c9;color:#fff;text-align:center;padding:6px 8px">' + esc(DISTRICT_AFKORTING[d] || d) + '</th>';
+  }).join('');
+  var rijen = '';
+  for (var i = 0; i < maxRijen; i++) {
+    rijen += '<tr>' + cols.map(function(d) {
+      var h = groepen[d][i];
+      return h ? '<td style="background:#fff9a8;color:#222;border:1px solid #d9d27a;padding:3px 8px;white-space:nowrap">' + esc(h.roepnaam) + '</td>'
+               : '<td style="padding:3px 8px"></td>';
+    }).join('') + '</tr>';
+  }
+  var tel = '<tr>' + cols.map(function(d) { return '<td style="padding:6px 8px;text-align:center;font-weight:700">' + groepen[d].length + '</td>'; }).join('') + '</tr>';
+  return '<div class="kaart" style="margin:14px 0">' +
+    '<h3>Overzicht: deelnemers per district</h3>' +
+    '<div class="sub" style="margin-bottom:8px">Bet = Betuwe · Bol = Bollenstreek · DH = Den Haag · RD = Rotterdam · N = Noord · Lim = Limburg. Totaal: ' + deelnemers.length + ' honden.</div>' +
+    (deelnemers.length ? '<div class="table-wrap"><table style="border-collapse:collapse"><thead><tr>' + kop + '</tr></thead><tbody>' + rijen + tel + '</tbody></table></div>' : '<div class="sub">Nog geen deelnemers.</div>') +
+  '</div>';
+}
+
 function renderDeel3() {
   return '<div class="box">' +
     '<div class="box-head">' +
@@ -1998,6 +2066,8 @@ function renderDeel3() {
         '</div>';
       }).join('') +
     '</div>' +
+    overzichtPerBrevetHtml() +
+    overzichtPerDistrictHtml() +
     '<div class="grid3">' +
       '<div class="kaart"><label>Bijlage 1</label><input type="text" value="' + esc(baanIndeling.bijlagen.b1 || '') + '" placeholder="Bijlage 1..." onchange="wijzigBijlage(\x27b1\x27,this.value)"></div>' +
       '<div class="kaart"><label>Bijlage 2</label><input type="text" value="' + esc(baanIndeling.bijlagen.b2 || '') + '" placeholder="Bijlage 2..." onchange="wijzigBijlage(\x27b2\x27,this.value)"></div>' +
