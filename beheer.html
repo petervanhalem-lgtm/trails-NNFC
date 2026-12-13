@@ -34,18 +34,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow Semi Con
 .top-sep{width:10px;flex:none}
 .gebruiker-badge{font-size:13px;line-height:1.25;text-align:right;background:var(--sf2);border:1.5px solid var(--ln);border-radius:10px;padding:5px 11px;color:var(--ink)}
 
-button,.btn-link{font:inherit;color:inherit;border:1.5px solid var(--ln);background:var(--sf);border-radius:10px;min-height:40px;padding:6px 13px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
+button,.btn-link{font:inherit;color:inherit;border:1.5px solid var(--ln);background:var(--sf);border-radius:10px;min-height:38px;padding:5px 10px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
 button:hover,.btn-link:hover{background:var(--sf2)}
 .pri{background:var(--ac)!important;border-color:var(--ac)!important;color:var(--acink)!important}
 .ok{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
 .bad{border-color:var(--bad)!important;color:var(--bad)!important;min-height:36px;padding:4px 10px}
-.sm{min-height:36px;padding:4px 10px;font-size:15px}
+.sm{min-height:34px;padding:3px 8px;font-size:14px}
 
 /* TWEEDE BALK MET DELEN 1 T/M 5 */
-.parts-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px;background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:10px}
+.parts-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px;background:var(--sf);border:2px solid var(--ln);border-radius:16px;padding:10px}
 @media(max-width:1120px){.parts-bar{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:620px){.parts-bar{grid-template-columns:repeat(2,1fr)}}
-.part-btn{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:10px 12px;border-radius:11px;background:var(--sf2);border:1.5px solid var(--ln);min-height:72px;height:auto;line-height:1.2}
+.part-btn{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:8px 10px;border-radius:11px;background:var(--sf2);border:1.5px solid var(--ln);min-height:64px;height:auto;line-height:1.2}
 .part-btn .deel{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:4px}
 .part-btn .naam{font-size:15px;font-weight:700;color:var(--ink)}
 .part-btn.on{background:var(--ac)!important;border-color:var(--ac)!important}
@@ -128,10 +128,14 @@ tbody tr:hover{background:var(--soft)}
     </div>
   </header>
 
-  <nav class="parts-bar" aria-label="Beheer delen 1 tot en met 5">
+  <nav class="parts-bar" aria-label="Beheer delen 1 tot en met 5, inclusief 1B">
     <button type="button" id="partBtn1" class="part-btn on" onclick="kiesDeel(1)">
       <span class="deel">DEEL 1 · BASIS</span>
       <span class="naam">Importeren (Excel / CSV)</span>
+    </button>
+    <button type="button" id="partBtn1B" class="part-btn" onclick="kiesDeel('1B')">
+      <span class="deel">DEEL 1B · AANMELDEN</span>
+      <span class="naam">Aanmelding verwerken</span>
     </button>
     <button type="button" id="partBtn2" class="part-btn" onclick="kiesDeel(2)">
       <span class="deel">DEEL 2</span>
@@ -226,10 +230,27 @@ var DISTRICT_MAPPING = {
   "limburg": "Limburg",
   "baywatch limburg": "Limburg",
   "noord": "Noord",
+  "de betuwe": "Betuwe",
+  "regio bollenstreek": "Bollenstreek",
+  "baywatch": "Limburg",
+  "regio rotterdam": "Rotterdam",
+  "regio den haag": "Den Haag",
   "noord-nederland": "Noord",
   "regio noord": "Noord",
   "rotterdam": "Rotterdam"
 };
+
+// Vertaalt klassenamen uit het Excelbestand (Sen, Senior, Special, ...) naar de klassen van de app.
+function normaliseerKlasseNaam(raw) {
+  var t = String(raw == null ? '' : raw).toLowerCase().trim();
+  var exact = KLASSEN_OPTIES.find(function(k) { return k.toLowerCase() === t; });
+  if (exact) return exact;
+  if (t.indexOf('jeugd') === 0 || t.indexOf('junior') === 0) return 'Jeugd';
+  if (t.indexOf('sen') === 0 || t.indexOf('veteran') === 0) return 'Veteranen';
+  if (t.indexOf('special') === 0) return 'Specials';
+  if (t.indexOf('stamboomloos') === 0) return 'Stamboomloos';
+  return 'Open';
+}
 
 function normaliseerDistrict(val) {
   var s = String(val == null ? '' : val).trim();
@@ -238,7 +259,11 @@ function normaliseerDistrict(val) {
   if (exact) return exact;
   var mapped = DISTRICT_MAPPING[s.toLowerCase()];
   if (mapped) return mapped;
-  return '';
+  var l = s.toLowerCase(), gevonden = [];
+  [['betuwe', 'Betuwe'], ['bollen', 'Bollenstreek'], ['haag', 'Den Haag'], ['limburg', 'Limburg'], ['baywatch', 'Limburg'], ['noord', 'Noord'], ['rotterdam', 'Rotterdam']].forEach(function(p) {
+    if (l.indexOf(p[0]) !== -1 && gevonden.indexOf(p[1]) === -1) gevonden.push(p[1]);
+  });
+  return gevonden.length === 1 ? gevonden[0] : '';
 }
 
 var BREVETTEN_OPTIES = (window.NNFCRekenen && Array.isArray(window.NNFCRekenen.BREVET_VOLGORDE))
@@ -413,10 +438,10 @@ var formState = {
 
 function kiesDeel(nr) {
   actiefDeel = nr;
-  for (var i = 1; i <= 5; i++) {
+  [1, '1B', 2, 3, 4, 5].forEach(function(i) {
     var btn = document.getElementById('partBtn' + i);
     if (btn) btn.classList.toggle('on', actiefDeel === i);
-  }
+  });
   render();
 }
 
@@ -529,7 +554,7 @@ function normaliseerDeelnemer(h, fallbackId) {
     kcm: String(h.kcm || 'GEEN'),
     drijfvest: parseBoolWaarde(h.drijfvest),
     buitenMededinging: !!h.buitenMededinging,
-    baan: String(h.baan || '1'),
+    baan: (h.baan === '' ? '' : String(h.baan || '1')),
     aanwezig: !!h.aanwezig,
     betaald: h.betaald !== false
   };
@@ -653,7 +678,7 @@ function lotGroepen() {
 function telGelijkeBuren() {
   var groepen = lotGroepen(), aantal = 0;
   Object.keys(groepen).forEach(function(k) {
-    var rij = groepen[k].slice().sort(function(a, b) { return (a.startnummer || 0) - (b.startnummer || 0); });
+    var rij = groepen[k].filter(function(x) { return x.startnummer != null; }).sort(function(a, b) { return (a.startnummer || 0) - (b.startnummer || 0); });
     for (var i = 1; i < rij.length; i++) {
       if ((rij[i].geslacht === 'Teef') === (rij[i - 1].geslacht === 'Teef')) aantal++;
     }
@@ -668,8 +693,17 @@ function lootStartvolgorde() {
 
   var bezet = new Set();
   deelnemers.forEach(function(h) { var n = parseInt(h.startnummer, 10); if (!isNaN(n)) bezet.add(n); });
-  var oud = {};
-  deelnemers.forEach(function(h) { oud[h.id] = h.startnummer; });
+  var oud = {}, oudBaan = {}, zonderBaanIndeling = 0;
+  deelnemers.forEach(function(h) { oud[h.id] = h.startnummer; oudBaan[h.id] = h.baan; });
+  deelnemers.forEach(function(h) {
+    if (h.baan === '' || h.baan == null) {
+      var b = ['1','2','3','4','5'].find(function(x) {
+        return ((baanIndeling.banen && baanIndeling.banen[x]) || []).indexOf(h.klasse) !== -1;
+      });
+      if (!b) zonderBaanIndeling++;
+      h.baan = b || '1';
+    }
+  });
 
   var groepen = lotGroepen();
   Object.keys(groepen).forEach(function(k) {
@@ -682,19 +716,21 @@ function lootStartvolgorde() {
     pool.sort(function(a, b) { return a - b; });
     var klasse = honden[0].klasse || 'Open';
     var cfg = KLASSE_RANGES[klasse] || KLASSE_RANGES['Open'];
-    var kandidaat = pool.length ? pool[pool.length - 1] : cfg.start - 1;
+    var kandidaat = cfg.start - 1;
     while (pool.length < honden.length) {
       kandidaat++;
+      if (kandidaat > cfg.end && kandidaat < cfg.bufferStart) kandidaat = cfg.bufferStart;
       if (!bezet.has(kandidaat)) { pool.push(kandidaat); bezet.add(kandidaat); }
     }
+    pool.sort(function(a, b) { return a - b; });
     var nieuweVolgorde = wisselendeVolgorde(honden);
     nieuweVolgorde.forEach(function(h, i) { h.startnummer = pool[i]; });
   });
 
-  laatsteLoting = { tijd: new Date().toISOString(), jaar: String(jaar), oud: oud };
+  laatsteLoting = { tijd: new Date().toISOString(), jaar: String(jaar), oud: oud, oudBaan: oudBaan };
   try { localStorage.setItem('nnfc_laatste_loting_' + jaar, JSON.stringify(laatsteLoting)); } catch (e) {}
   schrijfLogboekActie('LOTING_STARTVOLGORDE', { honden: deelnemers.length, groepen: Object.keys(groepen).length });
-  bewaarDeelnemers('Startvolgorde geloot (' + telGelijkeBuren() + ' keer twee gelijke geslachten achter elkaar)');
+  bewaarDeelnemers('Startvolgorde geloot (' + telGelijkeBuren() + ' keer twee gelijke geslachten achter elkaar)' + (zonderBaanIndeling ? ' · ' + zonderBaanIndeling + ' hond(en) zonder klasse-baan staan op baan 1' : ''));
 }
 
 function maakLotingOngedaan() {
@@ -703,7 +739,8 @@ function maakLotingOngedaan() {
   if (!ll) { toonToast('Geen loting om terug te draaien'); return; }
   if (!confirm('De startnummers van de laatste loting worden teruggezet. Doorgaan?')) return;
   var oud = ll.oud || {};
-  deelnemers.forEach(function(h) { if (oud[h.id] !== undefined) h.startnummer = oud[h.id]; });
+  var oudB = ll.oudBaan || {};
+  deelnemers.forEach(function(h) { if (oud[h.id] !== undefined) h.startnummer = oud[h.id]; if (oudB[h.id] !== undefined) h.baan = oudB[h.id]; });
   laatsteLoting = null;
   try { localStorage.removeItem('nnfc_laatste_loting_' + jaar); } catch (e) {}
   schrijfLogboekActie('LOTING_TERUGGEDRAAID', {});
@@ -995,7 +1032,7 @@ function schoonRegisterRecord(r) {
     roepnaam: tekst(r.roepnaam),
     stamboom: tekst(r.stamboom),
     nhsb: tekst(r.nhsb),
-    geboortedatum: normDatum(r.geboortedatum),
+    geboortedatum: (function(g) { return /^\d{2}-\d{2}-\d{4}$/.test(g) ? g : ''; })(normDatum(r.geboortedatum)),
     kleur: tekst(r.kleur),
     geslacht: /teef/i.test(String(r.geslacht || '')) ? 'Teef' : (r.geslacht ? 'Reu' : ''),
     district: tekst(r.district),
@@ -1057,7 +1094,7 @@ function zoekRegister(q) {
   return treffers.slice(0, 8);
 }
 
-function registerResultatenHtml() {
+function registerResultatenHtml(kiesFn) {
   if (!registerGeladen) return '<div class="sub">Hondenregister wordt geladen…</div>';
   var aantal = Object.keys(register).length;
   if (!aantal) return '<div class="sub">Het register is nog leeg. Vul het via Deel 1 (Importeren).</div>';
@@ -1067,7 +1104,7 @@ function registerResultatenHtml() {
   return t.map(function(x) {
     var r = x.r;
     var jaren = Object.keys(r.jaren || {}).sort().join(', ');
-    return '<button type="button" class="sm" style="display:block;width:100%;text-align:left;margin-bottom:6px" onclick="kiesRegisterHond(\'' + esc(x.key) + '\')">' +
+    return '<button type="button" class="sm" style="display:block;width:100%;text-align:left;margin-bottom:6px" onclick="' + (kiesFn || 'kiesRegisterHond') + '(\'' + esc(x.key) + '\')">' +
       '<b>' + esc(r.roepnaam || '—') + '</b>' + (r.stamboom && r.stamboom !== r.roepnaam ? ' · ' + esc(r.stamboom) : '') +
       ' · ' + esc(r.eigenaar || 'eigenaar onbekend') + (r.district ? ' · ' + esc(r.district) : '') +
       (r.nhsb ? ' · NHSB ' + esc(r.nhsb) : '') + (jaren ? ' · jaren: ' + esc(jaren) : '') + '</button>';
@@ -1322,7 +1359,7 @@ function parseCsvRijen(tekst) {
       else if (k.indexOf('opvolg') !== -1) kopMap.opvolgend = idx;
       else if (k === 'baan') kopMap.baan = idx;
       else if (k.indexOf('startnr') !== -1 || k === 'nr') kopMap.startnr = idx;
-      else if (k.indexOf('drijfvest') !== -1 || k === 'vest') kopMap.drijfvest = idx;
+      else if ((k.indexOf('drijfvest') !== -1 && k.indexOf('met') === -1) || k === 'vest') kopMap.drijfvest = idx;
     });
   }
 
@@ -1354,15 +1391,15 @@ function parseCsvRijen(tekst) {
     rijen.push({
       regelNr: i + 1,
       roepnaam: roepnaam,
-      stamboom: String(leesKolom(cols, 'stamboom', 1) || '').trim() || roepnaam,
-      nhsb: String(leesKolom(cols, 'nhsb', null) || '').trim(),
+      stamboom: String(leesKolom(cols, 'stamboom', 1) || '').replace(/\+?[A-Z]{1,2}\d+:[A-Z]{1,2}\d+\s*$/, '').trim() || roepnaam,
+      nhsb: (function(v) { v = String(v || '').trim(); return /^(geen|nvt|n\.v\.t\.?|-|—|onbekend|\?)$/i.test(v) ? '' : v; })(leesKolom(cols, 'nhsb', null)),
       eigenaar: String(leesKolom(cols, 'eigenaar', 2) || '').trim(),
       district: normaliseerDistrict(leesKolom(cols, 'district', 3) || ''),
       lidnr: String(leesKolom(cols, 'lidnr', 4) || '').trim(),
       geboortedatum: normDatum(leesKolom(cols, 'geboortedatum', null)),
       kleur: String(leesKolom(cols, 'kleur', null) || '').trim(),
       geslacht: geslachtRaw.indexOf('teef') !== -1 ? 'Teef' : 'Reu',
-      klasse: KLASSEN_OPTIES.find(function(k) { return k.toLowerCase() === klasseRaw.toLowerCase(); }) || 'Open',
+      klasse: normaliseerKlasseNaam(klasseRaw),
       drijfvest: heeftDrijfvest,
       brevetRaw: String(leesKolom(cols, 'brevet', 7) || 'Geen').trim(),
       opvolgendRaw: String(leesKolom(cols, 'opvolgend', 8) || '').trim(),
@@ -1424,6 +1461,34 @@ function verwerkCsvTekst(tekst, modus) {
 
 
 // Leest een bestand als tekst. Excel-bestanden (.xlsx/.xls) worden omgezet naar CSV-tekst (eerste blad met een kop "roepnaam", anders het eerste blad).
+function werkbladNaarCsv(ws) {
+  if (!ws || !ws['!ref']) return '';
+  var rng = XLSX.utils.decode_range(ws['!ref']);
+  var regels = [];
+  for (var r = rng.s.r; r <= rng.e.r; r++) {
+    var cellen = [], leeg = true;
+    for (var c = rng.s.c; c <= rng.e.c; c++) {
+      var cel = ws[XLSX.utils.encode_cell({ r: r, c: c })];
+      var t = '';
+      if (cel && cel.v != null && cel.v !== '') {
+        if (cel.t === 'n' && cel.z && XLSX.SSF.is_date(cel.z)) {
+          var d = XLSX.SSF.parse_date_code(cel.v);
+          t = ('0' + d.d).slice(-2) + '-' + ('0' + d.m).slice(-2) + '-' + d.y;
+        } else if (cel.v instanceof Date) {
+          t = ('0' + cel.v.getDate()).slice(-2) + '-' + ('0' + (cel.v.getMonth() + 1)).slice(-2) + '-' + cel.v.getFullYear();
+        } else {
+          t = String(cel.v).replace(/[\r\n]+/g, ' ').trim();
+        }
+      }
+      if (t) leeg = false;
+      if (/[;"]/.test(t)) t = '"' + t.replace(/"/g, '""') + '"';
+      cellen.push(t);
+    }
+    if (!leeg) regels.push(cellen.join(';'));
+  }
+  return regels.join('\n');
+}
+
 function leesBestandAlsTekst(file, klaar) {
   var isExcel = /\.xlsx?$/i.test(file.name || '');
   var reader = new FileReader();
@@ -1438,10 +1503,10 @@ function leesBestandAlsTekst(file, klaar) {
   }
   reader.onload = function(e) {
     try {
-      var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+      var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellNF: true });
       var keuze = null, eerste = null;
       wb.SheetNames.forEach(function(naam) {
-        var csv = XLSX.utils.sheet_to_csv(wb.Sheets[naam], { FS: ';', dateNF: 'dd-mm-yyyy', blankrows: false });
+        var csv = werkbladNaarCsv(wb.Sheets[naam]);
         if (eerste === null) eerste = csv;
         if (keuze === null && /roepnaam/i.test(csv.split(/\r?\n/).slice(0, 8).join('\n'))) keuze = csv;
       });
@@ -1621,6 +1686,248 @@ function renderDeel1() {
   '</div>';
 }
 
+/* ===== Deel 1B: aanmelding verwerken (zonder startnummer en baan) =====
+   Voor de inschrijvingen die per mail binnenkomen. Startnummer volgt bij het loten (Deel 4),
+   baan volgt uit de baanindeling per klasse (Deel 3). */
+function leegHond() {
+  return { roepnaam: '', stamboom: '', nhsb: '', geboortedatum: '', kleur: '', district: '', geslacht: 'Reu', klasse: 'Open',
+    huidigBrevet: 'Geen', opvolgendBrevet: 'Brevet A', drijfvest: false, buitenMededinging: false, betaald: true, registerKey: '' };
+}
+function leegAanmelding() { return { lidnr: '', eigenaar: '', honden: [leegHond()] }; }
+var aanmeld = leegAanmelding();
+var aanmeldInfo = '';
+var aanmeldZoek = '';
+
+function aanmeldResultatenHtml() {
+  var bewaard = registerZoekTekst;
+  registerZoekTekst = aanmeldZoek;
+  var h = registerResultatenHtml('kiesAanmeldHond');
+  registerZoekTekst = bewaard;
+  return h;
+}
+
+function onAanmeldZoek(waarde) {
+  aanmeldZoek = String(waarde || '');
+  var el = document.getElementById('aanmeldZoekResultaat');
+  if (el) el.innerHTML = aanmeldResultatenHtml();
+}
+
+function aanmeldAantal(n) {
+  n = Math.max(1, Math.min(6, parseInt(n, 10) || 1));
+  while (aanmeld.honden.length < n) aanmeld.honden.push(leegHond());
+  aanmeld.honden.length = n;
+  render();
+}
+
+// Zet een hond uit het register in het eerste lege hondenblok van de aanmelding.
+function kiesAanmeldHond(key) {
+  var r = register[key];
+  if (!r) return;
+  aanmeld.eigenaar = r.eigenaar || '';
+  aanmeld.lidnr = r.lidnr || '';
+  var klasse = KLASSEN_OPTIES.indexOf(r.klasse) !== -1 ? r.klasse : 'Open';
+  var huidig = r.huidigBrevet || 'Geen';
+  aanmeld.honden = [{
+    roepnaam: r.roepnaam || '', stamboom: r.stamboom || '', nhsb: r.nhsb || '', geboortedatum: r.geboortedatum || '',
+    kleur: r.kleur || '', district: normaliseerDistrict(r.district), geslacht: r.geslacht === 'Teef' ? 'Teef' : 'Reu',
+    klasse: klasse, huidigBrevet: huidig, opvolgendBrevet: bepaalMinimaalVolgendBrevet(huidig, klasse),
+    drijfvest: false, buitenMededinging: false, betaald: true, registerKey: key
+  }];
+  aanmeldInfo = 'Gegevens uit het hondenregister (eerder ingeschreven: ' + Object.keys(r.jaren || {}).sort().join(', ') + '). Het brevet is bijgewerkt met de uitslag van vorig jaar. Controleer vooral klasse en brevet.';
+  aanmeldZoek = '';
+  render();
+}
+
+function aanmeldKlasseWijzig(i, k) {
+  var h = aanmeld.honden[i]; if (!h) return;
+  h.klasse = k;
+  h.opvolgendBrevet = bepaalMinimaalVolgendBrevet(h.huidigBrevet, k);
+  render();
+}
+
+function aanmeldBrevetWijzig(i, b) {
+  var h = aanmeld.honden[i]; if (!h) return;
+  h.huidigBrevet = b;
+  h.opvolgendBrevet = bepaalMinimaalVolgendBrevet(b, h.klasse);
+  render();
+}
+
+function aanmeldingOpslaan(ev) {
+  if (ev) ev.preventDefault();
+  if (isVergrendeld()) return;
+  var invoer = aanmeld.honden.filter(function(h) { return String(h.roepnaam || '').trim(); });
+  if (!invoer.length) { toonToast('Vul minimaal de roepnaam van de hond in'); return; }
+  var toegevoegd = [], regRecs = [];
+  invoer.forEach(function(hd) {
+    var naam = String(hd.roepnaam).trim();
+    var slugNaam = registerSlug(naam), cijfers = String(hd.nhsb || '').replace(/\D/g, '');
+    var dubbel = deelnemers.find(function(x) {
+      if (registerSlug(x.roepnaam) !== slugNaam) return false;
+      var hc = String(x.nhsb || '').replace(/\D/g, '');
+      if (cijfers.length >= 4 && hc.length >= 4) return cijfers === hc;
+      return registerSlug(x.eigenaar) === registerSlug(aanmeld.eigenaar);
+    });
+    if (dubbel && !confirm(dubbel.roepnaam + ' staat al op de lijst van ' + jaar + '. Toch nog een keer toevoegen?')) return;
+    var nieuw = normaliseerDeelnemer({
+      id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      startnummer: null, roepnaam: naam,
+      stamboom: String(hd.stamboom || naam).trim(),
+      eigenaar: String(aanmeld.eigenaar || '—').trim(),
+      district: normaliseerDistrict(hd.district),
+      lidnr: String(aanmeld.lidnr || '—').trim(),
+      nhsb: String(hd.nhsb || '').trim(),
+      geslacht: hd.geslacht || 'Reu', klasse: hd.klasse || 'Open',
+      huidigBrevet: hd.huidigBrevet || 'Geen',
+      opvolgendBrevet: hd.opvolgendBrevet || bepaalMinimaalVolgendBrevet(hd.huidigBrevet, hd.klasse),
+      kcm: 'GEEN', drijfvest: !!hd.drijfvest, buitenMededinging: !!hd.buitenMededinging,
+      baan: '', aanwezig: false, betaald: !!hd.betaald
+    });
+    deelnemers.push(nieuw);
+    toegevoegd.push(nieuw.roepnaam);
+    regRecs.push({
+      sleutel: hd.registerKey, roepnaam: nieuw.roepnaam, stamboom: nieuw.stamboom, nhsb: nieuw.nhsb,
+      geboortedatum: hd.geboortedatum, kleur: hd.kleur, eigenaar: nieuw.eigenaar, district: nieuw.district,
+      lidnr: nieuw.lidnr, geslacht: nieuw.geslacht, klasse: nieuw.klasse, huidigBrevet: nieuw.huidigBrevet
+    });
+  });
+  if (!toegevoegd.length) return;
+  bewaarInRegister(regRecs, jaar);
+  aanmeld = leegAanmelding();
+  aanmeldInfo = '';
+  aanmeldZoek = '';
+  bewaarDeelnemers(toegevoegd.join(', ') + ' aangemeld (nog zonder startnummer en baan)');
+}
+
+function leesJaarDeelnemers(j) {
+  if (String(j) === String(jaar) && deelnemers.length) return Promise.resolve(deelnemers.slice());
+  function lijstUit(snap) {
+    var v = snap && snap.val && snap.val();
+    if (!v) return [];
+    var l = Array.isArray(v) ? v : Object.keys(v).map(function(k) { return v[k]; });
+    return l.filter(Boolean).map(function(x, i) { return normaliseerDeelnemer(x, 'oud_' + i); });
+  }
+  return db.ref('wedstrijd/beheer_deelnemers_' + j).once('value').then(function(snap) {
+    var l = lijstUit(snap);
+    if (l.length || String(j) !== '2026') return l;
+    return db.ref('wedstrijd/beheer_deelnemers').once('value').then(lijstUit);
+  });
+}
+
+// Zet het behaalde brevet van een eerder jaar in het register. Niet geslaagd = brevet blijft staan (volgend jaar opnieuw hetzelfde).
+function brevetUitslagNaarRegister() {
+  if (!db) { toonToast('Geen verbinding met de database'); return; }
+  var selJ = document.getElementById('selUitslagJaar');
+  var j = selJ ? selJ.value : '2026';
+  Promise.all([leesJaarDeelnemers(j), db.ref('wedstrijd/tafel_status_' + j).once('value')]).then(function(res) {
+    var lijst = res[0] || [];
+    var status = (res[1] && res[1].val && res[1].val()) || {};
+    if (!lijst.length) { toonToast('Geen deelnemers gevonden voor ' + j); return; }
+    var idx = {};
+    Object.keys(register).forEach(function(k) {
+      var r = register[k];
+      if (!r.jaren || !r.jaren[j]) return;
+      var sl = registerSlug(r.roepnaam);
+      (idx[sl] = idx[sl] || []).push(k);
+    });
+    var wijz = [], geenMatch = [], dubbel = [], geslaagd = 0, nietGeslaagd = 0;
+    lijst.forEach(function(h) {
+      var st = status[h.id] || {};
+      if (st.brevetUitslag !== 'Geslaagd') { if (st.brevetUitslag) nietGeslaagd++; return; }
+      geslaagd++;
+      var doel = h.opvolgendBrevet;
+      if (!doel || doel === 'Geen') return;
+      var keys = idx[registerSlug(h.roepnaam)] || [];
+      if (!keys.length) { geenMatch.push(h.roepnaam); return; }
+      if (keys.length > 1) { dubbel.push(h.roepnaam); return; }
+      var reg = register[keys[0]];
+      var van = reg.huidigBrevet || 'Geen';
+      var iv = BREVETTEN_OPTIES.indexOf(van), id = BREVETTEN_OPTIES.indexOf(doel);
+      if (van === doel || (iv !== -1 && id !== -1 && iv >= id)) return;
+      wijz.push({ key: keys[0], roepnaam: reg.roepnaam, van: van, naar: doel });
+    });
+    var tekst = j + ': ' + geslaagd + ' honden geslaagd, ' + nietGeslaagd + ' niet geslaagd (die houden hun brevet en proberen het volgend jaar opnieuw hetzelfde).\n\n' +
+      wijz.length + ' honden krijgen een hoger brevet in het register:\n' +
+      wijz.slice(0, 12).map(function(w) { return '• ' + w.roepnaam + ': ' + w.van + ' → ' + w.naar; }).join('\n') +
+      (wijz.length > 12 ? '\n• … en ' + (wijz.length - 12) + ' meer' : '') +
+      (geenMatch.length ? '\n\nNiet in het register gevonden: ' + geenMatch.slice(0, 8).join(', ') : '') +
+      (dubbel.length ? '\nMeerdere honden met dezelfde roepnaam (overgeslagen): ' + dubbel.slice(0, 8).join(', ') : '') +
+      '\n\nDoorgaan?';
+    if (!wijz.length) { alert(tekst.replace(/\n\nDoorgaan\?$/, '')); return; }
+    if (!confirm(tekst)) return;
+    bewaarInRegister(wijz.map(function(w) { return { sleutel: w.key, roepnaam: w.roepnaam, huidigBrevet: w.naar }; }), j);
+    toonToast(wijz.length + ' brevetten bijgewerkt in het register');
+  }).catch(function() { toonToast('Uitslag kon niet worden gelezen (geen toestemming of geen verbinding)'); });
+}
+
+function renderDeel1B() {
+  var vergr = isVergrendeld();
+  var optsDistrict = function(sel) { return '<option value="">— Kies district —</option>' + DISTRICTEN_OPTIES.map(function(d) { return '<option value="' + esc(d) + '"' + (sel === d ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join(''); };
+  var zonder = deelnemers.filter(function(h) { return h.startnummer == null; });
+  var perKlasse = {};
+  deelnemers.forEach(function(h) { perKlasse[h.klasse] = (perKlasse[h.klasse] || 0) + 1; });
+  var telling = Object.keys(perKlasse).sort().map(function(k) { return esc(k) + ' ' + perKlasse[k]; }).join(' · ');
+  var rijen = zonder.slice().reverse().map(function(h) {
+    return '<tr><td><div class="hond-main">' + esc(h.roepnaam) + (h.drijfvest ? ' <span class="chip-slot">Drijfvest</span>' : '') + '</div><div class="hond-sub">' + esc(h.stamboom) + ' (' + esc(h.geslacht) + ')</div></td>' +
+      '<td>' + esc(h.eigenaar) + '<div class="hond-sub">Lid ' + esc(h.lidnr || '—') + (h.district ? ' · ' + esc(h.district) : '') + '</div></td>' +
+      '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
+      '<td>' + esc(h.huidigBrevet) + ' → <b>' + esc(h.opvolgendBrevet) + '</b></td>' +
+      '<td><button type="button" class="bad sm" onclick="verwijderDeelnemer(\x27' + esc(h.id) + '\x27)"' + (vergr ? ' disabled' : '') + '>Verwijder</button></td></tr>';
+  }).join('');
+
+  var h = aanmeld.honden[0];
+  var optsKlasse = KLASSEN_OPTIES.map(function(k) { return '<option value="' + k + '"' + (h.klasse === k ? ' selected' : '') + '>' + k + '</option>'; }).join('');
+  var optsBrevet = BREVETTEN_OPTIES.map(function(b) { return '<option value="' + b + '"' + (h.huidigBrevet === b ? ' selected' : '') + '>' + b + '</option>'; }).join('');
+  var p = 'aanmeld.honden[0]';
+
+  return '<div class="box">' +
+    '<div class="box-head"><div><h2>1B. Aanmelding verwerken (' + esc(jaar) + ')</h2><div class="sub">Voor aanmeldingen per mail. Zonder startnummer en baan: die volgen bij het loten (Deel 4) en de baanindeling (Deel 3)</div></div><span class="chip">' + deelnemers.length + ' aangemeld</span></div>' +
+    '<div class="kaart" style="margin-bottom:12px">' +
+      '<label>Zoek in het hondenregister (roepnaam, stamboomnaam, eigenaar, lidnummer, district of NHSB)</label>' +
+      '<input type="text" id="aanmeldZoek" autocomplete="off" value="' + esc(aanmeldZoek) + '" oninput="onAanmeldZoek(this.value)" placeholder="Bijv. Toby of Mosch of 10002381">' +
+      '<div id="aanmeldZoekResultaat" style="margin-top:8px">' + aanmeldResultatenHtml() + '</div>' +
+      (aanmeldInfo ? '<div class="chip" style="margin-top:8px;white-space:normal">' + esc(aanmeldInfo) + '</div>' : '') +
+    '</div>' +
+    '<form onsubmit="aanmeldingOpslaan(event)">' +
+      '<div class="grid3">' +
+        '<div><label>Roepnaam hond *</label><input type="text" value="' + esc(h.roepnaam) + '" oninput="' + p + '.roepnaam=this.value" placeholder="Bijv. Toby"></div>' +
+        '<div><label>Stamboomnaam</label><input type="text" value="' + esc(h.stamboom) + '" oninput="' + p + '.stamboom=this.value" placeholder="Optioneel"></div>' +
+        '<div><label>Stamboomnummer (NHSB)</label><input type="text" value="' + esc(h.nhsb) + '" oninput="' + p + '.nhsb=this.value" placeholder="Bijv. 2684812 of leeg"></div>' +
+        '<div><label>Geboortedatum hond</label><input type="text" value="' + esc(h.geboortedatum) + '" oninput="' + p + '.geboortedatum=this.value" placeholder="dd-mm-jjjj"></div>' +
+        '<div><label>Kleur</label><input type="text" value="' + esc(h.kleur) + '" oninput="' + p + '.kleur=this.value" placeholder="Bijv. Zwart"></div>' +
+        '<div><label>Eigenaar / Geleider</label><input type="text" value="' + esc(aanmeld.eigenaar) + '" oninput="aanmeld.eigenaar=this.value" placeholder="Naam geleider"></div>' +
+        '<div><label>District</label><select onchange="' + p + '.district=this.value"><option value="">— Kies district —</option>' + DISTRICTEN_OPTIES.map(function(d) { return '<option value="' + esc(d) + '"' + (h.district === d ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label>Lidnummer</label><input type="text" value="' + esc(aanmeld.lidnr) + '" oninput="aanmeld.lidnr=this.value" placeholder="Lidnr"></div>' +
+        '<div><label>Geslacht</label><select onchange="' + p + '.geslacht=this.value">' + ['Reu', 'Teef'].map(function(g) { return '<option value="' + g + '"' + (h.geslacht === g ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select></div>' +
+        '<div><label>Klasse</label><select onchange="aanmeldKlasseWijzig(0,this.value)">' + optsKlasse + '</select></div>' +
+        '<div><label>Huidig brevet</label><select onchange="aanmeldBrevetWijzig(0,this.value)">' + optsBrevet + '</select></div>' +
+        '<div><label>Minimaal volgend brevet</label><input type="text" value="' + esc(h.opvolgendBrevet) + '" onchange="' + p + '.opvolgendBrevet=this.value"></div>' +
+        '<div style="display:flex;align-items:flex-end;gap:14px;padding-bottom:9px;flex-wrap:wrap;grid-column:span 2">' +
+          '<label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" ' + (h.drijfvest ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="' + p + '.drijfvest=this.checked"> Drijfvest</label>' +
+          '<label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" ' + (h.buitenMededinging ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="' + p + '.buitenMededinging=this.checked"> Buiten mededinging</label>' +
+          '<label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" ' + (h.betaald ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="' + p + '.betaald=this.checked"> Betaald</label>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="submit" class="pri"' + (vergr ? ' disabled' : '') + '>Aanmelding opslaan</button>' +
+        '<button type="button" onclick="aanmeld=leegAanmelding();aanmeldInfo=\x27\x27;aanmeldZoek=\x27\x27;render()">Leegmaken</button>' +
+      '</div>' +
+    '</form>' +
+    (zonder.length ? '<div class="kaart" style="margin-top:14px">' +
+      '<h3>Wachten op een startnummer (' + zonder.length + ')</h3>' +
+      '<div class="sub" style="margin-bottom:8px">Deze honden zijn aangemeld maar hebben nog geen startnummer en baan. Die krijgen ze met <b>Loot startvolgorde</b> in Deel 4.</div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Brevet</th><th></th></tr></thead><tbody>' + rijen + '</tbody></table></div>' +
+    '</div>' : '') +
+    '<div class="kaart" style="margin-top:12px">' +
+      '<h3>Brevetuitslag verwerken in het register</h3>' +
+      '<div class="sub" style="margin-bottom:8px">Doe dit één keer nadat de trials van dat jaar zijn afgerond. Geslaagd: het behaalde brevet komt in het register, en de hond gaat volgend jaar voor het volgende brevet. Niet geslaagd: het brevet blijft staan en de hond probeert het volgend jaar opnieuw hetzelfde brevet. Je ziet eerst een overzicht en bevestigt zelf.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+        '<select id="selUitslagJaar" style="width:auto;margin:0">' + [2026, 2027, 2028, 2029, 2030].map(function(y) { return '<option value="' + y + '"' + (y === 2026 ? ' selected' : '') + '>Uitslag ' + y + '</option>'; }).join('') + '</select>' +
+        '<button type="button" class="sm" onclick="brevetUitslagNaarRegister()">Uitslag verwerken</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
 function renderDeel2() {
   var adviesNr = volgendeStartnummer(formState.klasse);
   if (!formState.startnummer) formState.startnummer = String(adviesNr);
@@ -1718,6 +2025,7 @@ function renderDeel4() {
       '<td>' + esc(h.huidigBrevet) + ' → <b>' + esc(h.opvolgendBrevet) + '</b></td>' +
       '<td><label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer"><input type="checkbox" ' + (h.drijfvest ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="werkDeelnemerBij(\x27' + esc(h.id) + '\x27,\x27drijfvest\x27,this.checked)"> Vest</label></td>' +
       '<td><select style="width:105px;min-height:34px;margin:0;padding:4px 8px" onchange="werkDeelnemerBij(\x27' + esc(h.id) + '\x27,\x27baan\x27,this.value)">' +
+        (h.baan === '' ? '<option value="" selected>— kies —</option>' : '') +
         ['1','2','3','4','5'].map(function(b) { return '<option value="' + b + '" ' + (String(h.baan) === b ? 'selected' : '') + '>Baan ' + b + '</option>'; }).join('') +
       '</select></td>' +
       '<td><button type="button" class="bad" onclick="verwijderDeelnemer(\x27' + esc(h.id) + '\x27)">Verwijder</button></td>' +
@@ -1743,7 +2051,7 @@ function renderDeel4() {
       '</select>' +
     '</div>' +
     '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Brevet</th><th>Drijfvest</th><th>Baan</th><th>Actie</th></tr></thead><tbody>' +
-    (rows || '<tr><td colspan="7" class="sub" style="padding:14px">Geen deelnemers gevonden voor ' + esc(jaar) + '.</td></tr>') +
+    (rows || '<tr><td colspan="8" class="sub" style="padding:14px">Geen deelnemers gevonden voor ' + esc(jaar) + '.</td></tr>') +
     '</tbody></table></div>' +
   '</div>';
 }
@@ -1788,6 +2096,7 @@ function render() {
 
   var deelHtml = '';
   if (actiefDeel === 1) deelHtml = renderDeel1();
+  else if (actiefDeel === '1B') deelHtml = renderDeel1B();
   else if (actiefDeel === 2) deelHtml = renderDeel2();
   else if (actiefDeel === 3) deelHtml = renderDeel3();
   else if (actiefDeel === 4) deelHtml = renderDeel4();
