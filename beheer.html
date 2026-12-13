@@ -212,6 +212,7 @@ tbody tr:hover{background:var(--soft)}
 
 <div id="toast" class="toast">Opgeslagen</div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="nnfc-auth.js"></script>
 <script>
@@ -566,12 +567,147 @@ function bewaarDeelnemers(toastMsg) {
           });
         }
       });
+      Object.keys(baanLijsten).forEach(function(k) {
+        baanLijsten[k].sort(function(a, b) { return (Number(a.nr) || 0) - (Number(b.nr) || 0); });
+      });
       db.ref('wedstrijd/beheer_deelnemers_' + jaar).set(updates);
       db.ref('wedstrijd/baan_lijsten_' + jaar).set(baanLijsten);
     } catch (e) {}
   }
   render();
   if (toastMsg) toonToast(toastMsg);
+}
+
+
+/* ===== Startvolgorde loten =====
+   Per klasse (en per baan) worden de bestaande startnummers opnieuw verdeeld:
+   volledig willekeurig, met reuen en teven zo veel mogelijk afwisselend. */
+var laatsteLoting = null;
+function haalLaatsteLoting() {
+  if (laatsteLoting && laatsteLoting.jaar === String(jaar)) return laatsteLoting;
+  try {
+    var v = JSON.parse(localStorage.getItem('nnfc_laatste_loting_' + jaar) || 'null');
+    if (v && v.jaar === String(jaar)) { laatsteLoting = v; return v; }
+  } catch (e) {}
+  return null;
+}
+
+function trekWillekeurig(n) {
+  var buf = new Uint32Array(1);
+  var max = Math.floor(4294967296 / n) * n;
+  do { crypto.getRandomValues(buf); } while (buf[0] >= max);
+  return buf[0] % n;
+}
+
+function schudLijst(lijst) {
+  var a = lijst.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = trekWillekeurig(i + 1);
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+// Geeft de honden in een willekeurige volgorde waarin reu en teef zo veel mogelijk wisselen.
+// Is er van één geslacht meer dan één extra, dan komen de "dubbelen" zo gelijkmatig mogelijk verspreid.
+function wisselendeVolgorde(honden) {
+  var reuen = schudLijst(honden.filter(function(h) { return h.geslacht !== 'Teef'; }));
+  var teven = schudLijst(honden.filter(function(h) { return h.geslacht === 'Teef'; }));
+  var res = [], i;
+  if (reuen.length === teven.length) {
+    var startReu = trekWillekeurig(2) === 0;
+    for (i = 0; i < reuen.length; i++) {
+      res.push(startReu ? reuen[i] : teven[i]);
+      res.push(startReu ? teven[i] : reuen[i]);
+    }
+    return res;
+  }
+  var groot = reuen.length > teven.length ? reuen : teven;
+  var klein = groot === reuen ? teven : reuen;
+  var m = groot.length, n = klein.length;
+  if (n === 0) return groot;
+  var groepen = n + 1, basis = Math.floor(m / groepen), extra = m % groepen;
+  var maten = [];
+  for (i = 0; i < groepen; i++) maten.push(basis);
+  var volgorde = [];
+  for (i = 0; i < groepen; i++) volgorde.push(i);
+  schudLijst(volgorde).slice(0, extra).forEach(function(g) { maten[g]++; });
+  var p = 0;
+  for (var g = 0; g < groepen; g++) {
+    for (var t = 0; t < maten[g]; t++) res.push(groot[p++]);
+    if (g < n) res.push(klein[g]);
+  }
+  return res;
+}
+
+function lotGroepen() {
+  var groepen = {};
+  deelnemers.forEach(function(h) {
+    var k = (h.klasse || 'Open') + '|' + String(h.baan || '1');
+    (groepen[k] = groepen[k] || []).push(h);
+  });
+  return groepen;
+}
+
+// Telt hoe vaak twee honden van hetzelfde geslacht direct na elkaar komen (op startnummer, per klasse en baan).
+function telGelijkeBuren() {
+  var groepen = lotGroepen(), aantal = 0;
+  Object.keys(groepen).forEach(function(k) {
+    var rij = groepen[k].slice().sort(function(a, b) { return (a.startnummer || 0) - (b.startnummer || 0); });
+    for (var i = 1; i < rij.length; i++) {
+      if ((rij[i].geslacht === 'Teef') === (rij[i - 1].geslacht === 'Teef')) aantal++;
+    }
+  });
+  return aantal;
+}
+
+function lootStartvolgorde() {
+  if (isVergrendeld()) { toonToast('Jaar is vergrendeld'); return; }
+  if (!deelnemers.length) { toonToast('Geen deelnemers om te loten'); return; }
+  if (!confirm('Alle ' + deelnemers.length + ' honden krijgen opnieuw een startnummer, per klasse in willekeurige volgorde. Reuen en teven wisselen elkaar zo veel mogelijk af.\n\nDe huidige nummers vervallen (je kunt de laatste loting hierna ongedaan maken). Doe dit pas als alle inschrijvingen binnen zijn en vóór de wedstrijd.\n\nDoorgaan?')) return;
+
+  var bezet = new Set();
+  deelnemers.forEach(function(h) { var n = parseInt(h.startnummer, 10); if (!isNaN(n)) bezet.add(n); });
+  var oud = {};
+  deelnemers.forEach(function(h) { oud[h.id] = h.startnummer; });
+
+  var groepen = lotGroepen();
+  Object.keys(groepen).forEach(function(k) {
+    var honden = groepen[k];
+    var pool = [];
+    honden.forEach(function(h) {
+      var n = parseInt(h.startnummer, 10);
+      if (!isNaN(n) && n > 0 && pool.indexOf(n) === -1) pool.push(n);
+    });
+    pool.sort(function(a, b) { return a - b; });
+    var klasse = honden[0].klasse || 'Open';
+    var cfg = KLASSE_RANGES[klasse] || KLASSE_RANGES['Open'];
+    var kandidaat = pool.length ? pool[pool.length - 1] : cfg.start - 1;
+    while (pool.length < honden.length) {
+      kandidaat++;
+      if (!bezet.has(kandidaat)) { pool.push(kandidaat); bezet.add(kandidaat); }
+    }
+    var nieuweVolgorde = wisselendeVolgorde(honden);
+    nieuweVolgorde.forEach(function(h, i) { h.startnummer = pool[i]; });
+  });
+
+  laatsteLoting = { tijd: new Date().toISOString(), jaar: String(jaar), oud: oud };
+  try { localStorage.setItem('nnfc_laatste_loting_' + jaar, JSON.stringify(laatsteLoting)); } catch (e) {}
+  schrijfLogboekActie('LOTING_STARTVOLGORDE', { honden: deelnemers.length, groepen: Object.keys(groepen).length });
+  bewaarDeelnemers('Startvolgorde geloot (' + telGelijkeBuren() + ' keer twee gelijke geslachten achter elkaar)');
+}
+
+function maakLotingOngedaan() {
+  if (isVergrendeld()) { toonToast('Jaar is vergrendeld'); return; }
+  var ll = haalLaatsteLoting();
+  if (!ll) { toonToast('Geen loting om terug te draaien'); return; }
+  if (!confirm('De startnummers van de laatste loting worden teruggezet. Doorgaan?')) return;
+  var oud = ll.oud || {};
+  deelnemers.forEach(function(h) { if (oud[h.id] !== undefined) h.startnummer = oud[h.id]; });
+  laatsteLoting = null;
+  try { localStorage.removeItem('nnfc_laatste_loting_' + jaar); } catch (e) {}
+  schrijfLogboekActie('LOTING_TERUGGEDRAAID', {});
+  bewaarDeelnemers('Laatste loting teruggedraaid');
 }
 
 function bewaarBaanIndeling(toastMsg) {
@@ -1013,13 +1149,11 @@ function verwerkRegisterCsv(tekst, jaarTag) {
 
 function handleRegisterCsvBestand(inputEl) {
   if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
-  var reader = new FileReader();
-  reader.onload = function(e) {
+  leesBestandAlsTekst(inputEl.files[0], function(tekst) {
     var selJ = document.getElementById('selRegisterJaar');
-    verwerkRegisterCsv(e.target.result, selJ ? selJ.value : '2026');
+    verwerkRegisterCsv(tekst, selJ ? selJ.value : '2026');
     inputEl.value = '';
-  };
-  reader.readAsText(inputEl.files[0]);
+  });
 }
 
 function inschrijvenToevoegen(ev) {
@@ -1288,17 +1422,46 @@ function verwerkCsvTekst(tekst, modus) {
   bewaarDeelnemers(geïmporteerd.length + ' deelnemers geïmporteerd');
 }
 
+
+// Leest een bestand als tekst. Excel-bestanden (.xlsx/.xls) worden omgezet naar CSV-tekst (eerste blad met een kop "roepnaam", anders het eerste blad).
+function leesBestandAlsTekst(file, klaar) {
+  var isExcel = /\.xlsx?$/i.test(file.name || '');
+  var reader = new FileReader();
+  if (!isExcel) {
+    reader.onload = function(e) { klaar(e.target.result); };
+    reader.readAsText(file);
+    return;
+  }
+  if (typeof XLSX === 'undefined') {
+    toonToast('Excel-lezer niet geladen (internet?). Sla het bestand op als CSV en probeer opnieuw.');
+    return;
+  }
+  reader.onload = function(e) {
+    try {
+      var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+      var keuze = null, eerste = null;
+      wb.SheetNames.forEach(function(naam) {
+        var csv = XLSX.utils.sheet_to_csv(wb.Sheets[naam], { FS: ';', dateNF: 'dd-mm-yyyy', blankrows: false });
+        if (eerste === null) eerste = csv;
+        if (keuze === null && /roepnaam/i.test(csv.split(/\r?\n/).slice(0, 8).join('\n'))) keuze = csv;
+      });
+      klaar(keuze !== null ? keuze : (eerste || ''));
+    } catch (err) {
+      toonToast('Excel-bestand kon niet worden gelezen. Sla het op als CSV en probeer opnieuw.');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
 function handleCsvBestand(inputEl) {
   if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
   var file = inputEl.files[0];
-  var reader = new FileReader();
-  reader.onload = function(e) {
+  leesBestandAlsTekst(file, function(tekst) {
     var modeSel = document.getElementById('selImportModus');
     var modus = modeSel ? modeSel.value : 'AANVULLEN';
-    verwerkCsvTekst(e.target.result, modus);
+    verwerkCsvTekst(tekst, modus);
     inputEl.value = '';
-  };
-  reader.readAsText(file);
+  });
 }
 
 function downloadJsonBackup() {
@@ -1428,7 +1591,7 @@ function renderDeel1() {
         '<label>Importmodus</label>' +
         '<select id="selImportModus"><option value="AANVULLEN">Aanvullen op bestaande lijst</option><option value="VERVANG">Bestaande lijst vervangen</option></select>' +
         '<label>Kies CSV-bestand</label>' +
-        '<input type="file" accept=".csv,.txt,text/csv" onchange="handleCsvBestand(this)">' +
+        '<input type="file" accept=".xlsx,.xls,.csv,.txt,text/csv" onchange="handleCsvBestand(this)">' +
       '</div>' +
       '<div class="kaart">' +
         '<h3>CSV-tekst plakken</h3>' +
@@ -1445,9 +1608,9 @@ function renderDeel1() {
       '<div class="sub" style="margin-bottom:8px">Alle honden die ooit zijn ingeschreven, zonder mailadressen. Bij een nieuwe inschrijving (Deel 2) zoek je een hond op en worden de gegevens vanzelf ingevuld. Elke import en elke inschrijving vult het register ook aan. Een CSV-import in het register zet geen honden op de deelnemerslijst.</div>' +
       '<div class="grid2">' +
         '<div>' +
-          '<label>CSV (bijvoorbeeld de inschrijvingen van 2026) alleen in het register zetten</label>' +
+          '<label>Excel- of CSV-bestand (bijvoorbeeld de inschrijvingen van 2026) alleen in het register zetten</label>' +
           '<select id="selRegisterJaar">' + [2026, 2027, 2028, 2029, 2030].map(function(j) { return '<option value="' + j + '"' + (j === 2026 ? ' selected' : '') + '>Deelgenomen in ' + j + '</option>'; }).join('') + '</select>' +
-          '<input type="file" accept=".csv,.txt,text/csv" onchange="handleRegisterCsvBestand(this)">' +
+          '<input type="file" accept=".xlsx,.xls,.csv,.txt,text/csv" onchange="handleRegisterCsvBestand(this)">' +
         '</div>' +
         '<div>' +
           '<label>Of: de deelnemers van ' + esc(jaar) + ' (nu geladen) in het register zetten</label>' +
@@ -1563,6 +1726,15 @@ function renderDeel4() {
 
   return '<div class="box">' +
     '<div class="box-head"><div><h2>4. Deelnemerslijst &amp; Banen (' + esc(jaar) + ')</h2><div class="sub">Totaal ingeschreven: ' + deelnemers.length + ' · Getoond: ' + gefilterd.length + '</div></div></div>' +
+    '<div class="kaart" style="margin:10px 0">' +
+      '<h3>Startvolgorde loten</h3>' +
+      '<div class="sub" style="margin-bottom:8px">Zet de honden per klasse in een willekeurige volgorde. Reuen en teven wisselen elkaar zo veel mogelijk af, zodat twee reuen niet direct na elkaar starten. Doe dit als alle inschrijvingen binnen zijn. ' +
+        (deelnemers.length ? 'Nu staan er <b>' + telGelijkeBuren() + '</b> keer twee honden van hetzelfde geslacht direct na elkaar.' : '') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="button" class="pri sm" onclick="lootStartvolgorde()"' + (isVergrendeld() ? ' disabled' : '') + '>Loot startvolgorde</button>' +
+        (haalLaatsteLoting() ? '<button type="button" class="sm" onclick="maakLotingOngedaan()">Laatste loting ongedaan maken</button>' : '') +
+      '</div>' +
+    '</div>' +
     '<div class="toolbar">' +
       '<div class="search-wrap"><input type="search" value="' + esc(zoekTekst) + '" oninput="zoekTekst=this.value;render()" placeholder="Zoek op startnr, hond, eigenaar, district, klasse of brevet..."><button type="button" class="sm" onclick="zoekTekst=\x27\x27;render()">Wis</button></div>' +
       '<select style="width:auto;margin:0" onchange="filterBaanLijst=this.value;render()">' +
