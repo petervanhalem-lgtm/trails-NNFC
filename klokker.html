@@ -129,6 +129,7 @@ function getBrevetLabel(br) {
 }
 
 function verwerkBaanLijst(nieuw) {
+  lijstOntvangen = true;
   var geldigeIds = {};
   DOGS = (nieuw || []).map(function(h) {
     var nrVal = h.nr != null ? h.nr : h.startnummer;
@@ -181,6 +182,38 @@ function mapBeheerDeelnemersNaarBaan(val) {
       buitenMededinging: Boolean(h.buitenMededinging)
     };
   });
+}
+
+function verversKlokker() {
+  if (verversBezig) return;
+  verversBezig = true;
+  zetMelding('Bezig met verversen…');
+  render();
+  var klaar = function(tekst) {
+    verversBezig = false;
+    zetMelding(tekst || '');
+    render();
+    if (tekst) setTimeout(function() { wisMelding(); render(); }, 2500);
+  };
+  try {
+    if (!db) {
+      if (sessieOk || staffModus) { initFirebase(); }
+      if (!db) { klaar('Nog geen verbinding. Probeer het zo nog eens.'); return; }
+    }
+    try { db.goOnline(); } catch (e) {}
+    var lijstPad = 'wedstrijd/baan_lijsten_' + JAAR + '/baan_' + BAAN_NR;
+    var deelnemersPad = 'wedstrijd/beheer_deelnemers_' + JAAR;
+    Promise.all([db.ref(lijstPad).once('value'), db.ref(deelnemersPad).once('value')]).then(function(res) {
+      var lijst = res[0].val(), deeln = res[1].val();
+      if (lijst) verwerkBaanLijst(Array.isArray(lijst) ? lijst : Object.values(lijst));
+      if (deeln) verwerkBaanLijst(mapBeheerDeelnemersNaarBaan(deeln));
+      flushOutbox();
+      klaar('Bijgewerkt.');
+    }).catch(function(e) {
+      if (isGeweigerd(e)) { trekToegangIn(); verversBezig = false; return; }
+      klaar('Verversen mislukt. Controleer je internet.');
+    });
+  } catch (e) { klaar('Verversen mislukt.'); }
 }
 
 function initFirebase() {
@@ -333,6 +366,8 @@ setInterval(flushOutbox, 5000);
 // v6: de pincode wordt NIET meer in de browser vergeleken. De server (Firebase-regels)
 // bepaalt of deze telefoon een geldige sessie heeft. Nieuwe code = oude sessie direct ongeldig.
 var sessieOk = false;      // pincode door de server geaccepteerd
+var lijstOntvangen = false; // minstens één keer gegevens van de server ontvangen
+var verversBezig = false;
 var staffModus = false;    // ingelogd als tafel/beheer/admin (geen pincode nodig)
 var _auth = null;
 
@@ -400,7 +435,7 @@ function pasKlokkerLockToe() {
     appEl.querySelectorAll('input,select,textarea').forEach(function(el) { el.disabled = true; });
     appEl.querySelectorAll('button').forEach(function(btn) {
       var act = btn.dataset.a || '';
-      var navActies = ['ex', 'tab', 'uitloggen'];
+      var navActies = ['ex', 'tab', 'uitloggen', 'ververs'];
       if (navActies.indexOf(act) !== -1) return;
       btn.disabled = true;
     });
@@ -421,8 +456,8 @@ function render() {
   var banenLink = staffModus ? '<a href="banen.html?jaar=' + encodeURIComponent(JAAR) + '&baan=' + encodeURIComponent(BAAN_NR) + '" class="btn-link">← Banen</a>' : '';
   var h = '<div class="top"><div class="top-l"><img src="' + LOGO + '" alt="NNFC" onerror="this.style.display=\'none\'">' +
     '<div><h1>Baan ' + esc(BAAN_NR) + (klassen ? ', ' + esc(klassen) : '') + '</h1>' +
-    '<p class="sub">' + (DOGS.length ? ('Oefening ' + esc(S.ex) + ': ' + done + ' van ' + relDogs.length + ' gedaan') : 'Wacht op aanmelding bij tafel') + '</p></div></div>' +
-    '<div style="display:flex;gap:6px;align-items:center"><span id="syncBadge" class="sync ' + (boxLen ? 'pend' : '') + '">' + (boxLen ? 'Wachtrij: ' + boxLen : (db ? 'Live' : 'Lokaal')) + '</span>' + banenLink + '</div></div>';
+    '<p class="sub">' + (DOGS.length ? ('Oefening ' + esc(S.ex) + ': ' + done + ' van ' + relDogs.length + ' gedaan') : (lijstOntvangen || !(sessieOk || staffModus) ? 'Wacht op aanmelding bij tafel' : 'Honden worden geladen…')) + '</p></div></div>' +
+    '<div style="display:flex;gap:6px;align-items:center"><span id="syncBadge" class="sync ' + (boxLen ? 'pend' : '') + '">' + (boxLen ? 'Wachtrij: ' + boxLen : (db ? 'Live' : 'Lokaal')) + '</span><button type="button" class="sm" data-a="ververs" aria-label="Gegevens verversen">&#8635; Ververs</button>' + banenLink + '</div></div>';
 
   if (_huidigeGebruikerInfo) {
     h += '<div class="gebruiker-strip"><span>' + _huidigeGebruikerInfo + '</span><button type="button" class="sm" data-a="uitloggen">Uitloggen</button></div>';
@@ -544,6 +579,8 @@ document.getElementById('app').addEventListener('click', function(e) {
   if (!b) return;
   wisMelding();
   var a = b.dataset.a, v = b.dataset.v, o = S.ox[S.ex];
+
+  if (a === 'ververs') { verversKlokker(); return; }
 
   if (a === 'uitloggen') {
     if (!staffModus) {
@@ -734,6 +771,13 @@ function startKlokker() {
           render();
         });
       }
+      // als na 6 seconden nog geen gegevens zijn binnengekomen, één keer automatisch verversen
+      var autoPogingen = 0;
+      var autoTimer = setInterval(function() {
+        autoPogingen++;
+        if (lijstOntvangen || autoPogingen > 4) { clearInterval(autoTimer); return; }
+        if (sessieOk && db) verversKlokker();
+      }, 6000);
       // hartslag: ontdekt binnen ~10 sec dat de code is vervangen
       setInterval(function() {
         if (!sessieOk || !db || !navigator.onLine) return;

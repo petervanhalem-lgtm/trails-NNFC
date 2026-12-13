@@ -382,6 +382,9 @@ var baanIndeling = {
 };
 var jaarSlot = { vergrendeld: false, datum: '', toelichting: '' };
 var zoekTekst = '';
+var register = {};            // hondenregister: sleutel -> gegevens van de hond
+var registerGeladen = false;
+var registerZoekTekst = '';
 var csvTekstWaarde = VOORBEELD_CSV;
 
 var formState = {
@@ -399,7 +402,12 @@ var formState = {
   startnummer: '',
   drijfvest: false,
   buitenMededinging: false,
-  betaald: true
+  betaald: true,
+  nhsb: '',
+  geboortedatum: '',
+  kleur: '',
+  registerInfo: '',
+  registerKey: ''
 };
 
 function kiesDeel(nr) {
@@ -512,6 +520,7 @@ function normaliseerDeelnemer(h, fallbackId) {
     eigenaar: String(h.eigenaar || '—'),
     district: normaliseerDistrict(h.district),
     lidnr: String(h.lidnr || '—'),
+    nhsb: String(h.nhsb || ''),
     geslacht: String(h.geslacht || 'Reu'),
     klasse: klasse,
     huidigBrevet: huidigBrevet,
@@ -684,6 +693,17 @@ function startFirebaseListeners() {
     });
     _refs.push(rDeeln);
 
+    var rRegister = db.ref('wedstrijd/hondenregister');
+    rRegister.on('value', function(snap) {
+      register = snap.val() || {};
+      registerGeladen = true;
+      var el = document.getElementById('registerZoekResultaat');
+      if (el) el.innerHTML = registerResultatenHtml();
+      var tel = document.getElementById('registerAantal');
+      if (tel) tel.textContent = String(Object.keys(register).length);
+    }, function() { registerGeladen = true; });
+    _refs.push(rRegister);
+
     var rBanen = db.ref('wedstrijd/baanindeling_' + jaar);
     rBanen.on('value', function(snap) {
       updateFbBadge(true);
@@ -785,6 +805,223 @@ function pasKlasseAdviesToe(nieuweKlasse) {
   render();
 }
 
+
+/* ===== Hondenregister =====
+   Eén vaste lijst met alle honden die ooit zijn ingeschreven (zonder mailadressen).
+   Bij een nieuwe inschrijving zoek je de hond op en worden de gegevens ingevuld. */
+function registerSlug(t) {
+  return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+
+function registerSleutel(r) {
+  var cijfers = String(r.nhsb || '').replace(/\D/g, '');
+  if (cijfers.length >= 4) return 'nhsb_' + cijfers;
+  var gb = normDatum(r.geboortedatum).replace(/\D/g, '');
+  if (gb.length === 8) return 'hond_' + (registerSlug(r.roepnaam) || 'onbekend') + '_' + gb;
+  var eig = registerSlug(r.lidnr && r.lidnr !== '—' ? r.lidnr : r.eigenaar);
+  return 'hond_' + (eig || 'onbekend') + '_' + (registerSlug(r.roepnaam) || 'onbekend');
+}
+
+function normDatum(v) {
+  var t = String(v == null ? '' : v).trim();
+  if (!t) return '';
+  var m = t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
+  if (m) return ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2) + '-' + m[3];
+  m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return ('0' + m[3]).slice(-2) + '-' + ('0' + m[2]).slice(-2) + '-' + m[1];
+  return t;
+}
+
+function stilleBrevet(raw) {
+  var t = String(raw == null ? '' : raw).trim();
+  if (!t) return 'Geen';
+  if (window.NNFCRekenen && typeof window.NNFCRekenen.normaliseerBrevet === 'function') {
+    var g = window.NNFCRekenen.normaliseerBrevet(t);
+    if (g != null) return g;
+  }
+  if (BREVETTEN_OPTIES.indexOf(t) !== -1) return t;
+  var m = t.match(/^(?:brevet\s*)?([a-e])$/i);
+  if (m) return 'Brevet ' + m[1].toUpperCase();
+  if (/jeugd/i.test(t)) return 'Jeugdbrevet';
+  if (/seaman/i.test(t)) return 'Seaman Brevet';
+  return 'Geen';
+}
+
+function schoonRegisterRecord(r) {
+  function tekst(v) {
+    var t = String(v == null ? '' : v).trim();
+    return t === '—' ? '' : t.slice(0, 190);
+  }
+  var eigenaar = tekst(r.eigenaar);
+  if (/^NNFC\s*\d{4}$/i.test(eigenaar)) eigenaar = '';
+  return {
+    roepnaam: tekst(r.roepnaam),
+    stamboom: tekst(r.stamboom),
+    nhsb: tekst(r.nhsb),
+    geboortedatum: normDatum(r.geboortedatum),
+    kleur: tekst(r.kleur),
+    geslacht: /teef/i.test(String(r.geslacht || '')) ? 'Teef' : (r.geslacht ? 'Reu' : ''),
+    district: tekst(r.district),
+    eigenaar: eigenaar,
+    lidnr: tekst(r.lidnr),
+    klasse: tekst(r.klasse),
+    huidigBrevet: tekst(r.huidigBrevet)
+  };
+}
+
+// Zet honden in het register. Lege velden overschrijven nooit bestaande gegevens.
+function bewaarInRegister(lijst, jaarTag) {
+  if (!db || !lijst || !lijst.length) return 0;
+  var updates = {};
+  var nu = new Date().toISOString();
+  var aantal = 0;
+  lijst.forEach(function(rec) {
+    var nieuw = schoonRegisterRecord(rec);
+    if (!nieuw.roepnaam) return;
+    var key = (rec.sleutel && /^[a-z0-9_]{3,120}$/.test(rec.sleutel)) ? rec.sleutel : registerSleutel(nieuw);
+    var bestaand = register[key] || {};
+    var samen = Object.assign({}, bestaand);
+    Object.keys(nieuw).forEach(function(v) {
+      if (nieuw[v] !== '' && nieuw[v] != null) samen[v] = nieuw[v];
+    });
+    samen.bijgewerktOp = nu;
+    samen.jaren = Object.assign({}, bestaand.jaren || {});
+    if (jaarTag) samen.jaren[String(jaarTag)] = true;
+    register[key] = samen;
+    Object.keys(samen).forEach(function(v) {
+      if (v === 'jaren') {
+        Object.keys(samen.jaren).forEach(function(j) { updates[key + '/jaren/' + j] = true; });
+      } else {
+        updates[key + '/' + v] = samen[v];
+      }
+    });
+    aantal++;
+  });
+  if (!aantal) return 0;
+  try {
+    db.ref('wedstrijd/hondenregister').update(updates).catch(function() {
+      toonToast('Register niet opgeslagen (geen toestemming of geen verbinding)');
+    });
+  } catch (e) {}
+  return aantal;
+}
+
+function zoekRegister(q) {
+  var termen = String(q || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/).filter(Boolean);
+  if (!termen.length || String(q).trim().length < 2) return [];
+  var treffers = [];
+  Object.keys(register).forEach(function(k) {
+    var r = register[k];
+    var hooi = [r.roepnaam, r.stamboom, r.nhsb, r.eigenaar, r.lidnr, r.district, r.geboortedatum, r.kleur]
+      .join(' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if (termen.every(function(t) { return hooi.indexOf(t) !== -1; })) treffers.push({ key: k, r: r });
+  });
+  treffers.sort(function(a, b) { return String(a.r.roepnaam).localeCompare(String(b.r.roepnaam), 'nl'); });
+  return treffers.slice(0, 8);
+}
+
+function registerResultatenHtml() {
+  if (!registerGeladen) return '<div class="sub">Hondenregister wordt geladen…</div>';
+  var aantal = Object.keys(register).length;
+  if (!aantal) return '<div class="sub">Het register is nog leeg. Vul het via Deel 1 (Importeren).</div>';
+  if (String(registerZoekTekst).trim().length < 2) return '<div class="sub">' + aantal + ' honden in het register. Typ minimaal 2 letters.</div>';
+  var t = zoekRegister(registerZoekTekst);
+  if (!t.length) return '<div class="sub">Geen hond gevonden. Vul de gegevens hieronder zelf in; ze worden bij het opslaan in het register gezet.</div>';
+  return t.map(function(x) {
+    var r = x.r;
+    var jaren = Object.keys(r.jaren || {}).sort().join(', ');
+    return '<button type="button" class="sm" style="display:block;width:100%;text-align:left;margin-bottom:6px" onclick="kiesRegisterHond(\'' + esc(x.key) + '\')">' +
+      '<b>' + esc(r.roepnaam || '—') + '</b>' + (r.stamboom && r.stamboom !== r.roepnaam ? ' · ' + esc(r.stamboom) : '') +
+      ' · ' + esc(r.eigenaar || 'eigenaar onbekend') + (r.district ? ' · ' + esc(r.district) : '') +
+      (r.nhsb ? ' · NHSB ' + esc(r.nhsb) : '') + (jaren ? ' · jaren: ' + esc(jaren) : '') + '</button>';
+  }).join('');
+}
+
+function onRegisterZoek(waarde) {
+  registerZoekTekst = String(waarde || '');
+  var el = document.getElementById('registerZoekResultaat');
+  if (el) el.innerHTML = registerResultatenHtml();
+}
+
+function kiesRegisterHond(key) {
+  var r = register[key];
+  if (!r) return;
+  formState.roepnaam = r.roepnaam || '';
+  formState.stamboom = r.stamboom || '';
+  formState.nhsb = r.nhsb || '';
+  formState.geboortedatum = r.geboortedatum || '';
+  formState.kleur = r.kleur || '';
+  formState.eigenaar = r.eigenaar || '';
+  formState.district = normaliseerDistrict(r.district);
+  formState.lidnr = r.lidnr || '';
+  formState.geslacht = r.geslacht === 'Teef' ? 'Teef' : 'Reu';
+  formState.huidigBrevet = r.huidigBrevet || 'Geen';
+  formState.registerKey = key;
+  formState.betaald = true;
+  var jaren = Object.keys(r.jaren || {}).sort().join(', ');
+  formState.registerInfo = 'Gegevens uit het hondenregister' + (jaren ? ' (eerder ingeschreven: ' + jaren + ')' : '') +
+    '. Controleer vooral klasse en brevet: die kunnen dit jaar anders zijn.';
+  registerZoekTekst = '';
+  pasKlasseAdviesToe(KLASSEN_OPTIES.indexOf(r.klasse) !== -1 ? r.klasse : 'Open');
+}
+
+// Vult het register met de deelnemers van het gekozen jaar (met brevetuitslag, als die er is).
+function registerVullenVanJaar() {
+  if (!db) { toonToast('Geen verbinding met de database'); return; }
+  var j = String(jaar);
+  var leesDeelnemers = Promise.resolve(deelnemers.slice());
+  if (!deelnemers.length && j === '2026') {
+    leesDeelnemers = db.ref('wedstrijd/beheer_deelnemers').once('value').then(function(snap) {
+      var v = snap.val();
+      if (!v) return [];
+      var lijst = Array.isArray(v) ? v : Object.keys(v).map(function(k) { return v[k]; });
+      return lijst.filter(Boolean).map(function(x, i) { return normaliseerDeelnemer(x, 'oud_' + i); });
+    });
+  }
+  Promise.all([leesDeelnemers, db.ref('wedstrijd/tafel_status_' + j).once('value').catch(function() { return null; })]).then(function(res) {
+    var lijst = res[0] || [];
+    var status = (res[1] && res[1].val && res[1].val()) || {};
+    if (!lijst.length) { toonToast('Geen deelnemers gevonden voor ' + j); return; }
+    var recs = lijst.map(function(h) {
+      var st = status[h.id] || {};
+      var brevet = (st.brevetUitslag === 'Geslaagd' && h.opvolgendBrevet) ? h.opvolgendBrevet : h.huidigBrevet;
+      return {
+        roepnaam: h.roepnaam, stamboom: h.stamboom, nhsb: h.nhsb, eigenaar: h.eigenaar, district: h.district,
+        lidnr: h.lidnr, geslacht: h.geslacht, klasse: h.klasse, huidigBrevet: brevet
+      };
+    });
+    var n = bewaarInRegister(recs, j);
+    toonToast(n + ' honden in het register gezet');
+  });
+}
+
+// CSV (zoals het Excelbestand van de wedstrijdcoördinator) alleen in het register zetten.
+function verwerkRegisterCsv(tekst, jaarTag) {
+  var rijen = parseCsvRijen(tekst);
+  if (!rijen.length) { toonToast('Geen honden gevonden in het bestand'); return; }
+  var recs = rijen.map(function(r) {
+    return {
+      roepnaam: r.roepnaam, stamboom: r.stamboom, nhsb: r.nhsb, geboortedatum: r.geboortedatum, kleur: r.kleur,
+      eigenaar: r.eigenaar, district: r.district, lidnr: r.lidnr, geslacht: r.geslacht, klasse: r.klasse,
+      huidigBrevet: stilleBrevet(r.brevetRaw)
+    };
+  });
+  var n = bewaarInRegister(recs, jaarTag);
+  toonToast(n + ' honden in het register gezet (jaar ' + jaarTag + ')');
+}
+
+function handleRegisterCsvBestand(inputEl) {
+  if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var selJ = document.getElementById('selRegisterJaar');
+    verwerkRegisterCsv(e.target.result, selJ ? selJ.value : '2026');
+    inputEl.value = '';
+  };
+  reader.readAsText(inputEl.files[0]);
+}
+
 function inschrijvenToevoegen(ev) {
   if (ev) ev.preventDefault();
   if (isVergrendeld()) return;
@@ -804,6 +1041,7 @@ function inschrijvenToevoegen(ev) {
     eigenaar: String(formState.eigenaar || '—').trim(),
     district: normaliseerDistrict(formState.district),
     lidnr: String(formState.lidnr || '—').trim(),
+    nhsb: String(formState.nhsb || '').trim(),
     geslacht: formState.geslacht || 'Reu',
     klasse: formState.klasse || 'Open',
     huidigBrevet: formState.huidigBrevet || 'Geen',
@@ -817,8 +1055,20 @@ function inschrijvenToevoegen(ev) {
   });
 
   deelnemers.push(nieuw);
+  bewaarInRegister([{
+    sleutel: formState.registerKey,
+    roepnaam: nieuw.roepnaam, stamboom: nieuw.stamboom, nhsb: nieuw.nhsb,
+    geboortedatum: formState.geboortedatum, kleur: formState.kleur,
+    eigenaar: nieuw.eigenaar, district: nieuw.district, lidnr: nieuw.lidnr,
+    geslacht: nieuw.geslacht, klasse: nieuw.klasse, huidigBrevet: nieuw.huidigBrevet
+  }], jaar);
   formState.roepnaam = '';
   formState.stamboom = '';
+  formState.nhsb = '';
+  formState.geboortedatum = '';
+  formState.kleur = '';
+  formState.registerInfo = '';
+  formState.registerKey = '';
   formState.eigenaar = '';
   formState.lidnr = '';
   formState.startnummer = String(volgendeStartnummer(formState.klasse));
@@ -898,14 +1148,11 @@ function splitCsvRegel(regel, scheidingsteken) {
   return resultaat;
 }
 
-function verwerkCsvTekst(tekst, modus) {
-  if (isVergrendeld()) return;
-  csvTekstWaarde = String(tekst || '');
-  var regels = csvTekstWaarde.split(/\r?\n/).map(function(r) { return r.trim(); }).filter(Boolean);
-  if (!regels.length) {
-    toonToast('Geen CSV-regels gevonden');
-    return;
-  }
+// Leest CSV-tekst en geeft een lijst rijen terug. Kolommen worden herkend aan de kop.
+// Mailadressen worden bewust nooit gelezen.
+function parseCsvRijen(tekst) {
+  var regels = String(tekst || '').split(/\r?\n/).map(function(r) { return r.trim(); }).filter(Boolean);
+  if (!regels.length) return [];
   var sep = regels[0].indexOf(';') !== -1 ? ';' : ',';
   var kopRegelIdx = -1;
   for (var kIdx = 0; kIdx < Math.min(regels.length, 5); kIdx++) {
@@ -926,11 +1173,15 @@ function verwerkCsvTekst(tekst, modus) {
     });
     kopVelden.forEach(function(k, idx) {
       if (!k) return;
+      if (k.indexOf('mail') !== -1) return; // mailadressen nooit inlezen
       if (k.indexOf('roepnaam') !== -1 || k === 'hond') kopMap.roepnaam = idx;
+      else if (k.indexOf('nhsb') !== -1 || k.indexOf('stamboomnr') !== -1 || k.indexOf('stamboomnummer') !== -1) kopMap.nhsb = idx;
       else if (k === 'naam' || k.indexOf('stamboom') !== -1) kopMap.stamboom = idx;
       else if (k.indexOf('eigenaar') !== -1) kopMap.eigenaar = idx;
       else if (k.indexOf('district') !== -1) kopMap.district = idx;
-      else if (k.indexOf('nhsb') !== -1 || k.indexOf('lidnr') !== -1 || k.indexOf('stamboomnr') !== -1) kopMap.lidnr = idx;
+      else if (k.indexOf('lidnr') !== -1 || k.indexOf('lidnummer') !== -1) kopMap.lidnr = idx;
+      else if (k.indexOf('geboorte') !== -1) kopMap.geboortedatum = idx;
+      else if (k === 'kleur') kopMap.kleur = idx;
       else if (k.indexOf('teef') !== -1 || k.indexOf('reu') !== -1 || k.indexOf('geslacht') !== -1) kopMap.geslacht = idx;
       else if (k.indexOf('klasse') !== -1) kopMap.klasse = idx;
       else if (k.indexOf('brevet') !== -1 && k.indexOf('opvolg') === -1) kopMap.brevet = idx;
@@ -952,65 +1203,88 @@ function verwerkCsvTekst(tekst, modus) {
   }
 
   var startIdx = kopRegelIdx !== -1 ? kopRegelIdx + 1 : 0;
-  var geïmporteerd = [];
-
+  var rijen = [];
   for (var i = startIdx; i < regels.length; i++) {
     var cols = splitCsvRegel(regels[i], sep);
     if (!cols.length || cols.every(function(c) { return !String(c || '').trim(); })) continue;
     var roepnaam = String(leesKolom(cols, 'roepnaam', 0) || '').trim() || String(leesKolom(cols, 'stamboom', 1) || '').trim();
     if (!roepnaam) continue;
-    var stamboom = String(leesKolom(cols, 'stamboom', 1) || '').trim() || roepnaam;
-    var eigenaar = String(leesKolom(cols, 'eigenaar', 2) || '').trim() || '—';
-    var district = normaliseerDistrict(leesKolom(cols, 'district', 3) || '');
-    var lidnr = String(leesKolom(cols, 'lidnr', 4) || '').trim() || '—';
-    var geslachtRaw = String(leesKolom(cols, 'geslacht', 5) || '').toLowerCase();
-    var geslacht = geslachtRaw.indexOf('teef') !== -1 ? 'Teef' : 'Reu';
     var klasseRaw = String(leesKolom(cols, 'klasse', 6) || 'Open').trim();
     var heeftDrijfvest = parseBoolWaarde(leesKolom(cols, 'drijfvest', 11));
     if (klasseRaw.toLowerCase().indexOf('drijfvest') !== -1) {
       heeftDrijfvest = true;
       klasseRaw = klasseRaw.replace(/met\s*drijfvest/i, '').trim();
     }
-    var klasse = KLASSEN_OPTIES.find(function(k) { return k.toLowerCase() === klasseRaw.toLowerCase(); }) || 'Open';
-    var rawHuidig = String(leesKolom(cols, 'brevet', 7) || 'Geen').trim();
-    var huidigBrevet = verwerkBrevetWaarde(rawHuidig, 'regel ' + (i + 1) + ', ' + roepnaam);
-    var opvolgendBrevet = String(leesKolom(cols, 'opvolgend', 8) || '').trim() || bepaalMinimaalVolgendBrevet(huidigBrevet, klasse);
+    var geslachtRaw = String(leesKolom(cols, 'geslacht', 5) || '').toLowerCase();
     var baanRaw = String(leesKolom(cols, 'baan', 9) || '').trim();
-    var baan = ['1','2','3','4','5'].indexOf(baanRaw) !== -1 ? baanRaw : '1';
-    var nr = parseInt(leesKolom(cols, 'startnr', 10), 10);
-    if (isNaN(nr) || nr <= 0) nr = volgendeStartnummer(klasse);
-
-    geïmporteerd.push(normaliseerDeelnemer({
-      id: 'imp_' + jaar + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
-      startnummer: nr,
+    rijen.push({
+      regelNr: i + 1,
       roepnaam: roepnaam,
-      stamboom: stamboom,
-      eigenaar: eigenaar,
-      district: district,
-      lidnr: lidnr,
-      geslacht: geslacht,
-      klasse: klasse,
-      huidigBrevet: huidigBrevet,
-      opvolgendBrevet: opvolgendBrevet,
-      kcm: 'GEEN',
+      stamboom: String(leesKolom(cols, 'stamboom', 1) || '').trim() || roepnaam,
+      nhsb: String(leesKolom(cols, 'nhsb', null) || '').trim(),
+      eigenaar: String(leesKolom(cols, 'eigenaar', 2) || '').trim(),
+      district: normaliseerDistrict(leesKolom(cols, 'district', 3) || ''),
+      lidnr: String(leesKolom(cols, 'lidnr', 4) || '').trim(),
+      geboortedatum: normDatum(leesKolom(cols, 'geboortedatum', null)),
+      kleur: String(leesKolom(cols, 'kleur', null) || '').trim(),
+      geslacht: geslachtRaw.indexOf('teef') !== -1 ? 'Teef' : 'Reu',
+      klasse: KLASSEN_OPTIES.find(function(k) { return k.toLowerCase() === klasseRaw.toLowerCase(); }) || 'Open',
       drijfvest: heeftDrijfvest,
-      buitenMededinging: false,
-      baan: baan,
-      aanwezig: false,
-      betaald: true
-    }));
+      brevetRaw: String(leesKolom(cols, 'brevet', 7) || 'Geen').trim(),
+      opvolgendRaw: String(leesKolom(cols, 'opvolgend', 8) || '').trim(),
+      baan: ['1','2','3','4','5'].indexOf(baanRaw) !== -1 ? baanRaw : '1',
+      startnrRaw: leesKolom(cols, 'startnr', 10)
+    });
   }
+  return rijen;
+}
 
-  if (!geïmporteerd.length) {
+function verwerkCsvTekst(tekst, modus) {
+  if (isVergrendeld()) return;
+  csvTekstWaarde = String(tekst || '');
+  var rijen = parseCsvRijen(csvTekstWaarde);
+  if (!rijen.length) {
     toonToast('Geen geldige deelnemers gevonden in CSV');
     return;
   }
-
-  if (modus === 'VERVANG') {
-    deelnemers = geïmporteerd;
-  } else {
-    deelnemers = deelnemers.concat(geïmporteerd);
-  }
+  var geïmporteerd = [];
+  if (modus === 'VERVANG') deelnemers = [];
+  rijen.forEach(function(r) {
+    var huidigBrevet = verwerkBrevetWaarde(r.brevetRaw, 'regel ' + r.regelNr + ', ' + r.roepnaam);
+    var opvolgendBrevet = r.opvolgendRaw || bepaalMinimaalVolgendBrevet(huidigBrevet, r.klasse);
+    var nr = parseInt(r.startnrRaw, 10);
+    if (isNaN(nr) || nr <= 0) nr = volgendeStartnummer(r.klasse);
+    var d = normaliseerDeelnemer({
+      id: 'imp_' + jaar + '_' + r.regelNr + '_' + Math.random().toString(36).slice(2, 5),
+      startnummer: nr,
+      roepnaam: r.roepnaam,
+      stamboom: r.stamboom,
+      nhsb: r.nhsb,
+      eigenaar: r.eigenaar || '—',
+      district: r.district,
+      lidnr: r.lidnr || '—',
+      geslacht: r.geslacht,
+      klasse: r.klasse,
+      huidigBrevet: huidigBrevet,
+      opvolgendBrevet: opvolgendBrevet,
+      kcm: 'GEEN',
+      drijfvest: r.drijfvest,
+      buitenMededinging: false,
+      baan: r.baan,
+      aanwezig: false,
+      betaald: true
+    });
+    // nummer direct "bezet" maken zodat de volgende regel een ander advies krijgt
+    deelnemers.push(d);
+    geïmporteerd.push({ d: d, r: r });
+  });
+  bewaarInRegister(geïmporteerd.map(function(x) {
+    return {
+      roepnaam: x.d.roepnaam, stamboom: x.d.stamboom, nhsb: x.d.nhsb, geboortedatum: x.r.geboortedatum, kleur: x.r.kleur,
+      eigenaar: x.d.eigenaar, district: x.d.district, lidnr: x.d.lidnr, geslacht: x.d.geslacht,
+      klasse: x.d.klasse, huidigBrevet: x.d.huidigBrevet
+    };
+  }), jaar);
   bewaarDeelnemers(geïmporteerd.length + ' deelnemers geïmporteerd');
 }
 
@@ -1166,6 +1440,21 @@ function renderDeel1() {
         '</div>' +
       '</div>' +
     '</div>' +
+    '<div class="kaart" style="margin-top:12px">' +
+      '<h3>Hondenregister (<span id="registerAantal">' + Object.keys(register).length + '</span> honden)</h3>' +
+      '<div class="sub" style="margin-bottom:8px">Alle honden die ooit zijn ingeschreven, zonder mailadressen. Bij een nieuwe inschrijving (Deel 2) zoek je een hond op en worden de gegevens vanzelf ingevuld. Elke import en elke inschrijving vult het register ook aan. Een CSV-import in het register zet geen honden op de deelnemerslijst.</div>' +
+      '<div class="grid2">' +
+        '<div>' +
+          '<label>CSV (bijvoorbeeld de inschrijvingen van 2026) alleen in het register zetten</label>' +
+          '<select id="selRegisterJaar">' + [2026, 2027, 2028, 2029, 2030].map(function(j) { return '<option value="' + j + '"' + (j === 2026 ? ' selected' : '') + '>Deelgenomen in ' + j + '</option>'; }).join('') + '</select>' +
+          '<input type="file" accept=".csv,.txt,text/csv" onchange="handleRegisterCsvBestand(this)">' +
+        '</div>' +
+        '<div>' +
+          '<label>Of: de deelnemers van ' + esc(jaar) + ' (nu geladen) in het register zetten</label>' +
+          '<button type="button" class="sm" onclick="registerVullenVanJaar()">Register vullen met deelnemers ' + esc(jaar) + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
   '</div>';
 }
 
@@ -1175,10 +1464,19 @@ function renderDeel2() {
 
   return '<div class="box">' +
     '<div class="box-head"><div><h2>2. Nieuwe inschrijving (' + esc(jaar) + ')</h2><div class="sub">Klasse bepaalt minimaal volgend brevet, gekoppelde baan en advies startnummer</div></div><span class="chip">Advies startnr: #' + adviesNr + '</span></div>' +
+    '<div class="kaart" style="margin-bottom:12px">' +
+      '<label>Zoek in het hondenregister (roepnaam, stamboomnaam, eigenaar, lidnummer, district of NHSB)</label>' +
+      '<input type="text" id="registerZoek" autocomplete="off" value="' + esc(registerZoekTekst) + '" oninput="onRegisterZoek(this.value)" placeholder="Bijv. Toby of Mosch of 10002381">' +
+      '<div id="registerZoekResultaat" style="margin-top:8px">' + registerResultatenHtml() + '</div>' +
+      (formState.registerInfo ? '<div class="chip" style="margin-top:8px;white-space:normal">' + esc(formState.registerInfo) + '</div>' : '') +
+    '</div>' +
     '<form onsubmit="inschrijvenToevoegen(event)">' +
       '<div class="grid3">' +
         '<div><label>Roepnaam hond *</label><input type="text" value="' + esc(formState.roepnaam) + '" oninput="formState.roepnaam=this.value" placeholder="Bijv. Toby"></div>' +
         '<div><label>Stamboomnaam</label><input type="text" value="' + esc(formState.stamboom) + '" oninput="formState.stamboom=this.value" placeholder="Optioneel"></div>' +
+        '<div><label>Stamboomnummer (NHSB)</label><input type="text" value="' + esc(formState.nhsb) + '" oninput="formState.nhsb=this.value" placeholder="Bijv. 2684812 of leeg"></div>' +
+        '<div><label>Geboortedatum hond</label><input type="text" value="' + esc(formState.geboortedatum) + '" oninput="formState.geboortedatum=this.value" placeholder="dd-mm-jjjj"></div>' +
+        '<div><label>Kleur</label><input type="text" value="' + esc(formState.kleur) + '" oninput="formState.kleur=this.value" placeholder="Bijv. Zwart"></div>' +
         '<div><label>Eigenaar / Geleider</label><input type="text" value="' + esc(formState.eigenaar) + '" oninput="formState.eigenaar=this.value" placeholder="Naam geleider"></div>' +
         '<div><label>District</label><select onchange="formState.district=this.value">' +
           '<option value="">— Kies district —</option>' +
