@@ -278,7 +278,27 @@ var KLASSE_RANGES = {
   "Specials": { start: 141, end: 165, bufferStart: 166, bufferEnd: 170 }
 };
 
-var VOORBEELD_CSV = "Roepnaam;Stamboom;Eigenaar;District;Lidnr;Geslacht;Klasse;HuidigBrevet;OpvolgendBrevet;Baan;Startnr\nMila;Mila van de Vijver;H. Brouwer;Noord;1042;Teef;Open;Brevet B;Brevet C;1;81";
+var VOORBEELD_CSV = "Roepnaam;Stamboom;Eigenaar;District;Lidnr;Geslacht;Klasse;HuidigBrevet;OpvolgendBrevet;Baan;Startnr;KCM\nMila;Mila van de Vijver;H. Brouwer;Noord;1042;Teef;Open;Brevet B;Brevet C;1;81;U1";
+
+var KCM_OPTIES = (window.NNFCRekenen && window.NNFCRekenen.KCM_PUNTEN)
+  ? Object.keys(window.NNFCRekenen.KCM_PUNTEN)
+  : ["GEEN", "BOB", "CAC", "Res. CAC", "U1", "U2", "U3", "U4", "U", "ZG", "G", "M", "S"];
+
+// Zet een vrije KCM-invoer (bijv. "res cac", "u 1", "-", leeg) om naar een vaste KCM-waarde.
+function normaliseerKcm(waarde) {
+  var sleutel = String(waarde == null ? '' : waarde).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!sleutel || sleutel === 'GEEN' || sleutel === 'NEE' || sleutel === '0') return 'GEEN';
+  if (sleutel === 'RESCAC' || sleutel === 'RCAC') return 'Res. CAC';
+  var gevonden = KCM_OPTIES.find(function(k) { return k.toUpperCase().replace(/[^A-Z0-9]/g, '') === sleutel; });
+  return gevonden || 'GEEN';
+}
+
+function kcmSelectHtml(huidig, onchange, stijl) {
+  var waarde = normaliseerKcm(huidig);
+  return '<select' + (stijl ? ' style="' + stijl + '"' : '') + ' onchange="' + onchange + '">' +
+    KCM_OPTIES.map(function(k) { return '<option value="' + esc(k) + '" ' + (waarde === k ? 'selected' : '') + '>' + esc(k) + '</option>'; }).join('') +
+  '</select>';
+}
 
 var actiefDeel = 1;
 var dbActiefJaar = null;
@@ -551,7 +571,7 @@ function normaliseerDeelnemer(h, fallbackId) {
     klasse: klasse,
     huidigBrevet: huidigBrevet,
     opvolgendBrevet: opvolgendBrevet,
-    kcm: String(h.kcm || 'GEEN'),
+    kcm: normaliseerKcm(h.kcm),
     drijfvest: parseBoolWaarde(h.drijfvest),
     buitenMededinging: !!h.buitenMededinging,
     baan: (h.baan === '' ? '' : String(h.baan || '1')),
@@ -1245,6 +1265,7 @@ function inschrijvenToevoegen(ev) {
   formState.startnummer = String(volgendeStartnummer(formState.klasse));
   formState.drijfvest = false;
   formState.buitenMededinging = false;
+  formState.kcm = 'GEEN';
 
   bewaarDeelnemers('Ingeschreven met startnr #' + nr);
 }
@@ -1360,6 +1381,7 @@ function parseCsvRijen(tekst) {
       else if (k === 'baan') kopMap.baan = idx;
       else if (k.indexOf('startnr') !== -1 || k === 'nr') kopMap.startnr = idx;
       else if ((k.indexOf('drijfvest') !== -1 && k.indexOf('met') === -1) || k === 'vest') kopMap.drijfvest = idx;
+      else if (k.indexOf('kcm') !== -1 || k.indexOf('keuring') !== -1) kopMap.kcm = idx;
     });
   }
 
@@ -1404,7 +1426,8 @@ function parseCsvRijen(tekst) {
       brevetRaw: String(leesKolom(cols, 'brevet', 7) || 'Geen').trim(),
       opvolgendRaw: String(leesKolom(cols, 'opvolgend', 8) || '').trim(),
       baan: ['1','2','3','4','5'].indexOf(baanRaw) !== -1 ? baanRaw : '1',
-      startnrRaw: leesKolom(cols, 'startnr', 10)
+      startnrRaw: leesKolom(cols, 'startnr', 10),
+      kcm: normaliseerKcm(leesKolom(cols, 'kcm', 12))
     });
   }
   return rijen;
@@ -1438,7 +1461,7 @@ function verwerkCsvTekst(tekst, modus) {
       klasse: r.klasse,
       huidigBrevet: huidigBrevet,
       opvolgendBrevet: opvolgendBrevet,
-      kcm: 'GEEN',
+      kcm: r.kcm || 'GEEN',
       drijfvest: r.drijfvest,
       buitenMededinging: false,
       baan: r.baan,
@@ -1652,7 +1675,7 @@ function renderDeel1() {
     '<div class="grid2">' +
       '<div class="kaart">' +
         '<h3>CSV-bestand uploaden</h3>' +
-        '<div class="sub" style="margin-bottom:8px">Herkenbare kolommen o.a.: Roepnaam / Hond, NAAM / Stamboom, Eigenaar, District, NHSB / Lidnr, Teef /Reu / Geslacht, Klasse, heeft brevet? / Brevet, Baan, Startnr (mailadres wordt niet opgeslagen)</div>' +
+        '<div class="sub" style="margin-bottom:8px">Herkenbare kolommen o.a.: Roepnaam / Hond, NAAM / Stamboom, Eigenaar, District, NHSB / Lidnr, Teef /Reu / Geslacht, Klasse, heeft brevet? / Brevet, Baan, Startnr, KCM (mailadres wordt niet opgeslagen)</div>' +
         '<label>Importmodus</label>' +
         '<select id="selImportModus"><option value="AANVULLEN">Aanvullen op bestaande lijst</option><option value="VERVANG">Bestaande lijst vervangen</option></select>' +
         '<label>Kies CSV-bestand</label>' +
@@ -1691,7 +1714,7 @@ function renderDeel1() {
    baan volgt uit de baanindeling per klasse (Deel 3). */
 function leegHond() {
   return { roepnaam: '', stamboom: '', nhsb: '', geboortedatum: '', kleur: '', district: '', geslacht: 'Reu', klasse: 'Open',
-    huidigBrevet: 'Geen', opvolgendBrevet: 'Brevet A', drijfvest: false, buitenMededinging: false, betaald: true, registerKey: '' };
+    huidigBrevet: 'Geen', opvolgendBrevet: 'Brevet A', kcm: 'GEEN', drijfvest: false, buitenMededinging: false, betaald: true, registerKey: '' };
 }
 function leegAanmelding() { return { lidnr: '', eigenaar: '', honden: [leegHond()] }; }
 var aanmeld = leegAanmelding();
@@ -1731,7 +1754,7 @@ function kiesAanmeldHond(key) {
     roepnaam: r.roepnaam || '', stamboom: r.stamboom || '', nhsb: r.nhsb || '', geboortedatum: r.geboortedatum || '',
     kleur: r.kleur || '', district: normaliseerDistrict(r.district), geslacht: r.geslacht === 'Teef' ? 'Teef' : 'Reu',
     klasse: klasse, huidigBrevet: huidig, opvolgendBrevet: bepaalMinimaalVolgendBrevet(huidig, klasse),
-    drijfvest: false, buitenMededinging: false, betaald: true, registerKey: key
+    kcm: 'GEEN', drijfvest: false, buitenMededinging: false, betaald: true, registerKey: key
   }];
   aanmeldInfo = 'Gegevens uit het hondenregister (eerder ingeschreven: ' + Object.keys(r.jaren || {}).sort().join(', ') + '). Het brevet is bijgewerkt met de uitslag van vorig jaar. Controleer vooral klasse en brevet.';
   aanmeldZoek = '';
@@ -1779,7 +1802,7 @@ function aanmeldingOpslaan(ev) {
       geslacht: hd.geslacht || 'Reu', klasse: hd.klasse || 'Open',
       huidigBrevet: hd.huidigBrevet || 'Geen',
       opvolgendBrevet: hd.opvolgendBrevet || bepaalMinimaalVolgendBrevet(hd.huidigBrevet, hd.klasse),
-      kcm: 'GEEN', drijfvest: !!hd.drijfvest, buitenMededinging: !!hd.buitenMededinging,
+      kcm: hd.kcm || 'GEEN', drijfvest: !!hd.drijfvest, buitenMededinging: !!hd.buitenMededinging,
       baan: '', aanwezig: false, betaald: !!hd.betaald
     });
     deelnemers.push(nieuw);
@@ -1901,6 +1924,7 @@ function renderDeel1B() {
         '<div><label>Klasse</label><select onchange="aanmeldKlasseWijzig(0,this.value)">' + optsKlasse + '</select></div>' +
         '<div><label>Huidig brevet</label><select onchange="aanmeldBrevetWijzig(0,this.value)">' + optsBrevet + '</select></div>' +
         '<div><label>Minimaal volgend brevet</label><input type="text" value="' + esc(h.opvolgendBrevet) + '" onchange="' + p + '.opvolgendBrevet=this.value"></div>' +
+        '<div><label>KCM-uitslag (laatst gehouden KCM)</label>' + kcmSelectHtml(h.kcm, p + '.kcm=this.value') + '</div>' +
         '<div style="display:flex;align-items:flex-end;gap:14px;padding-bottom:9px;flex-wrap:wrap;grid-column:span 2">' +
           '<label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" ' + (h.drijfvest ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="' + p + '.drijfvest=this.checked"> Drijfvest</label>' +
           '<label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" ' + (h.buitenMededinging ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="' + p + '.buitenMededinging=this.checked"> Buiten mededinging</label>' +
@@ -1963,6 +1987,7 @@ function renderDeel2() {
           BREVETTEN_OPTIES.map(function(b) { return '<option value="' + b + '" ' + (formState.huidigBrevet === b ? 'selected' : '') + '>' + b + '</option>'; }).join('') +
         '</select></div>' +
         '<div><label>Minimaal volgend brevet</label><input type="text" value="' + esc(formState.opvolgendBrevet) + '" onchange="formState.opvolgendBrevet=this.value"></div>' +
+        '<div><label>KCM-uitslag (laatst gehouden KCM)</label>' + kcmSelectHtml(formState.kcm, 'formState.kcm=this.value') + '</div>' +
         '<div><label>Startnummer</label><input type="number" min="1" value="' + esc(formState.startnummer) + '" oninput="formState.startnummer=this.value"></div>' +
         '<div><label>Baan</label><select onchange="formState.baan=this.value">' +
           ['1','2','3','4','5'].map(function(b) { return '<option value="' + b + '" ' + (formState.baan === b ? 'selected' : '') + '>Baan ' + b + '</option>'; }).join('') +
@@ -2093,6 +2118,7 @@ function renderDeel4() {
       '<td><div>' + esc(h.eigenaar) + '</div><div class="hond-sub">' + esc(h.district ? (h.district + ' · ') : '') + 'Lid ' + esc(h.lidnr || '—') + '</div></td>' +
       '<td><span class="chip">' + esc(h.klasse) + '</span></td>' +
       '<td>' + esc(h.huidigBrevet) + ' → <b>' + esc(h.opvolgendBrevet) + '</b></td>' +
+      '<td>' + kcmSelectHtml(h.kcm, 'werkDeelnemerBij(\x27' + esc(h.id) + '\x27,\x27kcm\x27,this.value)', 'width:auto;min-height:34px;margin:0;padding:4px 8px') + '</td>' +
       '<td><label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer"><input type="checkbox" ' + (h.drijfvest ? 'checked' : '') + ' style="width:auto;min-height:auto;margin:0" onchange="werkDeelnemerBij(\x27' + esc(h.id) + '\x27,\x27drijfvest\x27,this.checked)"> Vest</label></td>' +
       '<td><select style="width:105px;min-height:34px;margin:0;padding:4px 8px" onchange="werkDeelnemerBij(\x27' + esc(h.id) + '\x27,\x27baan\x27,this.value)">' +
         (h.baan === '' ? '<option value="" selected>— kies —</option>' : '') +
@@ -2120,8 +2146,8 @@ function renderDeel4() {
         ['1','2','3','4','5'].map(function(b) { return '<option value="' + b + '" ' + (filterBaanLijst === b ? 'selected' : '') + '>Baan ' + b + '</option>'; }).join('') +
       '</select>' +
     '</div>' +
-    '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Brevet</th><th>Drijfvest</th><th>Baan</th><th>Actie</th></tr></thead><tbody>' +
-    (rows || '<tr><td colspan="8" class="sub" style="padding:14px">Geen deelnemers gevonden voor ' + esc(jaar) + '.</td></tr>') +
+    '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond</th><th>Eigenaar</th><th>Klasse</th><th>Brevet</th><th>KCM</th><th>Drijfvest</th><th>Baan</th><th>Actie</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="9" class="sub" style="padding:14px">Geen deelnemers gevonden voor ' + esc(jaar) + '.</td></tr>') +
     '</tbody></table></div>' +
   '</div>';
 }

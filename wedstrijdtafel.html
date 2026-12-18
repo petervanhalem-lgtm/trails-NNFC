@@ -62,6 +62,15 @@ button:hover,.btn-link:hover{background:var(--sf2)}
 
 .beker-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 @media(max-width:860px){.beker-grid{grid-template-columns:1fr}}
+.top3-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:6px}
+.top3-card{background:var(--sf2);border:1.5px solid var(--ln);border-radius:12px;padding:14px;break-inside:avoid}
+.top3-card h3{margin:0 0 10px}
+.top3-rij{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--ln)}
+.top3-rij:first-of-type{border-top:none}
+.top3-plek{flex:0 0 34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:var(--soft)}
+.top3-plek.p1{background:#E8B923;color:#1B1500}.top3-plek.p2{background:#B8C2CC;color:#1B1500}.top3-plek.p3{background:#C9864A;color:#1B1500}
+.top3-info{flex:1;min-width:0}
+.top3-tijd{text-align:right;white-space:nowrap}
 .beker-card{background:var(--sf2);border:1.5px solid var(--ln);border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 .beker-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .beker-titel{font-size:17px;font-weight:700;margin:0}
@@ -272,6 +281,7 @@ tbody tr:hover{background:var(--soft)}
   var brevetSortOrder = "VOLGORDE";
   var brevetWaarschuwingen = {};
   var stap5SortOrder = "STARTNR";
+  var stap5Weergave = "LIJST"; // "LIJST" of "TOP3"
   var stap6SortOrder = "STARTNR";
   var stap1SortOrder = "STARTNR";
   var stap2SortOrder = "STARTNR";
@@ -1457,6 +1467,49 @@ tbody tr:hover{background:var(--soft)}
     });
   }
 
+  var TOP3_GROEPEN = [
+    { label: "Jeugd", filter: function(h) { return h.klasse === "Jeugd"; } },
+    { label: "Open – Reuen", filter: function(h) { return h.klasse === "Open" && h.geslacht === "Reu"; } },
+    { label: "Open – Teven", filter: function(h) { return h.klasse === "Open" && h.geslacht === "Teef"; } },
+    { label: "Veteranen", filter: function(h) { return h.klasse === "Veteranen"; } },
+    { label: "Stamboomloos", filter: function(h) { return h.klasse === "Stamboomloos"; } },
+    { label: "Specials", filter: function(h) { return h.klasse === "Specials" || h.klasse === "Special"; } }
+  ];
+
+  function renderTop3PerKlasse(berekening) {
+    var kaarten = TOP3_GROEPEN.map(function(g) {
+      var kandidaten = deelnemers.filter(function(h) {
+        if (!g.filter(h) || h.buitenMededinging || isUitgeslotenEindklasseringDrijfvest(h)) return false;
+        var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+        return typeof r.totaalCs === "number";
+      }).sort(function(a, b) {
+        var ra = berekening.perId[a.id], rb = berekening.perId[b.id];
+        if (ra.totaalCs !== rb.totaalCs) return ra.totaalCs - rb.totaalCs;
+        return (a.startnummer != null ? a.startnummer : 999999) - (b.startnummer != null ? b.startnummer : 999999);
+      });
+      var nogBezig = deelnemers.filter(function(h) {
+        if (!g.filter(h) || h.buitenMededinging || isUitgeslotenEindklasseringDrijfvest(h)) return false;
+        var r = (berekening && berekening.perId && berekening.perId[h.id]) || {};
+        return typeof r.totaalCs !== "number";
+      }).length;
+      var rijen = kandidaten.slice(0, 3).map(function(h, idx) {
+        var r = berekening.perId[h.id];
+        return '<div class="top3-rij">' +
+          '<div class="top3-plek p' + (idx + 1) + '">' + (idx + 1) + '</div>' +
+          '<div class="top3-info"><div class="hond-main">#' + esc(h.startnummer != null ? h.startnummer : "—") + ' ' + esc(h.roepnaam) + '</div>' +
+          '<div class="hond-sub">' + esc(h.eigenaar) + (h.district ? ' · ' + esc(h.district) : '') + '</div></div>' +
+          '<div class="top3-tijd"><b>' + esc(r.totaalTekst || "—") + '</b><div class="hond-sub">' + (r.berekendePunten != null ? esc(r.berekendePunten) + ' pnt' : '') + '</div></div>' +
+        '</div>';
+      }).join("");
+      return '<div class="top3-card"><h3>' + esc(g.label) + '</h3>' +
+        (rijen || '<div class="sub">Nog geen honden met een complete tijd.</div>') +
+        (nogBezig ? '<div class="sub" style="margin-top:8px">' + nogBezig + ' hond(en) nog zonder complete tijd</div>' : '') +
+      '</div>';
+    }).join("");
+    return '<div class="sub" style="margin-bottom:6px">Snelste totaaltijd (A + B + C) per klasse; Open apart voor reuen en teven. Buiten mededinging en drijfvest in Jeugd/Open tellen niet mee.</div>' +
+      '<div class="top3-grid">' + kaarten + '</div>';
+  }
+
   function renderStap5(berekening) {
     var lijst = sorteerUitslagenLijst(gesorteerdeLijst(), berekening, stap5SortOrder);
     var rows = lijst.map(function(h) {
@@ -1487,12 +1540,14 @@ tbody tr:hover{background:var(--soft)}
             '<option value="TIJD_ASC"' + (stap5SortOrder === "TIJD_ASC" ? " selected" : "") + '>Tijd (snelste eerst)</option>' +
             '<option value="HOND_ASC"' + (stap5SortOrder === "HOND_ASC" ? " selected" : "") + '>Hond (A → Z)</option>' +
           '</select>' +
+          '<button type="button" class="sm js-stap5-weergave' + (stap5Weergave === "TOP3" ? ' pri' : '') + '">' + (stap5Weergave === "TOP3" ? 'Toon volledige lijst' : 'Top 3 per klasse') + '</button>' +
           '<button type="button" class="pri sm js-print">Print overzicht</button>' +
         '</div>' +
       '</div>' +
+      (stap5Weergave === "TOP3" ? renderTop3PerKlasse(berekening) :
       '<div class="table-wrap"><table><thead><tr><th>Startnr</th><th>Hond &amp; Eigenaar</th><th>District</th><th>Klasse</th><th>Brevet</th><th>Tijd</th><th>Punten</th><th>Status</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="8" class="sub" style="padding:14px">Geen gegevens om af te drukken.</td></tr>') +
-      '</tbody></table></div></div>';
+      '</tbody></table></div>') + '</div>';
   }
 
   function renderStap6(berekening) {
@@ -1895,6 +1950,13 @@ tbody tr:hover{background:var(--soft)}
     content.querySelectorAll(".js-print").forEach(function(btn) {
       btn.addEventListener("click", function() {
         window.print();
+      });
+    });
+
+    content.querySelectorAll(".js-stap5-weergave").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        stap5Weergave = stap5Weergave === "TOP3" ? "LIJST" : "TOP3";
+        render();
       });
     });
 
